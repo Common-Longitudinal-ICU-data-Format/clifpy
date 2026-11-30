@@ -1,7 +1,7 @@
 """Category normalization and device/mode inference.
 
 Categories are normalized to CLIF 3.0 slugs before any matching; a NULL device is
-inferred from the mode (imv, cpap) or from agreeing neighbours (the waterfall.py
+inferred from the mode (imv, cpap, nippv) or from agreeing neighbours (the waterfall.py
 rule, rewritten in DuckDB). t_piece is not advanced support and infers nothing.
 """
 import duckdb
@@ -70,6 +70,13 @@ def test_cpap_or_nippv_inferred_from_ps_or_cpap_mode():
     # reads device_category only — so a NULL device with a CPAP mode must be filled.
     got = _devices([(8, None, 'Pressure Support/CPAP', None, None, None)])
     assert got == ['cpap'], got
+
+
+@pytest.mark.parametrize('mode', ['avaps', 'AVAPS'])
+def test_nippv_inferred_from_avaps_mode(mode):
+    # AVAPS (average volume-assured pressure support) is a BiPAP mode, so a NULL
+    # device in AVAPS is non-invasive ventilation: advanced support under footnote g.
+    assert _devices([(8, None, mode, None, None, None)]) == ['nippv']
 
 
 # --- t_piece infers nothing ---------------------------------------------------

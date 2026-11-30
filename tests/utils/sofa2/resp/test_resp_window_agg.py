@@ -1,9 +1,9 @@
 """Per-gas scoring and window aggregation.
 
 Each paired measurement is scored on its own, with its own support status; a
-window takes the MAX score over the events attached to it. Footnote-f precedence
-is applied at the window, before the MAX: a window with any P/F event ignores its
-S/F events. ECMO overrides to 4 after the MAX, whether or not any gas paired — so
+window takes the MAX score over the events attached to it. Evidence tiers apply
+at the window, before the MAX: in-window P/F > in-window S/F > pre-window P/F >
+pre-window S/F, and a window keeps only its best tier. ECMO overrides to 4 after the MAX, whether or not any gas paired — so
 an ECMO window with no gas events must still score 4.
 
 Clock times are hours after 2024-01-01 00:00.
@@ -191,13 +191,37 @@ def test_no_ecmo_flag_is_zero():
 PRE = [(7, 'imv', 0.8), (11, 'imv', 0.5)]      # pre-window gas pairs with the 07:00 row
 
 
-def test_prewindow_gas_used_only_when_no_inwindow_gas_of_that_type():
+def test_prewindow_gas_used_only_when_window_has_no_event():
     # Pre-window gas at 08:00 (P/F 70, vented -> 4); in-window gas at 12:00 (P/F 280 -> 1)
     w = _one(PRE, labs=[(8, 56.0), (12, 140.0)], windows=[(10, 34)])
     assert w['sofa2_resp'] == 1, 'pre-window gas counted despite an in-window gas'
     w = _one(PRE, labs=[(8, 56.0)], windows=[(10, 34)])
     assert w['sofa2_resp'] == 4, 'pre-window fallback did not fire'
     assert w['pao2_dttm_offset'] == timedelta(hours=-2)
+
+
+# --- evidence tiers: in-window P/F > in-window S/F > pre-window P/F > pre-window S/F
+def test_inwindow_sf_outranks_prewindow_pf():
+    """The window's own S/F beats a P/F from before it: the patient may have changed
+    in between (e.g. extubated in-window)."""
+    # Pre-window P/F at 08:00: 56 / 0.8 = 70, vented -> 4.
+    # In-window S/F at 12:00: 97 / 0.5 = 194, vented -> 3.
+    w = _one(PRE, labs=[(8, 56.0)], vitals=[(12, 97.0)], windows=[(10, 34)])
+    assert w['sofa2_resp'] == 3, 'pre-window P/F out-ranked the in-window S/F'
+    assert w['sf_ratio'] == pytest.approx(194.0) and w['pf_ratio'] is None
+
+
+def test_prewindow_pf_outranks_prewindow_sf():
+    # No in-window event. Pre-window P/F 70 (-> 4) and S/F 97 / 0.8 = 121.25 (-> 3).
+    w = _one(PRE, labs=[(8, 56.0)], vitals=[(9, 97.0)], windows=[(10, 34)])
+    assert w['sofa2_resp'] == 4
+    assert w['pf_ratio'] == pytest.approx(70.0) and w['sf_ratio'] is None
+
+
+def test_prewindow_sf_used_when_window_has_nothing_else():
+    w = _one(PRE, vitals=[(9, 97.0)], windows=[(10, 34)])
+    assert w['sofa2_resp'] == 3
+    assert w['sf_ratio'] == pytest.approx(121.25)
 
 
 def test_prewindow_fallback_bounded_by_lookback():
