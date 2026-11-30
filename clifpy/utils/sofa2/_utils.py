@@ -7,10 +7,23 @@ This module contains:
 """
 
 import re
+import math
+import warnings
 from dataclasses import dataclass
 
 import duckdb
 from duckdb import DuckDBPyRelation
+
+
+RESP_EPISODE_BOUNDARIES = ('none', 'device_category', 'mode_category', 'mode_name')
+FIO2_LOOKBACK_SCOPES = ('unconstrained', 'same_episode', 'same_episode_else_flagged')
+
+
+def _require_positive_hours(name: str, value) -> None:
+    """A time bound of 0 would silently pair nothing; inf or None would fail deep in SQL."""
+    if not (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value) and value > 0):
+        raise ValueError(f'{name} must be a finite number of hours > 0, got {value!r}')
 
 
 @dataclass
@@ -33,8 +46,19 @@ class SOFA2Config:
         Pre-window lookback for platelets. Default 24.0.
     pressor_min_duration_minutes : int
         Minimum vasopressor infusion duration to count (footnote j). Default 60.
-    pf_sf_tolerance_hours : float
-        Maximum time gap between O2 measurement and FiO2 for concurrent ratio. Default 4.0.
+    pf_sf_expiry_hours : float
+        Maximum age of the FiO2 paired with a gas, measured from the FiO2's original
+        charting time. Bounds *pairing*. Default 4.0. Renamed from
+        ``pf_sf_tolerance_hours``, which is still accepted with a DeprecationWarning.
+    resp_episode_boundary : str
+        Granularity at which a respiratory episode resets: 'none', 'device_category'
+        (default), 'mode_category' or 'mode_name'.
+    resp_episode_expiry_hours : float or None
+        Silence in respiratory_support after which an episode expires, even with no
+        device change. Bounds *episode membership*. None disables expiry. Default 14.0.
+    fio2_lookback_scope : str
+        Whether a gas's FiO2 must come from its own episode: 'unconstrained',
+        'same_episode' (default) or 'same_episode_else_flagged'.
     post_sedation_gcs_invalidate_hours : float
         Hours after sedation ends where GCS measurements remain invalid (footnote c). Default 1.0.
     deprioritize_gcs_motor : bool
@@ -71,7 +95,13 @@ class SOFA2Config:
     pressor_min_duration_minutes: int = 60
 
     # Resp subscore
-    pf_sf_tolerance_hours: float = 4.0
+    pf_sf_expiry_hours: float = 4.0
+    resp_episode_boundary: str = 'device_category'
+    resp_episode_expiry_hours: float | None = 14.0
+    fio2_lookback_scope: str = 'same_episode'
+
+    # Deprecated alias for pf_sf_expiry_hours, accepted for at least one release.
+    pf_sf_tolerance_hours: float | None = None
 
     # Brain subscore (footnote c)
     post_sedation_gcs_invalidate_hours: float = 12.0
@@ -85,6 +115,45 @@ class SOFA2Config:
     # Kidney subscore (urine output)
     uo_first_measurement_baseline: str = 'window_start'  # 'window_start' | 'first_measurement'
     uo_prewindow_lookback_hours: float = 48.0
+
+    def __post_init__(self) -> None:
+        if self.pf_sf_tolerance_hours is not None:
+            warnings.warn(
+                'SOFA2Config(pf_sf_tolerance_hours=...) is deprecated and will be '
+                'removed; use pf_sf_expiry_hours instead. The value now means the '
+                "maximum age of the FiO2 measured from its original charting time.",
+                DeprecationWarning,
+                stacklevel=3,
+            )
+            if self.pf_sf_expiry_hours not in (4.0, self.pf_sf_tolerance_hours):
+                raise ValueError(
+                    'Pass pf_sf_expiry_hours or the deprecated pf_sf_tolerance_hours, '
+                    f'not both (got {self.pf_sf_expiry_hours!r} and '
+                    f'{self.pf_sf_tolerance_hours!r}).'
+                )
+            self.pf_sf_expiry_hours = self.pf_sf_tolerance_hours
+            # Consumed: cleared so dataclasses.replace() does not re-apply it.
+            self.pf_sf_tolerance_hours = None
+
+        _require_positive_hours('pf_sf_expiry_hours', self.pf_sf_expiry_hours)
+        if self.resp_episode_expiry_hours is not None:
+            _require_positive_hours('resp_episode_expiry_hours', self.resp_episode_expiry_hours)
+        if not (isinstance(self.resp_lookback_hours, (int, float))
+                and math.isfinite(self.resp_lookback_hours) and self.resp_lookback_hours >= 0):
+            raise ValueError(
+                f'resp_lookback_hours must be a finite number >= 0, got {self.resp_lookback_hours!r}'
+            )
+
+        if self.resp_episode_boundary not in RESP_EPISODE_BOUNDARIES:
+            raise ValueError(
+                f'resp_episode_boundary must be one of {RESP_EPISODE_BOUNDARIES}, '
+                f'got {self.resp_episode_boundary!r}'
+            )
+        if self.fio2_lookback_scope not in FIO2_LOOKBACK_SCOPES:
+            raise ValueError(
+                f'fio2_lookback_scope must be one of {FIO2_LOOKBACK_SCOPES}, '
+                f'got {self.fio2_lookback_scope!r}'
+            )
 
 
 # =============================================================================

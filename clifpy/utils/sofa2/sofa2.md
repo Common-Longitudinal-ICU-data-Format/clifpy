@@ -65,7 +65,10 @@ class SOFA2Config:
   pressor_min_duration_minutes: int = 60
 
   # Resp subscore
-  pf_sf_tolerance_hours: float = 4.0
+  pf_sf_expiry_hours: float = 4.0         # max age of the FiO2 paired with a gas (alias: pf_sf_tolerance_hours, deprecated)
+  resp_episode_boundary: str = 'device_category'  # 'none' | 'device_category' | 'mode_category' | 'mode_name'
+  resp_episode_expiry_hours: float | None = 14.0  # silence that ends an episode; None = never
+  fio2_lookback_scope: str = 'same_episode'       # 'same_episode' | 'unconstrained' | 'same_episode_else_flagged'
 
   # Brain subscore (footnote c)
   post_sedation_gcs_invalidate_hours: float = 12.0
@@ -199,38 +202,46 @@ Consequence: GCS recorded **before** dex starts remains valid (not within a seda
 
 | additional specs                                                                                                                                                                             | windowed status                                                                                     | rolling status |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------- |
-| impute fio2 from lpm_set and room air (see details below)                                                                                                                                    | DONE                                                                                                |                |
-| fio2 are matched to their most recent pao2 or spo2 measurements up to `pf_sf_tolerance_hours` (default = 4 hrs)                                                                              | DONE; `pf_sf_dttm_offset` column added showing the time gap between PaO2/SpO2 and FiO2 measurements |                |
-| if no pao2, spo2, or fio2 is found within the target window, the most recent values from before the `start_dttm` of the target window are used, up to `resp_lookback_hours` (default = 6 hr) | DONE                                                                                                |                |
-| infer `device_category = 'imv'` when NULL but `mode_category` suggests IMV (Step 0 in `_resp.py`)                                                                                            | DONE                                                                                                |                |
-| forward-fill `fio2_set` within contiguous device_category episodes before imputation (Step 0b via `_forward_fill_fio2()` in `_resp.py`)                                                      | DONE                                                                                                |                |
+| impute fio2 from lpm_set and room air (see details below) | DONE | |
+| each PaO2 (and each SpO2 < 98%) is paired with the most recent FiO2 charted **at or before** it, no more than `pf_sf_expiry_hours` (default 4 hrs) older — measured from when the FiO2 was charted, not from a row it was forward-filled onto — and, by default, from the same respiratory episode (`fio2_lookback_scope`). A gas with no such FiO2 is disregarded. | DONE; `pf_sf_dttm_offset` is the gas-to-FiO2 gap | |
+| support status (`has_advanced_support`, `device_category`) is the device in effect **at the gas** — its episode's latest device — not the device on the row that supplied the FiO2 | DONE | |
+| each paired gas is scored on its own ratio and support status; the window takes the **worst score**, and every reporting column comes from that one event (ties: worst ratio, then latest) | DONE | |
+| a window with any P/F event ignores its S/F events (footnote f), applied before taking the worst score | DONE | |
+| a window with no in-window event of a ratio type uses the most recent pre-window event of that type, up to `resp_lookback_hours` (default 6 hrs) before `start_dttm`. The lookback bounds the gas only; its FiO2 is bounded by `pf_sf_expiry_hours` from the gas | DONE | |
+| normalize `device_category` / `mode_category` to CLIF 3.0 slugs, then infer a NULL device from the mode (`imv`, `cpap`) or from neighbours that are both `imv` (or both `nippv`) | DONE | |
+| respiratory episodes (`resp_episode_boundary`, `resp_episode_expiry_hours`); FiO2 forward-filled within an episode, carrying its charting time | DONE | |
+| data quality: percentage-scale FiO2 auto-scaled with a WARNING, then FiO2 outside [0.20, 1.00] set to NULL; same-timestamp rows collapsed column by column, worst-wins; PEEP on a nasal cannula resets the device | DONE | |
 
 
-### Respiratory preprocessing (Steps 0, 0b)
+### Respiratory pipeline
 
-Before FiO2 imputation, two preprocessing steps run on the raw `resp_rel`:
+Ratios are computed per measurement on the raw timeline, scored one by one, and only then aggregated per window. The per-measurement core, `_resp_per_event()`, takes no window, so other output surfaces can reuse it.
 
-**Step 0 — Device heuristic (mode_category → IMV)**: If `device_category IS NULL` and `mode_category` matches `assist control-volume control`, `simv`, or `pressure control` (case-insensitive), infer `device_category = 'imv'`. This ensures the `is_advanced_support` flag is correctly set for scores 3-4. Adapted from the waterfall pipeline (`waterfall.py` Phase 1a).
+1. **Normalize** (`_normalize_resp_categories()`): `device_category` and `mode_category` are mapped to CLIF 3.0 slugs, so 2.1 and 3.0 data behave identically.
+2. **Data quality** (`_apply_resp_data_quality()`): see the data-quality row above. After this step there is one row per timestamp.
+3. **Infer devices** (`_infer_resp_devices()`): a NULL device is inferred from the mode (`acvc`, `pressure_control`, `prvc`, `simv`, `volume_support`, `aprv` → `imv`; `ps_or_cpap` → `cpap`) or, failing that, from the rows on either side when both are `imv` (or both `nippv`). `t_piece` infers nothing.
+4. **Episodes** (`_build_resp_episodes()`): a new episode starts on a change of the `resp_episode_boundary` column or after `resp_episode_expiry_hours` of silence. Rows without a device do not take part in building episodes, but are kept and placed in the episode containing them.
+5. **FiO2 timeline** (`_build_fio2_timeline()`): FiO2 imputed per row (below), then forward-filled within the episode together with `fio2_source_dttm`, the time it was charted.
+6. **Pair, then score each event** (`_resp_per_event()`). A gas outside every episode may still pair, with an FiO2 that is also outside every episode, and is treated as not on advanced support.
+7. **Windows** (`_aggregate_resp_windows()`): attach, apply footnote f, take the worst score, then the ECMO override.
 
-**Step 0b — FiO2 forward-fill within device episodes** (`_forward_fill_fio2()`): Forward-fills `fio2_set` within contiguous runs of the same `device_category` per hospitalization. Does NOT cross device boundaries. Uses `IS DISTINCT FROM` for NULL-safe episode detection. This is an isolated function that can be added/removed from the pipeline independently. See `.dev/sofa2_waterfall.md` for comparison with the original waterfall and SOFA v1 Polars approaches.
+The design, its parameters and how it compares with MIMIC-IV and the respiratory waterfall are described in [`resp_implementation_notes.md`](resp_implementation_notes.md).
 
 ### fio2_set imputation
 
 ```sql
 CASE
-    WHEN t.fio2_set IS NOT NULL AND t.fio2_set > 0 THEN t.fio2_set
-    WHEN LOWER(t.device_category) = 'room air' THEN 0.21
-    WHEN LOWER(t.device_category) = 'nasal cannula' THEN
-        CASE WHEN t.lpm_set <= 1 THEN 0.24
-              WHEN t.lpm_set <= 2 THEN 0.28
-              WHEN t.lpm_set <= 3 THEN 0.32
-              WHEN t.lpm_set <= 4 THEN 0.36
-              WHEN t.lpm_set <= 5 THEN 0.40
-              WHEN t.lpm_set <= 6 THEN 0.44
-              ELSE 0.50 END
-    ELSE t.fio2_set
+    WHEN fio2_set IS NOT NULL THEN fio2_set           -- already scaled and range-checked to (0, 1]
+    WHEN device_category = 'room_air' THEN 0.21
+    WHEN device_in_effect = 'nasal_cannula' THEN      -- own device, else the episode's latest
+        CASE round_even(lpm_set, 0)                   -- 1 → 0.24 … 10 → 0.60 (+0.04 per L/min)
+            WHEN 1 THEN 0.24 WHEN 2 THEN 0.28 WHEN 3 THEN 0.32 WHEN 4 THEN 0.36 WHEN 5 THEN 0.40
+            WHEN 6 THEN 0.44 WHEN 7 THEN 0.48 WHEN 8 THEN 0.52 WHEN 9 THEN 0.56 WHEN 10 THEN 0.60
+        END                                           -- NULL outside 1-10 L/min, or no lpm_set
 END AS fio2_imputed
 ```
+
+Other devices yield FiO2 only when `fio2_set` is charted. Using the episode's device for the nasal-cannula lookup lets a flow setting charted without a device still count; room air is only imputed on a row that itself says `room_air`, so an empty row cannot make an old FiO2 look fresh.
 
 # Cardiovascular (footnotes j,k,l,m)
 
@@ -369,7 +380,7 @@ Two fundamentally different approaches for handling data around window boundarie
 
 ### Labs/Vitals Fallback
 
-For labs and vitals (FiO2, PaO2, SpO2, creatinine, bilirubin, platelets, etc.), pre-window values are used **only as fallback** when no in-window data exists. This avoids scoring on stale data when fresh measurements are available.
+For labs and vitals (creatinine, bilirubin, platelets, etc.), pre-window values are used **only as fallback** when no in-window data exists. The respiratory subscore applies the same idea to scored P/F and S/F events rather than to raw measurements — see [Respiratory pipeline](#respiratory-pipeline). This avoids scoring on stale data when fresh measurements are available.
 
 ```sql
 -- ASOF JOIN for pre-window (closest measurement before start_dttm)
@@ -429,7 +440,7 @@ All medication patterns use ASOF JOINs to capture the continuous state of drug i
 
 | Module | Lookback                                                                     | Data                                   | Pattern                         |
 | ------ | ---------------------------------------------------------------------------- | -------------------------------------- | ------------------------------- |
-| Resp   | 4h                                                                           | FiO2, PaO2, SpO2                       | Labs/vitals fallback            |
+| Resp   | 6h for the gas (its FiO2: up to `pf_sf_expiry_hours` before the gas)          | PaO2, SpO2 (scored events)             | Per-event fallback, by ratio type |
 | Liver  | 24h                                                                          | Bilirubin                              | Labs/vitals fallback            |
 | Kidney | 12h                                                                          | Creatinine, potassium, pH, bicarbonate | Labs/vitals fallback            |
 | Hemo   | 24h                                                                          | Platelets                              | Labs/vitals fallback            |
