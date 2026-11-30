@@ -88,6 +88,68 @@ class SOFA2Config:
 
 
 # =============================================================================
+# Category Vocabulary Normalization
+# =============================================================================
+
+# device_category and mode_category were Title Case in CLIF 2.1 and re-slugged in
+# CLIF 3.0 ('Room Air' -> 'room_air', 'High Flow NC' -> 'hfnc'). clifpy defaults to
+# the 3.0 schema, so any hardcoded 2.1 literal silently never matches on 3.0 data.
+# These helpers map BOTH vocabularies onto the canonical 3.0 slug.
+#
+# The mechanical rules are a SQL port of clifpy.utils.crosswalk.normalize_category_value;
+# they are reproduced rather than called because that function is pandas/eager-polars
+# only and SOFA-2 must stay lazy DuckDB.
+
+# Values whose 3.0 form is an abbreviation the mechanical rules cannot produce.
+# Keyed on the POST-normalization form. Source: schemas/crosswalks/clif_2.1_to_3.0.yaml
+CATEGORY_ABBREVIATIONS = {
+    'high_flow_nc': 'hfnc',
+    'assist_control_volume_control': 'acvc',
+    'pressure_regulated_volume_control': 'prvc',
+    'pressure_support_or_cpap': 'ps_or_cpap',
+}
+
+
+def normalize_category_sql(col: str) -> str:
+    """Return a DuckDB expression normalizing ``col`` to a canonical CLIF 3.0 slug.
+
+    Mechanical rules, in order (ported from ``normalize_category_value``):
+    lowercase and trim, ``&`` -> ``_and_``, ``/`` -> ``_or_``, then space / ``-`` /
+    ``,`` / ``(`` / ``)`` -> ``_``, collapse runs of ``_``, strip leading and
+    trailing ``_``. The curated abbreviations in :data:`CATEGORY_ABBREVIATIONS`
+    are then applied, so both ``'High Flow NC'`` and ``'hfnc'`` yield ``'hfnc'``.
+
+    Idempotent on values already in 3.0 form. NULL passes through as NULL, and a
+    value that normalizes to the empty string becomes NULL — a deliberate
+    divergence from the Python helper (which returns ``''``), so that a blank
+    device never reads as a real device during episode construction.
+
+    Parameters
+    ----------
+    col : str
+        Column name or SQL expression to normalize.
+
+    Returns
+    -------
+    str
+        A SQL scalar expression. Safe to interpolate into a query.
+    """
+    normalized = (
+        "nullif(trim(regexp_replace(regexp_replace("
+        "replace(replace(lower(trim({c})), '&', '_and_'), '/', '_or_')"
+        ", '[ ,()-]', '_', 'g'), '_+', '_', 'g'), '_'), '')"
+    ).format(c=col)
+
+    whens = '\n'.join(
+        f"            WHEN '{raw}' THEN '{slug}'"
+        for raw, slug in CATEGORY_ABBREVIATIONS.items()
+    )
+    return (
+        "CASE {n}\n{whens}\n            ELSE {n}\n        END"
+    ).format(n=normalized, whens=whens)
+
+
+# =============================================================================
 # ID Column Helpers (for alternative identity columns like encounter_block)
 # =============================================================================
 
