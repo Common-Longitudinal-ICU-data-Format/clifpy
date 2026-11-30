@@ -206,9 +206,9 @@ Consequence: GCS recorded **before** dex starts remains valid (not within a seda
 | each PaO2 (and each SpO2 < 98%) is paired with the most recent FiO2 charted **at or before** it, no more than `pf_sf_expiry_hours` (default 4 hrs) older — measured from when the FiO2 was charted, not from a row it was forward-filled onto — and, by default, from the same respiratory episode (`fio2_lookback_scope`). A gas with no such FiO2 is disregarded. | DONE; `pf_sf_dttm_offset` is the gas-to-FiO2 gap | |
 | support status (`has_advanced_support`, `device_category`) is the device in effect **at the gas** — its episode's latest device — not the device on the row that supplied the FiO2 | DONE | |
 | each paired gas is scored on its own ratio and support status; the window takes the **worst score**, and every reporting column comes from that one event (ties: worst ratio, then latest) | DONE | |
-| a window with any P/F event ignores its S/F events (footnote f), applied before taking the worst score | DONE | |
-| a window with no in-window event of a ratio type uses the most recent pre-window event of that type, up to `resp_lookback_hours` (default 6 hrs) before `start_dttm`. The lookback bounds the gas only; its FiO2 is bounded by `pf_sf_expiry_hours` from the gas | DONE | |
-| normalize `device_category` / `mode_category` to CLIF 3.0 slugs, then infer a NULL device from the mode (`imv`, `cpap`) or from neighbours that are both `imv` (or both `nippv`) | DONE | |
+| evidence tiers, applied before taking the worst score: in-window P/F > in-window S/F > pre-window P/F > pre-window S/F. A window keeps only the events of the best tier it holds, so footnote f (P/F before S/F) applies within the window's own events and within its fallback | DONE | |
+| a window with no in-window event uses the most recent pre-window event of each ratio type, up to `resp_lookback_hours` (default 6 hrs) before `start_dttm`. The lookback bounds the gas only; its FiO2 is bounded by `pf_sf_expiry_hours` from the gas | DONE | |
+| normalize `device_category` / `mode_category` to CLIF 3.0 slugs, then infer a NULL device from the mode (`imv`, `cpap`, `nippv`) or from neighbours that are both `imv` (or both `nippv`) | DONE | |
 | respiratory episodes (`resp_episode_boundary`, `resp_episode_expiry_hours`); FiO2 forward-filled within an episode, carrying its charting time | DONE | |
 | data quality: percentage-scale FiO2 auto-scaled with a WARNING, then FiO2 outside [0.20, 1.00] set to NULL; same-timestamp rows collapsed column by column, worst-wins; PEEP on a nasal cannula resets the device | DONE | |
 
@@ -219,11 +219,11 @@ Ratios are computed per measurement on the raw timeline, scored one by one, and 
 
 1. **Normalize** (`_normalize_resp_categories()`): `device_category` and `mode_category` are mapped to CLIF 3.0 slugs, so 2.1 and 3.0 data behave identically.
 2. **Data quality** (`_apply_resp_data_quality()`): see the data-quality row above. After this step there is one row per timestamp.
-3. **Infer devices** (`_infer_resp_devices()`): a NULL device is inferred from the mode (`acvc`, `pressure_control`, `prvc`, `simv`, `volume_support`, `aprv` → `imv`; `ps_or_cpap` → `cpap`) or, failing that, from the rows on either side when both are `imv` (or both `nippv`). `t_piece` infers nothing.
+3. **Infer devices** (`_infer_resp_devices()`): a NULL device is inferred from the mode (`acvc`, `pressure_control`, `prvc`, `simv`, `volume_support`, `aprv` → `imv`; `ps_or_cpap` → `cpap`; `avaps` → `nippv`) or, failing that, from the rows on either side when both are `imv` (or both `nippv`). `t_piece` infers nothing.
 4. **Episodes** (`_build_resp_episodes()`): a new episode starts on a change of the `resp_episode_boundary` column or after `resp_episode_expiry_hours` of silence. Rows without a device do not take part in building episodes, but are kept and placed in the episode containing them.
 5. **FiO2 timeline** (`_build_fio2_timeline()`): FiO2 imputed per row (below), then forward-filled within the episode together with `fio2_source_dttm`, the time it was charted.
 6. **Pair, then score each event** (`_resp_per_event()`). A gas outside every episode may still pair, with an FiO2 that is also outside every episode, and is treated as not on advanced support.
-7. **Windows** (`_aggregate_resp_windows()`): attach, apply footnote f, take the worst score, then the ECMO override.
+7. **Windows** (`_aggregate_resp_windows()`): attach, keep the best evidence tier, take the worst score, then the ECMO override.
 
 The design, its parameters and how it compares with MIMIC-IV and the respiratory waterfall are described in [`resp_implementation_notes.md`](resp_implementation_notes.md).
 

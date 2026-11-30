@@ -47,11 +47,11 @@ The window scores **3**. Taking the lowest ratio first and scoring it afterwards
 
 Two window-level rules sit around the worst score:
 
-- **Footnote f precedence, before the worst score.** A window that holds any P/F event ignores its S/F events, so an S/F score can never out-rank an available P/F. A pre-window P/F used as fallback (below) counts as an available P/F.
+- **Evidence tiers, before the worst score.** In-window P/F > in-window S/F > pre-window P/F > pre-window S/F. A window keeps only the events of the best tier it holds. Within the window's own events, footnote f applies: an S/F score never out-ranks an available P/F. A P/F from before the window does not suppress the window's own S/F, because the patient may have changed in between (extubation, for example).
 
 - **ECMO, after the worst score.** ECMO overrides the window to 4 whether or not any gas paired.
 
-**Window attachment.** A window takes the events inside it. For a ratio type with no in-window event, it falls back to the single most recent event of that type up to `resp_lookback_hours` (default 6 h) before `start_dttm`. The lookback bounds the **gas**; its FiO2 may be older, up to `pf_sf_expiry_hours` before the gas.
+**Window attachment.** A window takes the events inside it. Only when it has none does it fall back to the single most recent event of each ratio type up to `resp_lookback_hours` (default 6 h) before `start_dttm`. The lookback bounds the **gas**; its FiO2 may be older, up to `pf_sf_expiry_hours` before the gas.
 
 ## Respiratory episodes
 
@@ -87,14 +87,14 @@ Device and mode categories are first normalized to CLIF 3.0 slugs, so 2.1 and 3.
 
 - A nasal cannula charted with PEEP has its device cleared and left to inference.
 
-A missing device is then inferred from the ventilator mode (`acvc`, `pressure_control`, `prvc`, `simv`, `volume_support`, `aprv` → `imv`; `ps_or_cpap` → `cpap`), or from the rows on either side when both are `imv` (or both `nippv`). Ventilation is continuous between two ventilator rows; an empty row between two room-air rows is not evidence of room air. `t_piece` is a passive weaning circuit outside footnote g, so it infers nothing and is not advanced support.
+A missing device is then inferred from the ventilator mode (`acvc`, `pressure_control`, `prvc`, `simv`, `volume_support`, `aprv` → `imv`; `ps_or_cpap` → `cpap`; `avaps`, a BiPAP mode → `nippv`), or from the rows on either side when both are `imv` (or both `nippv`). Ventilation is continuous between two ventilator rows; an empty row between two room-air rows is not evidence of room air. `t_piece` is a passive weaning circuit outside footnote g, so it infers nothing and is not advanced support.
 
 ## Parameters
 
 | Parameter | Default | Values | Meaning |
 |---|---|---|---|
 | `pf_sf_expiry_hours` | 4 | hours | How old an FiO2 may be, at the gas, measured from when it was charted. |
-| `resp_lookback_hours` | 6 | hours | How far before `start_dttm` a window may reach for a gas when it has none of that ratio type. |
+| `resp_lookback_hours` | 6 | hours | How far before `start_dttm` a window with no events of its own may reach for a gas. |
 | `resp_episode_boundary` | `device_category` | `none`, `device_category`, `mode_category`, `mode_name` | Which change starts a new episode. `mode_category` and `mode_name` nest under device: a device change always starts one. `none` never starts a new episode: one episode runs from the first charted device until `resp_episode_expiry_hours` after the last. |
 | `resp_episode_expiry_hours` | 14 | hours, or `None` | Silence after which an episode ends even with the device unchanged. `None` lets an episode run until the device changes. |
 | `fio2_lookback_scope` | `same_episode` | `same_episode`, `unconstrained`, `same_episode_else_flagged` | Whether the FiO2 must come from the gas's own episode. |

@@ -43,6 +43,10 @@ IMV_MODES = ('acvc', 'pressure_control', 'prvc', 'simv', 'volume_support', 'aprv
 # conservative read because it is the one footnote g names explicitly.
 CPAP_MODES = ('ps_or_cpap',)
 
+# Modes that imply non-invasive ventilation. AVAPS (average volume-assured pressure
+# support, CLIF 3.0 only) is a BiPAP mode.
+NIPPV_MODES = ('avaps',)
+
 # An FiO2 outside this range is impossible (below room air, or above pure oxygen).
 # The floor is 0.20 rather than 0.21 because charted room air is often rounded to 0.2.
 FIO2_VALID_RANGE = (0.20, 1.00)
@@ -86,7 +90,7 @@ def _infer_resp_devices(
 
     Expects canonical slugs and one row per timestamp (so the neighbours are well
     defined). A NULL device is filled from ``mode_category`` where the mode implies
-    a device (:data:`IMV_MODES`, :data:`CPAP_MODES`); otherwise, when the rows on
+    a device (:data:`IMV_MODES`, :data:`CPAP_MODES`, :data:`NIPPV_MODES`); otherwise, when the rows on
     both sides carry the same device in :data:`NEIGHBOUR_INFERRED_DEVICES`, it takes
     that device — the neighbour rule of ``waterfall.py``, without its ventilator-
     setting checks, as DuckDB ``LAG``/``LEAD``. An existing device is never
@@ -94,6 +98,7 @@ def _infer_resp_devices(
     """
     imv_list = ', '.join(f"'{m}'" for m in IMV_MODES)
     cpap_list = ', '.join(f"'{m}'" for m in CPAP_MODES)
+    nippv_list = ', '.join(f"'{m}'" for m in NIPPV_MODES)
     neighbour_list = ', '.join(f"'{d}'" for d in NEIGHBOUR_INFERRED_DEVICES)
 
     return duckdb.sql(f"""
@@ -105,6 +110,7 @@ def _infer_resp_devices(
                     WHEN device_category IS NOT NULL THEN device_category
                     WHEN mode_category IN ({imv_list}) THEN 'imv'
                     WHEN mode_category IN ({cpap_list}) THEN 'cpap'
+                    WHEN mode_category IN ({nippv_list}) THEN 'nippv'
                     ELSE device_category
                 END AS device_category
             )
@@ -822,16 +828,18 @@ def _aggregate_resp_windows(
 ) -> DuckDBPyRelation:
     """Attach scored events to windows and take the worst score per window.
 
-    Attachment: a window takes its in-window events; for a
-    ratio type with no in-window event, it falls back to the single most recent
-    event of that type in the ``resp_lookback_hours`` before ``start_dttm``. The
-    lookback bounds the *gas* only — its FiO2 may be older, up to
+    Attachment: a window takes its in-window events, plus, as fallback, the single
+    most recent event of each ratio type in the ``resp_lookback_hours`` before
+    ``start_dttm``. The lookback bounds the *gas* only — its FiO2 may be older, up to
     ``pf_sf_expiry_hours`` from the gas.
 
     Then, in order:
 
-    1. **Footnote f precedence** — a window holding any P/F event ignores its S/F
-       events; this must happen before step 2 or an S/F score could out-rank P/F.
+    1. **Evidence tiers** — in-window P/F > in-window S/F > pre-window P/F >
+       pre-window S/F. A window keeps only the events of the best tier it holds, so
+       a pre-window event counts only when the window has no event of its own, and
+       footnote f (P/F before S/F) applies within each. This must happen before
+       step 2, or a lower tier's score could out-rank the evidence above it.
     2. **Worst score** — the window takes the event with the highest
        ``sofa2_resp``. Its reporting columns all come from that one event, ties
        broken by the worst ratio, then the latest event, so the
@@ -860,11 +868,9 @@ def _aggregate_resp_windows(
                 AND e.event_dttm >= c.start_dttm
                 AND e.event_dttm <= c.end_dttm
             SELECT c.{id_name}, c.start_dttm, {ev_cols_e}
+                , _tier: CASE WHEN e.ratio_type = 'pf' THEN 1 ELSE 2 END
         ),
-        types_present AS (
-            FROM in_window SELECT DISTINCT {id_name}, start_dttm, ratio_type
-        ),
-        pre_candidates AS (
+        pre_window AS (
             -- The most recent event of each type in the lookback before the window
             FROM cohort_rel c
             JOIN events_rel e
@@ -872,32 +878,27 @@ def _aggregate_resp_windows(
                 AND e.event_dttm < c.start_dttm
                 AND e.event_dttm >= c.start_dttm - INTERVAL {lookback_min} MINUTE
             SELECT c.{id_name}, c.start_dttm, {ev_cols_e}
+                , _tier: CASE WHEN e.ratio_type = 'pf' THEN 3 ELSE 4 END
             QUALIFY ROW_NUMBER() OVER (
                 PARTITION BY c.{id_name}, c.start_dttm, e.ratio_type
                 ORDER BY e.event_dttm DESC
             ) = 1
-        ),
-        pre_window AS (
-            -- ...used only for a type the window has no event of
-            FROM pre_candidates p
-            ANTI JOIN types_present t USING ({id_name}, start_dttm, ratio_type)
-            SELECT p.*
         ),
         attached AS (
             FROM in_window SELECT *
             UNION ALL
             FROM pre_window SELECT *
         ),
-        footnote_f AS (
-            -- A window with any P/F event ignores its S/F events
+        best_tier AS (
+            -- in-window P/F > in-window S/F > pre-window P/F > pre-window S/F:
+            -- a window keeps only the events of the best tier it holds
             FROM attached
             SELECT *
-            QUALIFY ratio_type = 'pf' OR MAX(CASE WHEN ratio_type = 'pf' THEN 1 ELSE 0 END)
-                OVER (PARTITION BY {id_name}, start_dttm) = 0
+            QUALIFY _tier = MIN(_tier) OVER (PARTITION BY {id_name}, start_dttm)
         ),
         winner AS (
             -- The worst score decides; ties go to the worst ratio, then the latest
-            FROM footnote_f
+            FROM best_tier
             SELECT *
             QUALIFY ROW_NUMBER() OVER (
                 PARTITION BY {id_name}, start_dttm
