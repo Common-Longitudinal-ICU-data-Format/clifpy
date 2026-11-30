@@ -1,5 +1,5 @@
 from .config import load_config, get_config_or_params, create_example_config
-from .io import load_data, convert_datetime_columns_to_site_tz, LazyRelation, fetch_lazy_result, close_lazy_relation
+from .io import load_data, convert_datetime_columns_to_site_tz, LazyRelation, fetch_lazy_result, close_lazy_relation, new_duckdb_con, RETURN_FORMATS
 from .wide_dataset import create_wide_dataset, convert_wide_to_hourly
 from .outlier_handler import apply_outlier_handling, get_outlier_summary
 from .comorbidity import calculate_cci
@@ -13,13 +13,10 @@ from .validator import (
     _load_schema,
     get_schema_check_counts,
     build_absent_table_dqa_result,
-    # Backend info
-    _ACTIVE_BACKEND,
     # Conformance checks
     check_table_exists,
     check_table_presence,
     check_table_presence_polars,
-    check_table_presence_duckdb,
     check_required_columns,
     check_column_dtypes,
     check_datetime_format,
@@ -60,6 +57,8 @@ __all__ = [
       # io
       'load_data',
       'convert_datetime_columns_to_site_tz',
+      'new_duckdb_con',
+      'RETURN_FORMATS',
       'LazyRelation',
       'fetch_lazy_result',
       'close_lazy_relation',
@@ -86,7 +85,6 @@ __all__ = [
       # ase
       'compute_ase',
       # DQA functions
-      '_ACTIVE_BACKEND',
       'DQAConformanceResult',
       'DQACompletenessResult',
       '_load_schema',
@@ -95,7 +93,6 @@ __all__ = [
       'check_table_exists',
       'check_table_presence',
       'check_table_presence_polars',
-      'check_table_presence_duckdb',
       'check_required_columns',
       'check_column_dtypes',
       'check_datetime_format',

@@ -22,9 +22,10 @@ logger = logging.getLogger('clifpy.schemas')
 # Directory containing this module (the schemas package root).
 _SCHEMAS_ROOT = os.path.dirname(__file__)
 
-#: Default CLIF version used when a caller does not specify one. Kept at 2.1
-#: so existing downstream code behaves identically without changes.
-DEFAULT_CLIF_VERSION = "2.1"
+#: Default CLIF version used when a caller does not specify one. Tracks the
+#: package's own major version (clifpy 3.x ships CLIF 3.0 as the default);
+#: pass ``clif_version="2.1"`` explicitly to validate against the older schemas.
+DEFAULT_CLIF_VERSION = "3.0"
 
 #: CLIF versions for which a schema subdirectory exists.
 SUPPORTED_CLIF_VERSIONS = ("2.1", "3.0")
@@ -36,6 +37,11 @@ SUPPORTED_CLIF_VERSIONS = ("2.1", "3.0")
 _SCHEMA_NAME_OVERRIDES: Dict[str, Dict[str, str]] = {
     "3.0": {
         "ecmo_mcs": "mcs",
+        # CLIF 3.0 merged continuous and intermittent renal replacement into a
+        # single renal_replacement_therapy table; the intermittent modes are
+        # mode_category values (ihd, iuf), not a table of their own. There is
+        # no crrt_therapy in the 3.0.0 data dictionary.
+        "crrt_therapy": "renal_replacement_therapy",
     },
 }
 
