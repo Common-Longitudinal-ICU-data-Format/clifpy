@@ -42,31 +42,31 @@ def _out(rows):
 
 
 # --- percentage-scale FiO2 --------------------------------------------------
-def test_fio2_percentage_scale_is_autoscaled(caplog):
+def test_fio2_percentage_scale_is_autoscaled(clifpy_caplog):
     rows = [('H1', 8, 'imv', 40.0, None), ('H1', 9, 'imv', 100.0, None),
             ('H1', 10, 'imv', 60.0, None)]
-    with caplog.at_level(logging.WARNING):
+    with clifpy_caplog.at_level(logging.WARNING):
         got = _out(rows)
     assert [r[3] for r in got] == pytest.approx([0.40, 1.00, 0.60])
 
 
-def test_fio2_percentage_scale_logs_serious_warning(caplog):
+def test_fio2_percentage_scale_logs_serious_warning(clifpy_caplog):
     rows = [('H1', 8, 'imv', 40.0, None), ('H1', 9, 'imv', 100.0, None)]
-    with caplog.at_level(logging.WARNING):
+    with clifpy_caplog.at_level(logging.WARNING):
         _out(rows)
-    assert any(r.levelno >= logging.WARNING for r in caplog.records), 'no warning logged'
-    msg = ' '.join(r.message for r in caplog.records).lower()
+    assert any(r.levelno >= logging.WARNING for r in clifpy_caplog.records), 'no warning logged'
+    msg = ' '.join(r.message for r in clifpy_caplog.records).lower()
     assert 'fio2' in msg
     assert 'scal' in msg          # the message must say what it did
     assert '1' in msg             # and name the affected hospitalization count
 
 
-def test_fio2_fraction_scale_untouched_and_unwarned(caplog):
+def test_fio2_fraction_scale_untouched_and_unwarned(clifpy_caplog):
     rows = [('H1', 8, 'imv', 0.40, None), ('H1', 9, 'imv', 1.00, None)]
-    with caplog.at_level(logging.WARNING):
+    with clifpy_caplog.at_level(logging.WARNING):
         got = _out(rows)
     assert [r[3] for r in got] == pytest.approx([0.40, 1.00])
-    assert not [r for r in caplog.records if 'scal' in r.message.lower()]
+    assert not [r for r in clifpy_caplog.records if 'scal' in r.message.lower()]
 
 
 def test_single_out_of_range_value_nulled_not_scaled():
@@ -189,11 +189,11 @@ def test_duplicate_collapse_prefers_more_supportive_device():
     assert _collapsed([('nasal_cannula', 0.4, None), ('imv', 0.4, None)])[0][0] == 'imv'
 
 
-def test_duplicate_collapse_count_logged(caplog):
-    with caplog.at_level(logging.INFO):
+def test_duplicate_collapse_count_logged(clifpy_caplog):
+    with clifpy_caplog.at_level(logging.INFO):
         _collapsed([('imv', 0.4, None), ('imv', 0.6, None), (None, 0.5, None)])
     assert any('2' in r.getMessage() and 'same-timestamp' in r.getMessage()
-               for r in caplog.records), 'collapsed-row count not logged'
+               for r in clifpy_caplog.records), 'collapsed-row count not logged'
 
 
 def test_stray_fraction_in_percentage_column_nulled():
@@ -209,7 +209,7 @@ def test_fio2_below_room_air_nulled(value, kept):
     assert (got[1][3] is not None) == kept
 
 
-def test_impossible_fio2_count_logged(caplog):
-    with caplog.at_level(logging.WARNING):
+def test_impossible_fio2_count_logged(clifpy_caplog):
+    with clifpy_caplog.at_level(logging.WARNING):
         _out([('H1', 8, 'imv', 0.5, None), ('H1', 9, 'imv', 0.05, None)])
-    assert any('outside' in r.getMessage() for r in caplog.records)
+    assert any('outside' in r.getMessage() for r in clifpy_caplog.records)

@@ -168,8 +168,8 @@ def test_null_device_row_takes_the_selected_granularity_id():
     assert null_row[3] != 2, 'a mode_category id leaked into the device column'
 
 
-def test_mode_name_boundary_warns_when_column_absent(caplog):
+def test_mode_name_boundary_warns_when_column_absent(clifpy_caplog):
     """A boundary the data cannot express must not fail silently."""
-    with caplog.at_level('WARNING'):
+    with clifpy_caplog.at_level('WARNING'):
         _eps([(0, 'imv', 'acvc', 0.5)], resp_episode_boundary='mode_name')
-    assert any('mode_name' in r.getMessage() for r in caplog.records)
+    assert any('mode_name' in r.getMessage() for r in clifpy_caplog.records)
