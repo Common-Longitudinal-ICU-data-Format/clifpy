@@ -401,6 +401,7 @@ columns:
   - prasugrel
   - prednisolone
   - prednisone
+  - primaquine
   - procainamide
   - promethazine
   - propofol
@@ -1362,6 +1363,8 @@ med_category_to_group_mapping:
   - steroid
   prednisone:
   - steroid
+  primaquine:
+  - other
   procainamide:
   - antiarrhythmic
   promethazine:
@@ -1932,6 +1935,7 @@ med_category_to_dose_unit_mapping:
   prasugrel: mg
   prednisolone: mg
   prednisone: mg
+  primaquine: mg
   procainamide: mg
   promethazine: mg
   propofol: mg
