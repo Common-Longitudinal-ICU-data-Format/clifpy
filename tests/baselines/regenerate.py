@@ -1,6 +1,8 @@
 """Build the 2.1 baselines: aggregates of each utility's output, never rows.
 
 Regenerate:  uv run --frozen python -m tests.baselines.regenerate [name ...]
+With no names it also builds ase and mdro_flags, which need a conforming 2.1 synth_clif_10k
+(CLIF_SYNTH_10K); otherwise name the demo baselines: comorbidity stitching waterfall sofa_polars.
 Per column: row count, null count, then by type: n_unique only for ids; sum, mean,
 min, max and p5/p25/p50/p75/p95 for numerics; value counts for booleans and strings
 with at most 50 values (else n_unique); min and max for datetimes.
@@ -170,8 +172,9 @@ def build(name: str) -> dict:
 
 def write(name: str, directory: Path = HERE) -> Path:
     path = directory / f'{name}.json'
+    text = json.dumps(build(name), indent=1, sort_keys=True) + '\n'  # build first: a failure must not truncate the file
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(json.dumps(build(name), indent=1, sort_keys=True) + '\n')
+        f.write(text)
     return path
 
 
