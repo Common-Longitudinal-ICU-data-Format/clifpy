@@ -128,6 +128,9 @@ def _synth():
     return directory
 
 
+_ASE_DRUG_LISTS = ('anchor_meds_in_window', 'anchor_parenteral_meds_in_window', 'run_meds')
+
+
 def _build_ase():
     from clifpy.utils.ase import compute_ase
     directory = _synth()
@@ -139,6 +142,11 @@ def _build_ase():
     # a DST zone, so a calendar-day regression (the admission-day bug) shows up
     result = compute_ase(hospitalization_ids=ids, data_directory=str(directory), filetype='parquet',
                          timezone='US/Central', verbose=False)
+    # ASE joins drug names with ", " in an order that varies between runs (a utility
+    # nondeterminism); compare each list as a set by sorting its items
+    result = pl.from_pandas(result)
+    result = result.with_columns(
+        pl.col(c).str.split(', ').list.sort().list.join(', ') for c in _ASE_DRUG_LISTS if c in result.columns)
     return {'data': directory.name, 'input_rows': _input_rows(directory, tables), 'stays': len(ids),
             'result': profile_frame(result)}
 
