@@ -15,7 +15,7 @@ from pathlib import Path
 
 import polars as pl
 
-from tests.baselines.synth import FOLDER_NAME, synth_dir  # noqa: F401  (re-exported for the tests)
+from tests.baselines.synth import ASE_TABLES, FOLDER_NAME, MDRO_TABLES, check_conforming, synth_dir  # noqa: F401
 
 HERE = Path(__file__).parent
 REPO = HERE.parents[1]
@@ -58,12 +58,17 @@ def profile_column(s: pl.Series) -> dict:
 
 
 def digest(frame: pl.DataFrame, exclude=()) -> str:
-    """sha256 over the sorted rows of the id, integer, boolean and string columns.
-    Floats and datetimes are left out so the digest is stable across OSes; it catches
+    """sha256 over the sorted rows of the id, integer, boolean, string and datetime columns.
+    Floats are left out so the digest is stable across OSes; it catches
     scores swapped between stays, which the column aggregates cannot."""
-    cols = sorted(c for c in frame.columns if c not in exclude and (
-        _is_id(c) or frame[c].dtype.is_integer() or frame[c].dtype in (pl.Boolean, pl.String, pl.Categorical)))
-    rows = frame.select([pl.col(c).cast(pl.String) for c in cols]).sort(cols)
+    def keep(c):
+        d = frame[c].dtype
+        return c not in exclude and (_is_id(c) or d.is_integer()
+                                     or d in (pl.Datetime, pl.Date, pl.Boolean, pl.String, pl.Categorical))
+    cols = sorted(filter(keep, frame.columns))
+    # instants as epoch seconds: independent of time unit and library version
+    rows = frame.select([pl.col(c).dt.epoch('s') if frame[c].dtype in (pl.Datetime, pl.Date) and c in cols
+                         else pl.col(c) for c in cols]).select(pl.all().cast(pl.String)).sort(cols)
     return hashlib.sha256(rows.write_csv().encode('utf-8')).hexdigest()
 
 
@@ -123,10 +128,11 @@ def _input_rows(directory, tables):
             for t in tables}
 
 
-def _synth():
+def _synth(tables):
     directory = synth_dir()
     if directory is None:
         raise FileNotFoundError('synthetic 10k not found: set CLIF_SYNTH_10K or place it next to the main checkout')
+    check_conforming(directory, tables)
     return directory
 
 
@@ -135,10 +141,8 @@ _ASE_DRUG_LISTS = ('anchor_meds_in_window', 'anchor_parenteral_meds_in_window', 
 
 def _build_ase():
     from clifpy.utils.ase import compute_ase
-    directory = _synth()
-    # the tables compute_ase reads (ase.py load_and_register calls)
-    tables = ('microbiology_culture', 'medication_admin_intermittent', 'hospitalization', 'patient', 'labs',
-              'hospital_diagnosis', 'medication_admin_continuous', 'adt', 'respiratory_support')
+    tables = ASE_TABLES  # what compute_ase reads (ase.py load_and_register calls)
+    directory = _synth(tables)
     ids = sorted(pl.read_parquet(directory / 'clif_hospitalization.parquet',
                                  columns=['hospitalization_id'])['hospitalization_id'].to_list())[:ASE_N_STAYS]
     # a DST zone, so a calendar-day regression (the admission-day bug) shows up
@@ -156,7 +160,7 @@ def _build_ase():
 def _build_mdro_flags():
     from clifpy.tables import MicrobiologyCulture, MicrobiologySusceptibility
     from clifpy.utils.mdro_flags import calculate_mdro_flags
-    directory = _synth()
+    directory = _synth(MDRO_TABLES)
     culture = MicrobiologyCulture.from_file(str(directory), 'parquet', 'UTC', clif_version='2.1')
     susc = MicrobiologySusceptibility.from_file(str(directory), 'parquet', 'UTC', clif_version='2.1')
     return {'data': directory.name,

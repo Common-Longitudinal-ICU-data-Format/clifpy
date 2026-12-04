@@ -115,7 +115,7 @@
     "rows": 964
    }
   },
-  "digest": "b710c04e46411bac49da425bb86bda3a32181be2a8a3e3f6b1839e077218183f",
+  "digest": "4854f3edab9427eba82db5e0c90a33e709d9cdeca97a57330265a7b59466474c",
   "rows": 964
  },
  "encounter_mapping": {
@@ -296,7 +296,7 @@
     "value_counts": {}
    }
   },
-  "digest": "31933b3eadb3df1af4b94b703d6d4919e558c3faa2c5f44d0bd13f4db5b1c913",
+  "digest": "9457aaab5129758b220b97e87725e55a0a9ea1721e5ee6113ae3049f4d5eb8b6",
   "rows": 310
  }
 }
