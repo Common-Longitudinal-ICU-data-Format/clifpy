@@ -10,6 +10,7 @@ import math
 import pytest
 
 from tests.baselines import regenerate as rg
+from tests.baselines.synth import ASE_TABLES, MDRO_TABLES, check_conforming
 
 
 def _same(a, b, path=''):
@@ -43,4 +44,5 @@ def test_demo_baseline(name):
 def test_synthetic_baseline(name):
     if rg.synth_dir() is None:
         pytest.skip('synthetic 10k not found: set CLIF_SYNTH_10K or place it next to the main checkout')
+    check_conforming(rg.synth_dir(), ASE_TABLES if name == 'ase' else MDRO_TABLES)
     _check(name)
