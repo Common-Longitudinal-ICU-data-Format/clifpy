@@ -1,8 +1,10 @@
 """Peak memory of today's ASE and SOFA-97 on synthetic 10k. Run: pytest -m slow tests/memory.
 
 Each utility runs in its own subprocess with today's code and no DuckDB limit; the 2 GB
-limit arrives with the shared session in WP2. Both are expected to fail today: that is
-the baseline. Results (aggregates only) go to output/memory/<utility>.json.
+limit arrives with the shared session in WP2. On conforming 2.1 synthetic data
+(synthetic_clif v0.8.0) ASE peaks at about 1.8 GB and passes; SOFA-97 peaks at about 3.6 GB
+and fails: that is the baseline. Non-CLIF-2.1 data fails with a "not CLIF 2.1" message.
+Results (aggregates only) go to output/memory/<utility>.json.
 """
 import json
 import subprocess
