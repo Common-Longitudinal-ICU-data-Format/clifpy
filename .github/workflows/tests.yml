@@ -34,4 +34,5 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-      - run: uv run --frozen --python ${{ matrix.python-version }} pytest tests/ -q
+      # memray in the dev group has no Windows build; tests/ only needs sybil from it.
+      - run: uv run --frozen --no-dev --with sybil --python ${{ matrix.python-version }} pytest tests/ -q
