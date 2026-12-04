@@ -11,8 +11,11 @@ emits an xlsx with four sheets:
                      values found by scanning string literals, joined with
                      the structural status (heuristic — read "Skipped" notes)
 
-Run:  python dev/schema_crosswalk.py
-Output: clifpy/schemas/crosswalks/clif_2.1_to_3.0_structural.xlsx
+Run:  uv run --with openpyxl python dev/schema_crosswalk.py
+Output: <repo root>/output/clif_2.1_to_3.0_structural.xlsx (gitignored)
+
+"Category" columns follow the runtime crosswalk: every *_category, *_group or
+*_type column (clifpy.utils.crosswalk), plus *_code_format columns.
 """
 from __future__ import annotations
 
@@ -21,18 +24,23 @@ from pathlib import Path
 import yaml
 import pandas as pd
 
-from clifpy.utils.crosswalk import normalize_category_value
+from clifpy.utils.crosswalk import _STANDARDIZED_SUFFIXES, normalize_category_value
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_DIR = ROOT / "clifpy" / "schemas"
 VALUE_YAML = SCHEMA_DIR / "crosswalks" / "clif_2.1_to_3.0.yaml"
-OUT = SCHEMA_DIR / "crosswalks" / "clif_2.1_to_3.0_structural.xlsx"
+OUT = ROOT / "output" / "clif_2.1_to_3.0_structural.xlsx"
+_CATEGORY_SUFFIXES = _STANDARDIZED_SUFFIXES + ("_code_format",)
+
+
+def is_standardized(col: dict) -> bool:
+    return col.get("name", "").endswith(_CATEGORY_SUFFIXES)
 
 
 def load_schemas(version: str) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for p in sorted((SCHEMA_DIR / version).glob("*_schema.yaml")):
-        s = yaml.safe_load(p.read_text())
+        s = yaml.safe_load(p.read_text(encoding="utf-8"))
         out[s["table_name"]] = s
     return out
 
@@ -45,7 +53,7 @@ UTILITIES: list[tuple[str, list[str]]] = [
     ("mdro_flags",          ["clifpy/utils/mdro_flags.py"]),
     ("sofa",                ["clifpy/utils/sofa.py"]),
     ("sofa_polars",         ["clifpy/utils/sofa_polars.py"]),
-    ("sofa2",               sorted(str(p.relative_to(Path.cwd()))
+    ("sofa2",               sorted(str(p.relative_to(ROOT))
                                    for p in (ROOT / "clifpy/utils/sofa2").glob("*.py")
                                    if p.name != "__init__.py")),
     ("unit_converter",      ["clifpy/utils/unit_converter.py"]),
@@ -57,10 +65,7 @@ UTILITIES: list[tuple[str, list[str]]] = [
 
 
 def extract_string_literals(path: Path) -> set[str]:
-    try:
-        tree = ast.parse(path.read_text())
-    except (SyntaxError, FileNotFoundError):
-        return set()
+    tree = ast.parse(path.read_text(encoding="utf-8"))
     out: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
@@ -94,7 +99,7 @@ def scan_utilities(
     for version, schemas in (("2.1", v21), ("3.0", v30)):
         for t, s in schemas.items():
             for c in s.get("columns") or []:
-                if not c.get("is_category_column"):
+                if not is_standardized(c):
                     continue
                 key = (t, c["name"])
                 cat_col_versions.setdefault(key, set()).add(version)
@@ -180,7 +185,7 @@ def scan_utilities(
 def main() -> None:
     v21 = load_schemas("2.1")
     v30 = load_schemas("3.0")
-    value_map = yaml.safe_load(VALUE_YAML.read_text())
+    value_map = yaml.safe_load(VALUE_YAML.read_text(encoding="utf-8"))
     renames = value_map.get("renames", {}) or {}
     unresolved = value_map.get("unresolved", {}) or {}
 
@@ -210,7 +215,7 @@ def main() -> None:
             dtype30 = c30["data_type"] if c30 else ""
             req21 = c21.get("required") if c21 else None
             req30 = c30.get("required") if c30 else None
-            is_cat = bool((c21 or {}).get("is_category_column") or (c30 or {}).get("is_category_column"))
+            is_cat = is_standardized(c21 or {}) or is_standardized(c30 or {})
 
             notes = []
             if not in21:
