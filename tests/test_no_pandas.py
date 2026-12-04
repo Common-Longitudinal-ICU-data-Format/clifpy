@@ -1,4 +1,9 @@
-"""No new pandas in clifpy/. Each work package removes its files from PANDAS_FILES.
+"""No new pandas in clifpy/. Each work package lowers or removes its files in PANDAS_FILES.
+
+PANDAS_FILES maps a file to its number of pandas hits today. More hits than listed is
+growth; fewer means lower the number in the same PR, so the list only shrinks. Unlisted
+files must have zero hits. When PR #161 merges, clifpy/utils/unit_converter.py becomes a
+package, so its entries change at the rebase.
 
 Same AST approach as the unit-converter guard in PR #161, applied to every module
 under clifpy/. A file in PANDAS_FILES must still use pandas, so the list only shrinks.
@@ -16,72 +21,72 @@ PANDAS_NAMES = frozenset({'pd', 'pandas'})
 # `.df` is a bridge only when called (DuckDB relation); `self.df` is a table attribute.
 PANDAS_BRIDGES = frozenset({
     'to_df', 'fetchdf', 'fetch_df', 'fetch_df_chunk', 'to_pandas', 'from_pandas', 'from_df',
+    'iterrows', 'itertuples', 'iloc', 'loc', 'query_df',
 })
 
-# Files that use pandas today. Each work package removes its files.
+# Pandas hits per file today. Each work package lowers or removes its files.
 PANDAS_FILES = {
-    'clifpy/clif_orchestrator.py',
-    'clifpy/data/loader.py',
-    'clifpy/tables/adt.py',
-    'clifpy/tables/airway.py',
-    'clifpy/tables/base_table.py',
-    'clifpy/tables/chest_xray.py',
-    'clifpy/tables/clinical_notes_facts.py',
-    'clifpy/tables/clinical_trial.py',
-    'clifpy/tables/code_status.py',
-    'clifpy/tables/consult_orders.py',
-    'clifpy/tables/crrt_therapy.py',
-    'clifpy/tables/drain.py',
-    'clifpy/tables/ecmo_mcs.py',
-    'clifpy/tables/ed_encounter.py',
-    'clifpy/tables/hospital_diagnosis.py',
-    'clifpy/tables/hospitalization.py',
-    'clifpy/tables/input.py',
-    'clifpy/tables/invasive_hemodynamics.py',
-    'clifpy/tables/labs.py',
-    'clifpy/tables/line.py',
-    'clifpy/tables/mcs.py',
-    'clifpy/tables/medication_admin_continuous.py',
-    'clifpy/tables/medication_admin_intermittent.py',
-    'clifpy/tables/medication_orders.py',
-    'clifpy/tables/microbiology_culture.py',
-    'clifpy/tables/microbiology_nonculture.py',
-    'clifpy/tables/microbiology_susceptibility.py',
-    'clifpy/tables/misc_icu_orders.py',
-    'clifpy/tables/model_registry.py',
-    'clifpy/tables/output.py',
-    'clifpy/tables/patient.py',
-    'clifpy/tables/patient_assessments.py',
-    'clifpy/tables/patient_attributes.py',
-    'clifpy/tables/patient_diagnosis.py',
-    'clifpy/tables/patient_procedures.py',
-    'clifpy/tables/place_based_index.py',
-    'clifpy/tables/position.py',
-    'clifpy/tables/provider_type.py',
-    'clifpy/tables/renal_replacement_therapy.py',
-    'clifpy/tables/respiratory_support.py',
-    'clifpy/tables/scores.py',
-    'clifpy/tables/therapy_details.py',
-    'clifpy/tables/transfusion.py',
-    'clifpy/tables/treatment_team.py',
-    'clifpy/tables/validated_diagnosis.py',
-    'clifpy/tables/vitals.py',
-    'clifpy/utils/ase.py',
-    'clifpy/utils/comorbidity.py',
-    'clifpy/utils/crosswalk.py',
-    'clifpy/utils/io.py',
-    'clifpy/utils/mdro_flags.py',
-    'clifpy/utils/outlier_handler.py',
-    'clifpy/utils/report_generator.py',
-    'clifpy/utils/sofa.py',
-    'clifpy/utils/sofa2/_core.py',
-    'clifpy/utils/sofa_polars.py',
-    'clifpy/utils/stitching_encounters.py',
-    'clifpy/utils/unit_converter.py',
-    'clifpy/utils/validator.py',
-    'clifpy/utils/waterfall.py',
-    'clifpy/utils/wide_dataset.py',
-
+    'clifpy/clif_orchestrator.py': 7,
+    'clifpy/data/loader.py': 3,
+    'clifpy/tables/adt.py': 2,
+    'clifpy/tables/airway.py': 1,
+    'clifpy/tables/base_table.py': 8,
+    'clifpy/tables/chest_xray.py': 1,
+    'clifpy/tables/clinical_notes_facts.py': 1,
+    'clifpy/tables/clinical_trial.py': 1,
+    'clifpy/tables/code_status.py': 1,
+    'clifpy/tables/consult_orders.py': 1,
+    'clifpy/tables/crrt_therapy.py': 1,
+    'clifpy/tables/drain.py': 1,
+    'clifpy/tables/ecmo_mcs.py': 1,
+    'clifpy/tables/ed_encounter.py': 1,
+    'clifpy/tables/hospital_diagnosis.py': 6,
+    'clifpy/tables/hospitalization.py': 6,
+    'clifpy/tables/input.py': 1,
+    'clifpy/tables/invasive_hemodynamics.py': 1,
+    'clifpy/tables/labs.py': 13,
+    'clifpy/tables/line.py': 1,
+    'clifpy/tables/mcs.py': 1,
+    'clifpy/tables/medication_admin_continuous.py': 3,
+    'clifpy/tables/medication_admin_intermittent.py': 1,
+    'clifpy/tables/medication_orders.py': 1,
+    'clifpy/tables/microbiology_culture.py': 11,
+    'clifpy/tables/microbiology_nonculture.py': 3,
+    'clifpy/tables/microbiology_susceptibility.py': 1,
+    'clifpy/tables/misc_icu_orders.py': 1,
+    'clifpy/tables/model_registry.py': 1,
+    'clifpy/tables/output.py': 1,
+    'clifpy/tables/patient.py': 1,
+    'clifpy/tables/patient_assessments.py': 3,
+    'clifpy/tables/patient_attributes.py': 1,
+    'clifpy/tables/patient_diagnosis.py': 1,
+    'clifpy/tables/patient_procedures.py': 1,
+    'clifpy/tables/place_based_index.py': 1,
+    'clifpy/tables/position.py': 2,
+    'clifpy/tables/provider_type.py': 1,
+    'clifpy/tables/renal_replacement_therapy.py': 1,
+    'clifpy/tables/respiratory_support.py': 4,
+    'clifpy/tables/scores.py': 1,
+    'clifpy/tables/therapy_details.py': 1,
+    'clifpy/tables/transfusion.py': 1,
+    'clifpy/tables/treatment_team.py': 1,
+    'clifpy/tables/validated_diagnosis.py': 1,
+    'clifpy/tables/vitals.py': 11,
+    'clifpy/utils/ase.py': 30,
+    'clifpy/utils/comorbidity.py': 9,
+    'clifpy/utils/crosswalk.py': 5,
+    'clifpy/utils/io.py': 6,
+    'clifpy/utils/mdro_flags.py': 11,
+    'clifpy/utils/outlier_handler.py': 12,
+    'clifpy/utils/report_generator.py': 3,
+    'clifpy/utils/sofa.py': 8,
+    'clifpy/utils/sofa2/_core.py': 11,
+    'clifpy/utils/sofa_polars.py': 23,
+    'clifpy/utils/stitching_encounters.py': 15,
+    'clifpy/utils/unit_converter.py': 11,
+    'clifpy/utils/validator.py': 29,
+    'clifpy/utils/waterfall.py': 25,
+    'clifpy/utils/wide_dataset.py': 32,
 }
 
 
@@ -119,11 +124,12 @@ class _PandasFinder(ast.NodeVisitor):
 
     def visit_Import(self, node):
         for alias in node.names:
-            if alias.name.split('.')[0] == 'pandas':
+            if alias.name.split('.')[0] == 'pandas' or alias.asname in PANDAS_NAMES:
                 self._hit(node, f'import {alias.name}')
 
     def visit_ImportFrom(self, node):
-        if (node.module or '').split('.')[0] == 'pandas':
+        if (node.module or '').split('.')[0] == 'pandas' or any(
+                a.name in PANDAS_NAMES or a.asname in PANDAS_NAMES for a in node.names):
             self._hit(node, f'from {node.module} import ...')
 
     def visit_Name(self, node):
@@ -157,16 +163,12 @@ def _files_using_pandas() -> dict:
     return found
 
 
-def test_no_new_pandas_files():
-    new = {f: h for f, h in _files_using_pandas().items() if f not in PANDAS_FILES}
-    assert not new, 'pandas in files not on the allowlist:\n' + '\n'.join(
-        h for hits in new.values() for h in hits[:3])
-
-
-def test_allowlist_only_shrinks():
-    found = _files_using_pandas()
-    stale = sorted(f for f in PANDAS_FILES if f not in found)
-    assert not stale, f'no longer use pandas, remove from PANDAS_FILES: {stale}'
+def test_pandas_hits_match_the_allowlist():
+    found = {f: len(h) for f, h in _files_using_pandas().items()}
+    grown = {f: (n, PANDAS_FILES.get(f, 0)) for f, n in found.items() if n > PANDAS_FILES.get(f, 0)}
+    assert not grown, f'more pandas than allowed (file: found, allowed): {grown}'
+    shrunk = {f: (found.get(f, 0), n) for f, n in PANDAS_FILES.items() if found.get(f, 0) < n}
+    assert not shrunk, f'fewer pandas hits, lower the number (file: found, listed): {shrunk}'
 
 
 @pytest.mark.parametrize('snippet, flagged', [
@@ -175,6 +177,14 @@ def test_allowlist_only_shrinks():
     ('x = pd.DataFrame()', True),
     ('x = rel.df()', True),
     ('x = frame.to_pandas()', True),
+    ('for i, r in df.iterrows(): pass', True),
+    ('x = df.itertuples()', True),
+    ('x = df.iloc[0]', True),
+    ('x = df.loc[0]', True),
+    ('x = con.query_df(q)', True),
+    ('from numpy import pd', True),
+    ('import numpy as pd', True),
+    ('import numpy as np', False),
     ('x = self.df', False),
     ('x = rel.pl()', False),
     ('def f(a: pd.DataFrame) -> pd.DataFrame:\n    return a', False),
