@@ -1,0 +1,302 @@
+{
+ "adt": {
+  "columns": {
+   "encounter_block": {
+    "dtype": "Int32",
+    "n_unique": 307,
+    "nulls": 0,
+    "rows": 964
+   },
+   "hospital_id": {
+    "dtype": "String",
+    "n_unique": 1,
+    "nulls": 0,
+    "rows": 964
+   },
+   "hospital_type": {
+    "dtype": "String",
+    "nulls": 0,
+    "rows": 964,
+    "value_counts": {
+     "academic": 964
+    }
+   },
+   "hospitalization_id": {
+    "dtype": "String",
+    "n_unique": 310,
+    "nulls": 0,
+    "rows": 964
+   },
+   "in_dttm": {
+    "dtype": "Datetime(time_unit='us', time_zone='UTC')",
+    "max": "2201-12-13 23:46:17+00:00",
+    "min": "2110-04-11 20:09:36+00:00",
+    "nulls": 0,
+    "rows": 964
+   },
+   "location_category": {
+    "dtype": "String",
+    "nulls": 0,
+    "rows": 964,
+    "value_counts": {
+     "ed": 252,
+     "icu": 178,
+     "other": 43,
+     "procedural": 28,
+     "psych": 3,
+     "stepdown": 38,
+     "ward": 422
+    }
+   },
+   "location_name": {
+    "dtype": "String",
+    "nulls": 0,
+    "rows": 964,
+    "value_counts": {
+     "Cardiac Surgery": 39,
+     "Cardiac Vascular Intensive Care Unit (CVICU)": 31,
+     "Cardiology": 1,
+     "Cardiology Surgery Intermediate": 1,
+     "Coronary Care Unit (CCU)": 17,
+     "Discharge Lounge": 42,
+     "Emergency Department": 215,
+     "Emergency Department Observation": 37,
+     "Hematology/Oncology": 31,
+     "Hematology/Oncology Intermediate": 23,
+     "Med/Surg": 52,
+     "Med/Surg/GYN": 13,
+     "Med/Surg/Trauma": 25,
+     "Medical Intensive Care Unit (MICU)": 38,
+     "Medical/Surgical Intensive Care Unit (MICU/SICU)": 33,
+     "Medicine": 90,
+     "Medicine/Cardiology": 45,
+     "Medicine/Cardiology Intermediate": 2,
+     "Neuro Intermediate": 5,
+     "Neuro Stepdown": 3,
+     "Neuro Surgical Intensive Care Unit (Neuro SICU)": 4,
+     "Neurology": 50,
+     "Observation": 2,
+     "PACU": 28,
+     "Psychiatry": 3,
+     "Surgery": 2,
+     "Surgery/Trauma": 5,
+     "Surgery/Vascular/Intermediate": 4,
+     "Surgical Intensive Care Unit (SICU)": 34,
+     "Transplant": 47,
+     "Trauma SICU (TSICU)": 21,
+     "Unknown": 1,
+     "Vascular": 20
+    }
+   },
+   "location_type": {
+    "dtype": "String",
+    "nulls": 786,
+    "rows": 964,
+    "value_counts": {
+     "cardiac_icu": 17,
+     "cvicu_icu": 31,
+     "general_icu": 33,
+     "medical_icu": 38,
+     "mixed_neuro_icu": 4,
+     "surgical_icu": 55
+    }
+   },
+   "out_dttm": {
+    "dtype": "Datetime(time_unit='us', time_zone='UTC')",
+    "max": "2201-12-17 18:48:45+00:00",
+    "min": "2110-04-11 20:52:22+00:00",
+    "nulls": 0,
+    "rows": 964
+   },
+   "patient_id": {
+    "dtype": "String",
+    "n_unique": 100,
+    "nulls": 0,
+    "rows": 964
+   }
+  },
+  "digest": "4854f3edab9427eba82db5e0c90a33e709d9cdeca97a57330265a7b59466474c",
+  "rows": 964
+ },
+ "encounter_mapping": {
+  "blocks_digest": "3bb5669efa299bda40a26b949796638d40f897a7babb4cae0eb18afeec2dbb01",
+  "columns": {
+   "encounter_block": {
+    "dtype": "Int32",
+    "n_unique": 307,
+    "nulls": 0,
+    "rows": 310
+   },
+   "hospitalization_id": {
+    "dtype": "String",
+    "n_unique": 310,
+    "nulls": 0,
+    "rows": 310
+   }
+  },
+  "digest": "4a99d3e88a334bb8c890429f3e12c7d6a22e3b939d64275528c7e06b94b298a1",
+  "rows": 310
+ },
+ "hospitalization": {
+  "columns": {
+   "admission_dttm": {
+    "dtype": "Datetime(time_unit='us', time_zone='UTC')",
+    "max": "2201-12-11 17:00:00+00:00",
+    "min": "2110-04-11 20:08:00+00:00",
+    "nulls": 0,
+    "rows": 310
+   },
+   "admission_type_category": {
+    "dtype": "String",
+    "nulls": 0,
+    "rows": 310,
+    "value_counts": {
+     "direct": 14,
+     "ed": 264,
+     "elective": 32
+    }
+   },
+   "admission_type_name": {
+    "dtype": "String",
+    "nulls": 0,
+    "rows": 310,
+    "value_counts": {
+     "AMBULATORY OBSERVATION": 5,
+     "DIRECT EMER.": 15,
+     "DIRECT OBSERVATION": 9,
+     "ELECTIVE": 13,
+     "EU OBSERVATION": 41,
+     "EW EMER.": 113,
+     "OBSERVATION ADMIT": 57,
+     "SURGICAL SAME DAY ADMISSION": 19,
+     "URGENT": 38
+    }
+   },
+   "age_at_admission": {
+    "dtype": "Int64",
+    "max": 93,
+    "mean": 62.89677419354839,
+    "min": 21,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 53.0,
+     "p5": 42.45,
+     "p50": 63.0,
+     "p75": 72.0,
+     "p95": 88.0
+    },
+    "rows": 310,
+    "sum": 19498
+   },
+   "census_block_code": {
+    "dtype": "String",
+    "nulls": 310,
+    "rows": 310,
+    "value_counts": {}
+   },
+   "census_block_group_code": {
+    "dtype": "String",
+    "nulls": 310,
+    "rows": 310,
+    "value_counts": {}
+   },
+   "census_tract": {
+    "dtype": "String",
+    "nulls": 310,
+    "rows": 310,
+    "value_counts": {}
+   },
+   "county_code": {
+    "dtype": "String",
+    "nulls": 310,
+    "rows": 310,
+    "value_counts": {}
+   },
+   "discharge_category": {
+    "dtype": "String",
+    "nulls": 0,
+    "rows": 310,
+    "value_counts": {
+     "Acute Care Hospital": 1,
+     "Acute Inpatient Rehab Facility": 15,
+     "Against Medical Advice (AMA)": 5,
+     "Expired": 17,
+     "Home": 159,
+     "Hospice": 7,
+     "Long Term Care Hospital (LTACH)": 9,
+     "Missing": 54,
+     "Psychiatric Hospital": 2,
+     "Skilled Nursing Facility (SNF)": 41
+    }
+   },
+   "discharge_dttm": {
+    "dtype": "Datetime(time_unit='us', time_zone='UTC')",
+    "max": "2201-12-17 18:45:00+00:00",
+    "min": "2110-04-14 20:00:00+00:00",
+    "nulls": 0,
+    "rows": 310
+   },
+   "discharge_name": {
+    "dtype": "String",
+    "nulls": 54,
+    "rows": 310,
+    "value_counts": {
+     "ACUTE HOSPITAL": 1,
+     "AGAINST ADVICE": 5,
+     "CHRONIC/LONG TERM ACUTE CARE": 9,
+     "DIED": 17,
+     "HOME": 79,
+     "HOME HEALTH CARE": 80,
+     "HOSPICE": 7,
+     "PSYCH FACILITY": 2,
+     "REHAB": 15,
+     "SKILLED NURSING FACILITY": 41
+    }
+   },
+   "encounter_block": {
+    "dtype": "Int32",
+    "n_unique": 307,
+    "nulls": 0,
+    "rows": 310
+   },
+   "hospitalization_id": {
+    "dtype": "String",
+    "n_unique": 310,
+    "nulls": 0,
+    "rows": 310
+   },
+   "hospitalization_joined_id": {
+    "dtype": "String",
+    "n_unique": 1,
+    "nulls": 310,
+    "rows": 310
+   },
+   "patient_id": {
+    "dtype": "String",
+    "n_unique": 100,
+    "nulls": 0,
+    "rows": 310
+   },
+   "state_code": {
+    "dtype": "String",
+    "nulls": 310,
+    "rows": 310,
+    "value_counts": {}
+   },
+   "zipcode_five_digit": {
+    "dtype": "String",
+    "nulls": 310,
+    "rows": 310,
+    "value_counts": {}
+   },
+   "zipcode_nine_digit": {
+    "dtype": "String",
+    "nulls": 310,
+    "rows": 310,
+    "value_counts": {}
+   }
+  },
+  "digest": "9457aaab5129758b220b97e87725e55a0a9ea1721e5ee6113ae3049f4d5eb8b6",
+  "rows": 310
+ }
+}
