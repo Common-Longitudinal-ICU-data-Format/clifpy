@@ -47,16 +47,19 @@ def load_schemas(version: str) -> dict[str, dict]:
 
 # Utility files to scan. Each entry is (display_name, [relative paths]).
 # Grouped so sofa2 submodules roll up to one utility.
+def _modules(package: str) -> list[str]:
+    return sorted(str(p.relative_to(ROOT)) for p in (ROOT / "clifpy/utils" / package).glob("*.py")
+                  if p.name != "__init__.py")
+
+
 UTILITIES: list[tuple[str, list[str]]] = [
     ("ase",                 ["clifpy/utils/ase.py"]),
     ("comorbidity_cci_elix", ["clifpy/utils/comorbidity.py"]),
     ("mdro_flags",          ["clifpy/utils/mdro_flags.py"]),
     ("sofa",                ["clifpy/utils/sofa.py"]),
     ("sofa_polars",         ["clifpy/utils/sofa_polars.py"]),
-    ("sofa2",               sorted(str(p.relative_to(ROOT))
-                                   for p in (ROOT / "clifpy/utils/sofa2").glob("*.py")
-                                   if p.name != "__init__.py")),
-    ("unit_converter",      ["clifpy/utils/unit_converter.py"]),
+    ("sofa2",               _modules("sofa2")),
+    ("unit_converter",      _modules("unit_converter")),
     ("waterfall",           ["clifpy/utils/waterfall.py"]),
     ("wide_dataset",        ["clifpy/utils/wide_dataset.py"]),
     ("stitching_encounters", ["clifpy/utils/stitching_encounters.py"]),
