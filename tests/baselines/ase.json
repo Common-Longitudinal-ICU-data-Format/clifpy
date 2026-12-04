@@ -1,0 +1,18 @@
+{
+ "data": "../synthetic_clif/synth_clif_10k",
+ "input_rows": {
+  "adt": 27967,
+  "hospitalization": 10000,
+  "labs": 1042024,
+  "medication_admin_continuous": 442330,
+  "medication_admin_intermittent": 330503,
+  "microbiology_culture": 14493,
+  "respiratory_support": 667459,
+  "vitals": 7016616
+ },
+ "result": {
+  "error": "ColumnNotFoundError",
+  "message": "unable to find column \"med_group\"; valid columns: [\"hospitalization_id\", \"med_order_id\", \"admin_dttm\", \"med_category\", \"med_name\", \"med_dose\", \"med_dose_unit\", \"med_route_category\", \"mar_action_category\"]"
+ },
+ "stays": 1000
+}

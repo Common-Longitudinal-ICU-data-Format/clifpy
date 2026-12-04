@@ -1,0 +1,154 @@
+"""Build the 2.1 baselines: aggregates of each utility's output, never rows.
+
+Regenerate:  uv run --frozen python -m tests.baselines.regenerate [name ...]
+Per column: row count, null count, then by type: n_unique only for ids; sum, mean,
+min, max and p5/p25/p50/p75/p95 for numerics; value counts for booleans and strings
+with at most 50 values (else n_unique); min and max for datetimes.
+"""
+import json
+import os
+import sys
+import warnings
+from pathlib import Path
+
+import polars as pl
+
+HERE = Path(__file__).parent
+REPO = HERE.parents[1]
+DEMO = REPO / 'clifpy' / 'data' / 'clif_demo'  # root files are CLIF 2.1
+SYNTH_REL = '../synthetic_clif/synth_clif_10k'
+QUANTILES = (0.05, 0.25, 0.5, 0.75, 0.95)
+ASE_N_STAYS = 1000
+MDRO_ORGANISMS = ('pseudomonas_aeruginosa',)  # the only organism in clifpy/data/mdro.yaml
+
+DEMO_NAMES = ('comorbidity', 'stitching', 'waterfall', 'sofa_polars')
+SLOW_NAMES = ('ase', 'mdro_flags')
+
+
+def synth_dir():
+    path = Path(os.environ.get('CLIF_SYNTH_10K') or REPO / SYNTH_REL)
+    return path if path.is_dir() else None
+
+
+def _is_id(name):
+    return name.endswith('_id') or name == 'encounter_block'
+
+
+def profile_column(s: pl.Series) -> dict:
+    out = {'dtype': str(s.dtype), 'rows': s.len(), 'nulls': s.null_count()}
+    if _is_id(s.name):
+        out['n_unique'] = s.n_unique()
+    elif s.dtype == pl.Boolean or s.dtype == pl.String or s.dtype == pl.Categorical:
+        if s.n_unique() <= 50:
+            vc = s.drop_nulls().cast(pl.String).value_counts().sort(s.name)
+            out['value_counts'] = {k: v for k, v in zip(vc[s.name].to_list(), vc['count'].to_list())}
+        else:
+            out['n_unique'] = s.n_unique()
+    elif s.dtype.is_numeric():
+        if s.dtype.is_float():
+            out['nans'] = s.is_nan().sum()
+            s = s.drop_nans()
+        s = s.drop_nulls().sort()  # sorted: a float sum must not depend on row order
+        if s.len():
+            out.update(sum=s.sum(), mean=s.mean(), min=s.min(), max=s.max())
+            out['quantiles'] = {f'p{int(q * 100)}': s.quantile(q, 'linear') for q in QUANTILES}
+    elif s.dtype.is_temporal():
+        s = s.drop_nulls()
+        if s.len():
+            out.update(min=str(s.min()), max=str(s.max()))
+    return out
+
+
+def profile_frame(frame) -> dict:
+    if not isinstance(frame, pl.DataFrame):
+        frame = pl.from_pandas(frame)
+    return {'rows': frame.height, 'columns': {c: profile_column(frame[c]) for c in frame.columns}}
+
+
+def _demo(table):
+    return pl.read_parquet(DEMO / f'clif_{table}.parquet')
+
+
+def _build_comorbidity():
+    from clifpy.tables import HospitalDiagnosis
+    from clifpy.utils.comorbidity import calculate_cci, calculate_elix
+    diag = HospitalDiagnosis.from_file(str(DEMO), 'parquet', 'UTC', clif_version='2.1')
+    return {'cci': profile_frame(calculate_cci(diag)), 'elixhauser': profile_frame(calculate_elix(diag))}
+
+
+def _build_stitching():
+    from clifpy.utils.stitching_encounters import stitch_encounters
+    hosp, adt, mapping = stitch_encounters(_demo('hospitalization').to_pandas(), _demo('adt').to_pandas())
+    return {'hospitalization': profile_frame(hosp), 'adt': profile_frame(adt),
+            'encounter_mapping': profile_frame(mapping)}
+
+
+def _build_waterfall():
+    from clifpy.utils.waterfall import process_resp_support_waterfall
+    out = process_resp_support_waterfall(_demo('respiratory_support').to_pandas(), verbose=False)
+    return {'waterfall': profile_frame(out)}
+
+
+def _build_sofa_polars():
+    from clifpy.utils.sofa_polars import compute_sofa_polars
+    cohort = _demo('hospitalization').select(
+        'hospitalization_id',
+        pl.col('admission_dttm').alias('start_dttm'),
+        pl.col('discharge_dttm').alias('end_dttm'))
+    # timezone=None (the default) crashes in datetime standardisation on this base
+    return {'sofa': profile_frame(compute_sofa_polars(str(DEMO), cohort, timezone='UTC'))}
+
+
+def _input_rows(directory, tables):
+    return {t: pl.scan_parquet(directory / f'clif_{t}.parquet').select(pl.len()).collect().item()
+            for t in tables}
+
+
+def _attempt(fn):
+    """Record an error class and message (column names only) when the utility cannot run."""
+    try:
+        return fn()
+    except Exception as e:  # baseline records the failure; it never hides one
+        return {'error': type(e).__name__, 'message': str(e).split('\n')[0][:300]}
+
+
+def _build_ase():
+    from clifpy.utils.ase import compute_ase
+    directory = synth_dir()
+    tables = ('hospitalization', 'labs', 'vitals', 'medication_admin_continuous',
+              'medication_admin_intermittent', 'microbiology_culture', 'adt', 'respiratory_support')
+    ids = sorted(pl.read_parquet(directory / 'clif_hospitalization.parquet',
+                                 columns=['hospitalization_id'])['hospitalization_id'].to_list())[:ASE_N_STAYS]
+    return {'data': SYNTH_REL, 'input_rows': _input_rows(directory, tables), 'stays': len(ids),
+            'result': _attempt(lambda: profile_frame(compute_ase(
+                hospitalization_ids=ids, data_directory=str(directory), filetype='parquet',
+                timezone='UTC', verbose=False)))}
+
+
+def _build_mdro_flags():
+    from clifpy.tables import MicrobiologyCulture, MicrobiologySusceptibility
+    from clifpy.utils.mdro_flags import calculate_mdro_flags
+    directory = synth_dir()
+    culture = MicrobiologyCulture.from_file(str(directory), 'parquet', 'UTC', clif_version='2.1')
+    susc = MicrobiologySusceptibility.from_file(str(directory), 'parquet', 'UTC', clif_version='2.1')
+    return {'data': SYNTH_REL,
+            'input_rows': _input_rows(directory, ('microbiology_culture', 'microbiology_susceptibility')),
+            'organisms': {o: _attempt(lambda o=o: profile_frame(calculate_mdro_flags(culture, susc, o)))
+                          for o in MDRO_ORGANISMS}}
+
+
+def build(name: str) -> dict:
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        return globals()[f'_build_{name}']()
+
+
+def write(name: str, directory: Path = HERE) -> Path:
+    path = directory / f'{name}.json'
+    path.write_text(json.dumps(build(name), indent=1, sort_keys=True) + '\n')
+    return path
+
+
+if __name__ == '__main__':
+    for n in sys.argv[1:] or DEMO_NAMES + SLOW_NAMES:
+        print(write(n))

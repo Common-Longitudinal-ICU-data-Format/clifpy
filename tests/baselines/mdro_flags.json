@@ -1,0 +1,13 @@
+{
+ "data": "../synthetic_clif/synth_clif_10k",
+ "input_rows": {
+  "microbiology_culture": 14493,
+  "microbiology_susceptibility": 16876
+ },
+ "organisms": {
+  "pseudomonas_aeruginosa": {
+   "error": "ValueError",
+   "message": "Missing required columns in susceptibility table: ['antimicrobial_category']"
+  }
+ }
+}

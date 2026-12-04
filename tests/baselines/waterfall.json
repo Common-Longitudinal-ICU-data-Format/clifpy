@@ -1,0 +1,436 @@
+{
+ "waterfall": {
+  "columns": {
+   "device_cat_id": {
+    "dtype": "Int32",
+    "n_unique": 17,
+    "nulls": 0,
+    "rows": 13528
+   },
+   "device_category": {
+    "dtype": "String",
+    "nulls": 32,
+    "rows": 13528,
+    "value_counts": {
+     "cpap": 17,
+     "face mask": 1306,
+     "high flow nc": 337,
+     "imv": 6828,
+     "nasal cannula": 4881,
+     "nippv": 110,
+     "other": 17
+    }
+   },
+   "device_id": {
+    "dtype": "Int32",
+    "n_unique": 21,
+    "nulls": 0,
+    "rows": 13528
+   },
+   "device_name": {
+    "dtype": "String",
+    "nulls": 32,
+    "rows": 13528,
+    "value_counts": {
+     "aerosol-cool": 534,
+     "bipap mask ": 110,
+     "cpap mask ": 17,
+     "endotracheal tube": 6471,
+     "face tent": 618,
+     "high flow nasal cannula": 186,
+     "high flow neb": 151,
+     "medium conc mask ": 38,
+     "nasal cannula": 4881,
+     "non-rebreather": 80,
+     "other": 17,
+     "tracheostomy tube": 357,
+     "venti mask ": 36
+    }
+   },
+   "fio2_set": {
+    "dtype": "Float64",
+    "max": 1.0,
+    "mean": 0.46506273650667196,
+    "min": 0.21,
+    "nans": 0,
+    "nulls": 3486,
+    "quantiles": {
+     "p25": 0.4,
+     "p5": 0.3,
+     "p50": 0.4,
+     "p75": 0.5,
+     "p95": 0.8
+    },
+    "rows": 13528,
+    "sum": 4670.16
+   },
+   "flow_rate_set": {
+    "dtype": "Float64",
+    "max": 154.0,
+    "mean": 44.096883852691214,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 13175,
+    "quantiles": {
+     "p25": 34.0,
+     "p5": 25.560000000000002,
+     "p50": 40.7,
+     "p75": 49.7,
+     "p95": 82.27999999999989
+    },
+    "rows": 13528,
+    "sum": 15566.199999999999
+   },
+   "hospitalization_id": {
+    "dtype": "String",
+    "n_unique": 110,
+    "nulls": 0,
+    "rows": 13528
+   },
+   "inspiratory_time_set": {
+    "dtype": "Float64",
+    "max": 1.3,
+    "mean": 0.8711333333333335,
+    "min": 0.6,
+    "nans": 0,
+    "nulls": 12778,
+    "quantiles": {
+     "p25": 0.8,
+     "p5": 0.65,
+     "p50": 0.9,
+     "p75": 0.9,
+     "p95": 1.0
+    },
+    "rows": 13528,
+    "sum": 653.3500000000001
+   },
+   "is_scaffold": {
+    "dtype": "Boolean",
+    "nulls": 0,
+    "rows": 13528,
+    "value_counts": {
+     "false": 3325,
+     "true": 10203
+    }
+   },
+   "lpm_set": {
+    "dtype": "Float64",
+    "max": 100.0,
+    "mean": 5.162484510532837,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 7072,
+    "quantiles": {
+     "p25": 2.0,
+     "p5": 2.0,
+     "p50": 3.0,
+     "p75": 6.0,
+     "p95": 15.0
+    },
+    "rows": 13528,
+    "sum": 33329.0
+   },
+   "mean_airway_pressure_obs": {
+    "dtype": "Float64",
+    "max": 25.0,
+    "mean": 9.875887573964498,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 12176,
+    "quantiles": {
+     "p25": 7.0,
+     "p5": 6.0,
+     "p50": 9.0,
+     "p75": 12.0,
+     "p95": 17.0
+    },
+    "rows": 13528,
+    "sum": 13352.2
+   },
+   "minute_vent_obs": {
+    "dtype": "Float64",
+    "max": 608.0,
+    "mean": 9.72235594456601,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 12157,
+    "quantiles": {
+     "p25": 7.2,
+     "p5": 5.4,
+     "p50": 8.9,
+     "p75": 10.9,
+     "p95": 14.7
+    },
+    "rows": 13528,
+    "sum": 13329.349999999999
+   },
+   "mode_cat_id": {
+    "dtype": "Int32",
+    "n_unique": 23,
+    "nulls": 0,
+    "rows": 13528
+   },
+   "mode_category": {
+    "dtype": "String",
+    "nulls": 6677,
+    "rows": 13528,
+    "value_counts": {
+     "assist control-volume control": 2372,
+     "other": 111,
+     "pressure control": 81,
+     "pressure support/cpap": 3101,
+     "pressure-regulated volume control": 1047,
+     "simv": 93,
+     "volume support": 46
+    }
+   },
+   "mode_name": {
+    "dtype": "String",
+    "nulls": 5583,
+    "rows": 13528,
+    "value_counts": {
+     "apv (cmv)": 1047,
+     "asv": 19,
+     "cmv/assist": 152,
+     "cmv/assist/autoflow": 2207,
+     "cpap": 7,
+     "cpap/pps": 5,
+     "cpap/psv": 2246,
+     "cpap/psv+apnpres": 2,
+     "cpap/psv+apnvol": 40,
+     "mmv/psv": 10,
+     "mmv/psv/autoflow": 83,
+     "niv": 35,
+     "niv-st": 10,
+     "p-cmv": 81,
+     "psv/sbt": 85,
+     "spont": 688,
+     "spontaneous (s)": 47,
+     "standby": 1135,
+     "vs": 46
+    }
+   },
+   "mode_name_id": {
+    "dtype": "Int32",
+    "n_unique": 26,
+    "nulls": 0,
+    "rows": 13528
+   },
+   "peak_inspiratory_pressure_obs": {
+    "dtype": "Float64",
+    "max": 298.0,
+    "mean": 19.018421052631577,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 12198,
+    "quantiles": {
+     "p25": 13.0,
+     "p5": 10.0,
+     "p50": 18.0,
+     "p75": 24.0,
+     "p95": 32.0
+    },
+    "rows": 13528,
+    "sum": 25294.5
+   },
+   "peak_inspiratory_pressure_set": {
+    "dtype": "Float64",
+    "max": 18.0,
+    "mean": 14.48936170212766,
+    "min": 7.0,
+    "nans": 0,
+    "nulls": 13481,
+    "quantiles": {
+     "p25": 12.0,
+     "p5": 8.500000000000002,
+     "p50": 15.0,
+     "p75": 18.0,
+     "p95": 18.0
+    },
+    "rows": 13528,
+    "sum": 681.0
+   },
+   "peep_obs": {
+    "dtype": "Float64",
+    "max": 20.0,
+    "mean": 8.115927419354838,
+    "min": 5.0,
+    "nans": 0,
+    "nulls": 13032,
+    "quantiles": {
+     "p25": 5.0,
+     "p5": 5.0,
+     "p50": 7.0,
+     "p75": 10.0,
+     "p95": 16.0
+    },
+    "rows": 13528,
+    "sum": 4025.5
+   },
+   "peep_set": {
+    "dtype": "Float64",
+    "max": 22.0,
+    "mean": 6.569406326736964,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 6605,
+    "quantiles": {
+     "p25": 5.0,
+     "p5": 0.0,
+     "p50": 5.0,
+     "p75": 8.0,
+     "p95": 12.0
+    },
+    "rows": 13528,
+    "sum": 45480.0
+   },
+   "plateau_pressure_obs": {
+    "dtype": "Float64",
+    "max": 36.0,
+    "mean": 19.374903474903476,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 13010,
+    "quantiles": {
+     "p25": 16.0,
+     "p5": 13.0,
+     "p50": 19.0,
+     "p75": 22.0,
+     "p95": 29.0
+    },
+    "rows": 13528,
+    "sum": 10036.2
+   },
+   "pressure_control_set": {
+    "dtype": "Float64",
+    "max": 20.0,
+    "mean": 18.41176470588235,
+    "min": 12.0,
+    "nans": 0,
+    "nulls": 13511,
+    "quantiles": {
+     "p25": 20.0,
+     "p5": 12.0,
+     "p50": 20.0,
+     "p75": 20.0,
+     "p95": 20.0
+    },
+    "rows": 13528,
+    "sum": 313.0
+   },
+   "pressure_support_set": {
+    "dtype": "Float64",
+    "max": 15.0,
+    "mean": 6.537844036697248,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 10040,
+    "quantiles": {
+     "p25": 5.0,
+     "p5": 5.0,
+     "p50": 5.0,
+     "p75": 8.0,
+     "p95": 12.0
+    },
+    "rows": 13528,
+    "sum": 22804.0
+   },
+   "recorded_dttm": {
+    "dtype": "Datetime(time_unit='us', time_zone='UTC')",
+    "max": "2201-12-13 14:59:59+00:00",
+    "min": "2110-04-11 21:07:00+00:00",
+    "nulls": 0,
+    "rows": 13528
+   },
+   "resp_rate_obs": {
+    "dtype": "Float64",
+    "max": 216.0,
+    "mean": 20.5853509974113,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 6961,
+    "quantiles": {
+     "p25": 16.0,
+     "p5": 12.0,
+     "p50": 20.0,
+     "p75": 24.0,
+     "p95": 31.0
+    },
+    "rows": 13528,
+    "sum": 135184.0
+   },
+   "resp_rate_set": {
+    "dtype": "Float64",
+    "max": 35.0,
+    "mean": 18.590567504534853,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 9669,
+    "quantiles": {
+     "p25": 15.0,
+     "p5": 12.0,
+     "p50": 18.0,
+     "p75": 22.0,
+     "p95": 28.0
+    },
+    "rows": 13528,
+    "sum": 71741.0
+   },
+   "tidal_volume_obs": {
+    "dtype": "Float64",
+    "max": 585573.0,
+    "mean": 907.3087912087913,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 12072,
+    "quantiles": {
+     "p25": 391.0,
+     "p5": 301.75,
+     "p50": 457.0,
+     "p75": 543.0,
+     "p95": 828.5
+    },
+    "rows": 13528,
+    "sum": 1321041.6
+   },
+   "tidal_volume_set": {
+    "dtype": "Float64",
+    "max": 550.0,
+    "mean": 446.91903614457834,
+    "min": 0.0,
+    "nans": 0,
+    "nulls": 10042,
+    "quantiles": {
+     "p25": 400.0,
+     "p5": 360.0,
+     "p50": 450.0,
+     "p75": 500.0,
+     "p95": 550.0
+    },
+    "rows": 13528,
+    "sum": 1557959.76
+   },
+   "tracheostomy": {
+    "dtype": "Boolean",
+    "nulls": 0,
+    "rows": 13528,
+    "value_counts": {
+     "false": 13152,
+     "true": 376
+    }
+   },
+   "vent_brand_name": {
+    "dtype": "String",
+    "nulls": 12226,
+    "rows": 13528,
+    "value_counts": {
+     "Avea": 1,
+     "Drager": 904,
+     "Hamilton": 396,
+     "Other": 1
+    }
+   }
+  },
+  "rows": 13528
+ }
+}
