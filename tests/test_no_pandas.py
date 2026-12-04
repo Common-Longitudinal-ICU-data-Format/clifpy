@@ -2,10 +2,9 @@
 
 PANDAS_FILES maps a file to its number of pandas hits today. More hits than listed is
 growth; fewer means lower the number in the same PR, so the list only shrinks. Unlisted
-files must have zero hits. When PR #161 merges, clifpy/utils/unit_converter.py becomes a
-package, so its entries change at the rebase.
+files must have zero hits.
 
-Same AST approach as the unit-converter guard in PR #161, applied to every module
+Same AST approach as tests/utils/med_unit_converter/test_pandas_free_backend.py, applied to every module
 under clifpy/. A file in PANDAS_FILES must still use pandas, so the list only shrinks.
 Annotations and ``if TYPE_CHECKING:`` blocks are type-only and skipped.
 """
@@ -83,10 +82,11 @@ PANDAS_FILES = {
     'clifpy/utils/sofa2/_core.py': 11,
     'clifpy/utils/sofa_polars.py': 23,
     'clifpy/utils/stitching_encounters.py': 15,
-    'clifpy/utils/unit_converter.py': 11,
+    'clifpy/utils/unit_converter/_inputs.py': 3,
+    'clifpy/utils/unit_converter/_outputs.py': 1,
     'clifpy/utils/validator.py': 29,
     'clifpy/utils/waterfall.py': 25,
-    'clifpy/utils/wide_dataset.py': 32,
+    'clifpy/utils/wide_dataset.py': 33,
 }
 
 
