@@ -10,7 +10,8 @@ import sys
 
 import pytest
 
-from tests.baselines.regenerate import REPO, synth_dir
+from tests.baselines.regenerate import REPO
+from tests.baselines.synth import synth_dir
 
 pytestmark = [pytest.mark.slow,
               pytest.mark.skipif(sys.platform == 'win32', reason='needs the resource module')]
@@ -21,15 +22,16 @@ LIMIT_BYTES = 3 * 1024 ** 3
 def test_peak_rss_under_3gb(utility):
     data = synth_dir()
     if data is None:
-        pytest.skip('synthetic 10k not found: set CLIF_SYNTH_10K or place it at ../synthetic_clif/synth_clif_10k')
-    out = REPO / 'output' / 'memory' / f'{utility}.json'
-    out.parent.mkdir(parents=True, exist_ok=True)
+        pytest.skip('synthetic 10k not found: set CLIF_SYNTH_10K or place it next to the main checkout')
+    out_dir = REPO / 'output' / 'memory'
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f'{utility}.json'
     out.unlink(missing_ok=True)
     proc = subprocess.run([sys.executable, str(REPO / 'tests' / 'memory' / '_child.py'), utility, str(data), str(out)],
-                          capture_output=True, text=True)
-    assert out.exists(), f'child died without a result (exit {proc.returncode})'
-    result = json.loads(out.read_text())
-    assert result['status'] == 'ok', f"{utility} raised {result['error']}: {result['message']}"
+                          timeout=7200, cwd=out_dir, capture_output=True, text=True)
+    tail = '\n'.join(proc.stderr.splitlines()[-20:])  # synthetic data only
+    assert out.exists(), f'child died without a result (exit {proc.returncode}):\n{tail}'
+    result = json.loads(out.read_text(encoding='utf-8'))
+    assert result['status'] == 'ok', f'{utility} crashed: {json.dumps(result)}\n{tail}'
     assert result['peak_rss_bytes'] < LIMIT_BYTES, (
-        f"{utility} peak {result['peak_rss_bytes'] / 1024 ** 3:.2f} GB for {result['stays']} stays "
-        f"({result['mb_per_stay']} MB per stay)")
+        f"{utility} peak {result['peak_rss_bytes'] / 1024 ** 3:.2f} GB: {json.dumps(result)}")
