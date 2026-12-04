@@ -61,8 +61,9 @@ clifpy = [
 markers = [
   "unit_conversion: marks tests related to unit conversion",
   "tz_conversion: marks tests related to timezone conversion",
+  "slow: needs the synthetic 10k data or a long run; excluded by default, run with -m slow",
 ]
-# addopts = "-p no:doctestplus"
+addopts = '-m "not slow"'
 
 
 [dependency-groups]
