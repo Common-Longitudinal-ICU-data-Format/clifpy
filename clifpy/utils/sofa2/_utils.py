@@ -16,6 +16,7 @@ from duckdb import DuckDBPyRelation
 
 
 RESP_EPISODE_BOUNDARIES = ('none', 'device_category', 'mode_category', 'mode_name')
+RESP_MISSING_MODE_FILLS = ('forward_backward', 'forward')
 FIO2_LOOKBACK_SCOPES = ('unconstrained', 'same_episode', 'same_episode_else_flagged')
 
 
@@ -56,6 +57,13 @@ class SOFA2Config:
     resp_episode_expiry_hours : float or None
         Silence in respiratory_support after which an episode expires, even with no
         device change. Bounds *episode membership*. None disables expiry. Default 14.0.
+    resp_missing_mode_fill : str
+        How a missing mode is read under the 'mode_category' and 'mode_name'
+        boundaries; it never counts as a mode change. 'forward_backward' (default):
+        it takes the last known mode of its parent episode, else the next one, so
+        rows charted before the first mode join that mode. 'forward': only the last
+        known mode, so those leading rows form their own episode. No effect under
+        'none' or 'device_category'.
     fio2_lookback_scope : str
         Whether a gas's FiO2 must come from its own episode: 'unconstrained',
         'same_episode' (default) or 'same_episode_else_flagged'.
@@ -98,6 +106,7 @@ class SOFA2Config:
     pf_sf_expiry_hours: float = 4.0
     resp_episode_boundary: str = 'device_category'
     resp_episode_expiry_hours: float | None = 14.0
+    resp_missing_mode_fill: str = 'forward_backward'
     fio2_lookback_scope: str = 'same_episode'
 
     # Deprecated alias for pf_sf_expiry_hours, accepted for at least one release.
@@ -148,6 +157,11 @@ class SOFA2Config:
             raise ValueError(
                 f'resp_episode_boundary must be one of {RESP_EPISODE_BOUNDARIES}, '
                 f'got {self.resp_episode_boundary!r}'
+            )
+        if self.resp_missing_mode_fill not in RESP_MISSING_MODE_FILLS:
+            raise ValueError(
+                f'resp_missing_mode_fill must be one of {RESP_MISSING_MODE_FILLS}, '
+                f'got {self.resp_missing_mode_fill!r}'
             )
         if self.fio2_lookback_scope not in FIO2_LOOKBACK_SCOPES:
             raise ValueError(

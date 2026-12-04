@@ -264,6 +264,14 @@ def test_window_cross_episode_flag_follows_score_deciding_gas():
     assert w['sofa2_resp'] == 3 and w['fio2_cross_episode'] == 1
 
 
+def test_fio2_on_row_without_mode_pairs_under_mode_category():
+    """The only FiO2 sits on a row with no mode, between two acvc rows on one
+    ventilator. A missing mode is not a mode change, so the gas still pairs."""
+    resp = [(0, 'imv', None, 'acvc'), (1, 'imv', 0.8, None), (2, 'imv', None, 'acvc')]
+    w = _one(resp, labs=[(3, 56.0)], resp_episode_boundary='mode_category')
+    assert w['sofa2_resp'] == 4, 'P/F 56 / 0.8 = 70 on IMV must score 4'
+
+
 def test_subscore_keeps_episode_begun_long_before_the_window():
     """The device was charted only at 00:00; the window opens at 10:00. Its episode
     still supplies IMV status for the 11:30 gas, so the subscore must not trim the

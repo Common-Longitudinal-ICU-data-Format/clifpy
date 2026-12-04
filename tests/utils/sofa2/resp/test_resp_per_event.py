@@ -28,7 +28,7 @@ def _t(h):
 
 
 def _resp(rows):
-    """rows: (hour, device, fio2)."""
+    """rows: (hour, device, fio2[, mode_category])."""
     if not rows:
         return duckdb.sql(
             "SELECT 'H1' AS hospitalization_id, %s AS recorded_dttm, "
@@ -36,12 +36,13 @@ def _resp(rows):
             "NULL::DOUBLE AS fio2_set, NULL::DOUBLE AS lpm_set, NULL::DOUBLE AS peep_set "
             "WHERE FALSE" % BASE)
     values = ',\n'.join(
-        "('H1', %s, %s, NULL::VARCHAR, %s, NULL::DOUBLE, NULL::DOUBLE)" % (
-            _t(h),
-            'NULL::VARCHAR' if d is None else "'%s'" % d,
-            'NULL::DOUBLE' if f is None else '%r::DOUBLE' % f,
+        "('H1', %s, %s, %s, %s, NULL::DOUBLE, NULL::DOUBLE)" % (
+            _t(r[0]),
+            'NULL::VARCHAR' if r[1] is None else "'%s'" % r[1],
+            'NULL::VARCHAR' if len(r) < 4 or r[3] is None else "'%s'" % r[3],
+            'NULL::DOUBLE' if r[2] is None else '%r::DOUBLE' % r[2],
         )
-        for h, d, f in rows
+        for r in rows
     )
     return duckdb.sql("SELECT * FROM (VALUES %s) t(%s)" % (values, ', '.join(RESP_COLS)))
 

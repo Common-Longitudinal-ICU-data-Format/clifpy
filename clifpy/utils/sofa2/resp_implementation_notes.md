@@ -61,6 +61,8 @@ An episode is a stretch of time over which the respiratory support configuration
 
 - Rows without a `device_category` carry no device information, so they do not take part in building episodes. A setting row charted between two device rows therefore cannot split an episode. Such rows are kept, placed in the episode that contains them, and their FiO2 or flow is used.
 
+- Under the `mode_category` and `mode_name` boundaries, a missing or blank mode is unknown, never a change: a row with no mode stays in the current mode episode. By default, rows charted before the first mode of their parent episode (the device episode for `mode_category`, the `mode_category` episode for `mode_name`) join that mode (`resp_missing_mode_fill`).
+
 - There is no device forward-fill. A patient extubated without a charted device change stays on `imv` for at most `resp_episode_expiry_hours` after the last ventilator row, and the episode then expires.
 
 - A patient alternating between ventilator and trach collar genuinely changes support status, so each change starts a new episode.
@@ -96,6 +98,7 @@ A missing device is then inferred from the ventilator mode (`acvc`, `pressure_co
 | `pf_sf_expiry_hours` | 4 | hours | How old an FiO2 may be, at the gas, measured from when it was charted. |
 | `resp_lookback_hours` | 6 | hours | How far before `start_dttm` a window with no events of its own may reach for a gas. |
 | `resp_episode_boundary` | `device_category` | `none`, `device_category`, `mode_category`, `mode_name` | Which change starts a new episode. `mode_category` and `mode_name` nest under device: a device change always starts one. `none` never starts a new episode: one episode runs from the first charted device until `resp_episode_expiry_hours` after the last. |
+| `resp_missing_mode_fill` | `forward_backward` | `forward_backward`, `forward` | How a missing mode is read under the mode-level boundaries. It never counts as a mode change. `forward_backward` lets rows charted before the first mode join it; `forward` keeps them as their own episode. No effect under `none` or `device_category`. |
 | `resp_episode_expiry_hours` | 14 | hours, or `None` | Silence after which an episode ends even with the device unchanged. `None` lets an episode run until the device changes. |
 | `fio2_lookback_scope` | `same_episode` | `same_episode`, `unconstrained`, `same_episode_else_flagged` | Whether the FiO2 must come from the gas's own episode. |
 

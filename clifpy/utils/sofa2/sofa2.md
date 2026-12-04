@@ -68,6 +68,7 @@ class SOFA2Config:
   pf_sf_expiry_hours: float = 4.0         # max age of the FiO2 paired with a gas (alias: pf_sf_tolerance_hours, deprecated)
   resp_episode_boundary: str = 'device_category'  # 'none' | 'device_category' | 'mode_category' | 'mode_name'
   resp_episode_expiry_hours: float | None = 14.0  # silence that ends an episode; None = never
+  resp_missing_mode_fill: str = 'forward_backward'  # mode-level boundaries only: 'forward_backward' | 'forward'
   fio2_lookback_scope: str = 'same_episode'       # 'same_episode' | 'unconstrained' | 'same_episode_else_flagged'
 
   # Brain subscore (footnote c)
@@ -220,7 +221,7 @@ Ratios are computed per measurement on the raw timeline, scored one by one, and 
 1. **Normalize** (`_normalize_resp_categories()`): `device_category` and `mode_category` are mapped to CLIF 3.0 slugs, so 2.1 and 3.0 data behave identically.
 2. **Data quality** (`_apply_resp_data_quality()`): see the data-quality row above. After this step there is one row per timestamp.
 3. **Infer devices** (`_infer_resp_devices()`): a NULL device is inferred from the mode (`acvc`, `pressure_control`, `prvc`, `simv`, `volume_support`, `aprv` → `imv`; `ps_or_cpap` → `cpap`; `avaps` → `nippv`) or, failing that, from the rows on either side when both are `imv` (or both `nippv`). `t_piece` infers nothing.
-4. **Episodes** (`_build_resp_episodes()`): a new episode starts on a change of the `resp_episode_boundary` column or after `resp_episode_expiry_hours` of silence. Rows without a device do not take part in building episodes, but are kept and placed in the episode containing them.
+4. **Episodes** (`_build_resp_episodes()`): a new episode starts on a change of the `resp_episode_boundary` column or after `resp_episode_expiry_hours` of silence. Under the mode-level boundaries a missing or blank mode is not a change (`resp_missing_mode_fill`). Rows without a device do not take part in building episodes, but are kept and placed in the episode containing them.
 5. **FiO2 timeline** (`_build_fio2_timeline()`): FiO2 imputed per row (below), then forward-filled within the episode together with `fio2_source_dttm`, the time it was charted.
 6. **Pair, then score each event** (`_resp_per_event()`). A gas outside every episode may still pair, with an FiO2 that is also outside every episode, and is treated as not on advanced support.
 7. **Windows** (`_aggregate_resp_windows()`): attach, keep the best evidence tier, take the worst score, then the ECMO override.

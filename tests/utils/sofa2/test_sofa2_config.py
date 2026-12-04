@@ -50,6 +50,21 @@ def test_valid_lookback_scope_values(value):
     assert SOFA2Config(fio2_lookback_scope=value).fio2_lookback_scope == value
 
 
+def test_missing_mode_fill_defaults_to_forward_backward():
+    assert SOFA2Config().resp_missing_mode_fill == 'forward_backward'
+
+
+@pytest.mark.parametrize('value', ['forward_backward', 'forward'])
+def test_valid_missing_mode_fill_values(value):
+    assert SOFA2Config(resp_missing_mode_fill=value).resp_missing_mode_fill == value
+
+
+@pytest.mark.parametrize('bad', ['backward', 'none', 'value'])
+def test_invalid_missing_mode_fill_rejected(bad):
+    with pytest.raises(ValueError, match='resp_missing_mode_fill'):
+        SOFA2Config(resp_missing_mode_fill=bad)
+
+
 def test_episode_expiry_accepts_none_for_no_expiry():
     assert SOFA2Config(resp_episode_expiry_hours=None).resp_episode_expiry_hours is None
 

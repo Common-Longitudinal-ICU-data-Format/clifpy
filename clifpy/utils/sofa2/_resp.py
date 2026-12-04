@@ -299,8 +299,15 @@ def _build_resp_episodes(
     - A new episode begins on a change in the granularity column **or** when the gap
       since the previous participating row exceeds ``resp_episode_expiry_hours``
       (MIMIC's rule, ``ventilation.sql:208``). ``None`` disables expiry.
-    - All three granularity ids are computed in a **single window pass**; the
-      mode-level ids nest under device, so a device change splits every level.
+    - The three granularity ids are computed in **nested passes**: device, then mode
+      category within each device episode, then mode name within each mode-category
+      episode. A device change or an expiry gap therefore splits every level.
+    - A **missing mode is unknown, never a change.** For the boundary check only, it
+      takes the last known mode of its parent episode; under
+      ``cfg.resp_missing_mode_fill = 'forward_backward'`` (default) it otherwise
+      takes the next one, so rows charted before the first mode join that mode,
+      while ``'forward'`` leaves them as their own episode. The mode columns
+      themselves are not changed, and the device level is unaffected.
     - An episode's end is the next participating row's timestamp, or — when there is
       no successor, or the gap to it exceeds the expiry — its own last row **plus the
       expiry**, so the state holds until the silence has actually elapsed. Intervals
@@ -333,21 +340,47 @@ def _build_resp_episodes(
             "column; episodes will break on device_category and mode_category only."
         )
 
+    # A missing mode is unknown, never a change. For the boundary check only, it
+    # takes the last known mode of its PARENT episode (device episode for
+    # mode_category, mode_category episode for mode_name), else — under
+    # 'forward_backward' — the next one, so rows charted before the first mode join
+    # it. Scoping the fill to the parent means a device change or an expiry gap
+    # resets every mode level. The data columns themselves are never changed.
+    backward = cfg.resp_missing_mode_fill == 'forward_backward'
+
+    def known_mode(col: str, parent: str) -> str:
+        part = f"PARTITION BY {id_name}, {parent} ORDER BY recorded_dttm"
+        terms = [col, f"LAST_VALUE({col} IGNORE NULLS) OVER ("
+                      f"{part} ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)"]
+        if backward:
+            terms.append(f"FIRST_VALUE({col} IGNORE NULLS) OVER ("
+                         f"{part} ROWS BETWEEN 1 FOLLOWING AND UNBOUNDED FOLLOWING)")
+        return f"COALESCE({', '.join(terms)})"
+
+    def mode_changed(known_col: str, parent: str) -> str:
+        # The first row of a parent episode always flags 1 here; harmless, because
+        # that row already starts a new episode at the parent level.
+        return (f"CASE WHEN {known_col} IS DISTINCT FROM LAG({known_col}) OVER ("
+                f"PARTITION BY {id_name}, {parent} ORDER BY recorded_dttm) THEN 1 ELSE 0 END")
+
     # 'none' never breaks: not on a value change, not on a gap. The single episode
     # still ends resp_episode_expiry_hours after the last device row (end_cap).
     if cfg.resp_episode_boundary == 'none':
         dev_chg = '0'
-        mode_cat_chg = '0'
-        mode_name_chg = '0'
         gap_chg = '0'
+        mode_cat_known = mode_name_known = 'NULL::VARCHAR'
+        mode_cat_chg = mode_name_chg = '0'
     else:
         dev_chg = ("CASE WHEN device_category IS DISTINCT FROM "
                    "LAG(device_category) OVER w THEN 1 ELSE 0 END")
-        mode_cat_chg = ("CASE WHEN mode_category IS DISTINCT FROM "
-                        "LAG(mode_category) OVER w THEN 1 ELSE 0 END")
-        mode_name_chg = ("CASE WHEN mode_name IS DISTINCT FROM "
-                         "LAG(mode_name) OVER w THEN 1 ELSE 0 END"
-                         if 'mode_name' in resp_rel.columns else '0')
+        mode_cat_known = known_mode('mode_category', '_ep_device_category')
+        mode_cat_chg = mode_changed('_mode_cat_known', '_ep_device_category')
+        if 'mode_name' in resp_rel.columns:
+            # mode_name is free text and never normalized, so a blank is missing too
+            mode_name_known = known_mode("NULLIF(TRIM(mode_name), '')", '_ep_mode_category')
+            mode_name_chg = mode_changed('_mode_name_known', '_ep_mode_category')
+        else:
+            mode_name_known, mode_name_chg = 'NULL::VARCHAR', '0'
         gap_chg = (
             "CASE WHEN LAG(recorded_dttm) OVER w IS NOT NULL "
             f"AND recorded_dttm - LAG(recorded_dttm) OVER w > INTERVAL {expiry_min} MINUTE "
@@ -381,28 +414,58 @@ def _build_resp_episodes(
             WHERE device_category IS NOT NULL
         ),
         flagged AS (
-            -- One pass: a change flag per granularity, plus the gap flag
+            -- Device level: device change, expiry gap, first row
             FROM participating
             SELECT *
                 , _dev_chg: {dev_chg}
-                , _mode_cat_chg: {mode_cat_chg}
-                , _mode_name_chg: {mode_name_chg}
                 , _gap_chg: {gap_chg}
                 , _first: CASE WHEN LAG(recorded_dttm) OVER w IS NULL THEN 1 ELSE 0 END
             WINDOW w AS (PARTITION BY {id_name} ORDER BY recorded_dttm)
         ),
-        numbered AS (
-            -- Running sums give all three ids at once; mode levels nest under device
+        dev_numbered AS (
             FROM flagged
             SELECT *
-                , _ep_device_category: SUM(
-                    GREATEST(_first, _dev_chg, _gap_chg)
-                  ) OVER w
+                , _ep_device_category: SUM(GREATEST(_first, _dev_chg, _gap_chg)) OVER w
+            WINDOW w AS (
+                PARTITION BY {id_name} ORDER BY recorded_dttm
+                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+            )
+        ),
+        mode_cat_known AS (
+            -- The mode in effect within the device episode; a missing mode is unknown
+            FROM dev_numbered
+            SELECT *, _mode_cat_known: {mode_cat_known}
+        ),
+        mode_cat_flagged AS (
+            FROM mode_cat_known
+            SELECT *, _mode_cat_chg: {mode_cat_chg}
+        ),
+        mode_cat_numbered AS (
+            -- Nests under device: every device-level flag also breaks this level
+            FROM mode_cat_flagged
+            SELECT *
                 , _ep_mode_category: SUM(
-                    GREATEST(_first, _dev_chg, _mode_cat_chg, _gap_chg)
+                    GREATEST(_first, _dev_chg, _gap_chg, _mode_cat_chg)
                   ) OVER w
+            WINDOW w AS (
+                PARTITION BY {id_name} ORDER BY recorded_dttm
+                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+            )
+        ),
+        mode_name_known AS (
+            -- Same rule one level down, within the mode_category episode
+            FROM mode_cat_numbered
+            SELECT *, _mode_name_known: {mode_name_known}
+        ),
+        mode_name_flagged AS (
+            FROM mode_name_known
+            SELECT *, _mode_name_chg: {mode_name_chg}
+        ),
+        numbered AS (
+            FROM mode_name_flagged
+            SELECT *
                 , _ep_mode_name: SUM(
-                    GREATEST(_first, _dev_chg, _mode_cat_chg, _mode_name_chg, _gap_chg)
+                    GREATEST(_first, _dev_chg, _gap_chg, _mode_cat_chg, _mode_name_chg)
                   ) OVER w
             WINDOW w AS (
                 PARTITION BY {id_name} ORDER BY recorded_dttm
