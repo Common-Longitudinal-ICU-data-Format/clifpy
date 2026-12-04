@@ -35,6 +35,32 @@ from clifpy.utils.logging_config import get_logger
 logger = get_logger('utils.sofa2.core')
 
 
+def _prefix_intermediates(prefix: str, intermediates: dict) -> dict:
+    """Republish a subscore's intermediates under ``<prefix>_``.
+
+    A key that already carries the prefix keeps it as is, so a subscore can name
+    its own relations ``resp_per_event`` without becoming ``resp_resp_per_event``.
+    """
+    return {
+        (k if k.startswith(f'{prefix}_') else f'{prefix}_{k}'): v
+        for k, v in intermediates.items()
+    }
+
+
+def _resp_load_columns(cfg: SOFA2Config) -> list[str]:
+    """Columns the respiratory subscore reads from respiratory_support.
+
+    ``mode_name`` is optional in the CLIF schema, so it is requested only when the
+    episode boundary needs it; a site without it then fails only if it asks for a
+    ``mode_name`` boundary. ``peep_set`` feeds the PEEP-on-nasal-cannula guard.
+    """
+    cols = ['hospitalization_id', 'recorded_dttm', 'device_category', 'mode_category',
+            'fio2_set', 'lpm_set', 'peep_set']
+    if cfg.resp_episode_boundary == 'mode_name':
+        cols.insert(4, 'mode_name')
+    return cols
+
+
 def _load_ecmo_optional(clif_config_path: str | None) -> DuckDBPyRelation:
     """Try to load ecmo_mcs table; return empty sentinel if unavailable.
 
@@ -429,7 +455,7 @@ def _calculate_sofa2_impl(
         cont_meds_rel = load_data('medication_admin_continuous', config_path=clif_config_path, return_format='duckdb',
             columns=['hospitalization_id', 'admin_dttm', 'med_category', 'med_dose', 'med_dose_unit', 'mar_action_category'])
         resp_rel = load_data('respiratory_support', config_path=clif_config_path, return_format='duckdb',
-            columns=['hospitalization_id', 'recorded_dttm', 'device_category', 'mode_category', 'fio2_set', 'lpm_set'])
+            columns=_resp_load_columns(cfg))
         ecmo_rel = _load_ecmo_optional(clif_config_path)
         intm_meds_rel = _load_intm_meds_optional(clif_config_path)
         output_rel = _load_output_optional(clif_config_path)
@@ -529,7 +555,7 @@ def _calculate_sofa2_impl(
                 cohort_rel, resp_rel, labs_rel, vitals_rel, ecmo_rel, cfg,
                 dev=True, id_name=id_name,
             )
-            intermediates.update({f'resp_{k}': v for k, v in resp_intermediates.items()})
+            intermediates.update(_prefix_intermediates('resp', resp_intermediates))
             intermediates['resp_score'] = resp_score
         else:
             resp_score = _calculate_resp_subscore(
