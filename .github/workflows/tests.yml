@@ -37,5 +37,5 @@ jobs:
           enable-cache: true
           version: "0.8.3"
       # memray in the dev group has no Windows build; tests/ only needs sybil from it.
-      # python -m: the pytest script misses --with packages. Continue: 3.9 collection error until #161.
+      # python -m: the pytest script misses --with packages. Continue: on 3.9 `import clifpy` fails (sofa2/_utils.py:108, float | None).
       - run: uv run --frozen --no-dev --with "sybil>=9.2.0,<11" --python ${{ matrix.python-version }} python -m pytest tests/ -q --continue-on-collection-errors
