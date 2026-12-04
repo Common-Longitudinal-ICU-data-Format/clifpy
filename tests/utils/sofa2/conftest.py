@@ -1,10 +1,34 @@
 """Shared test helpers for SOFA-2 subscore tests."""
 
+import logging
 from pathlib import Path
 
 import duckdb
 import numpy as np
 import pandas as pd
+import pytest
+
+
+@pytest.fixture
+def clifpy_caplog(caplog):
+    """caplog that still sees clifpy records after setup_logging() has run.
+
+    Constructing any table calls setup_logging(), which sets
+    logging.getLogger('clifpy').propagate = False. caplog's handler sits on the
+    root logger, so once an earlier test in the session has built a table these
+    records stop arriving: positive log assertions fail and negative ones pass
+    without checking anything. Attach directly to the clifpy logger instead
+    (same pattern as tests/utils/test_validator.py).
+    """
+    clifpy_logger = logging.getLogger('clifpy')
+    previous = clifpy_logger.propagate
+    clifpy_logger.addHandler(caplog.handler)
+    clifpy_logger.propagate = True
+    try:
+        yield caplog
+    finally:
+        clifpy_logger.removeHandler(caplog.handler)
+        clifpy_logger.propagate = previous
 
 
 def load_csv_fixture(path, datetime_cols):

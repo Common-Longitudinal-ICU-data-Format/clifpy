@@ -246,13 +246,25 @@ def _calculate_cv_subscore(
     pressor_events_rel, _ = convert_dose_units_by_med_category(
         med_df=pressor_events_deduped,
         vitals_df=cohort_weights,
-        return_rel=True,
+        return_format='duckdb',
         preferred_units=PRESSOR_PREFERRED_UNITS,
         override=True,
         id_name=id_name,
     )
-    # Materialize after unit conversion to isolate external function
-    duckdb.execute("CREATE OR REPLACE TEMP TABLE pressor_events AS SELECT * FROM pressor_events_rel")
+    # Materialize after unit conversion to isolate external function.
+    # dose_scored is the dose the thresholds see, in PRESSOR_PREFERRED_UNITS:
+    # the converted dose, or 0 for a charted 0 (a stop is a stop in any unit).
+    # A dose whose conversion failed (no weight, a volume unit) has none: it
+    # never reaches a threshold, though the row still says the drug is running.
+    duckdb.execute("""
+        CREATE OR REPLACE TEMP TABLE pressor_events AS
+        FROM pressor_events_rel
+        SELECT
+            *
+            , CASE WHEN med_dose = 0 THEN 0
+                   WHEN _convert_status = 'success' THEN med_dose_converted
+              END AS dose_scored
+    """)
     pressor_events = duckdb.table("pressor_events")
     _register_temp_table("pressor_events")
     if logger.isEnabledFor(logging.DEBUG):
@@ -266,17 +278,21 @@ def _calculate_cv_subscore(
     # =========================================================================
     timer.start("cv.pivot_and_episodes")
     logger.info("Pivoting epi+norepi to wide format for concurrent dosage calculation...")
+    # Two values per drug: the scored dose (mcg/kg/min, NULL when the
+    # conversion failed) and the charted dose, which only says whether the
+    # drug is running (> 0 is unit-free) and so drives the episodes below.
     duckdb.execute(f"""
         CREATE OR REPLACE TEMP TABLE epi_ne_wide AS
         FROM pressor_events
-        PIVOT (
-            ANY_VALUE(med_dose)
-            FOR med_category IN (
-                'norepinephrine' AS norepi_raw,
-                'epinephrine' AS epi_raw
-            )
-            GROUP BY {id_name}, start_dttm, admin_dttm
-        )
+        SELECT
+            {id_name}
+            , start_dttm
+            , admin_dttm
+            , ANY_VALUE(dose_scored) FILTER (WHERE med_category = 'norepinephrine') AS norepi_raw
+            , ANY_VALUE(dose_scored) FILTER (WHERE med_category = 'epinephrine') AS epi_raw
+            , ANY_VALUE(med_dose) FILTER (WHERE med_category = 'norepinephrine') AS norepi_charted
+            , ANY_VALUE(med_dose) FILTER (WHERE med_category = 'epinephrine') AS epi_charted
+        GROUP BY {id_name}, start_dttm, admin_dttm
     """)
     epi_ne_wide = duckdb.table("epi_ne_wide")
     _register_temp_table("epi_ne_wide")
@@ -295,6 +311,8 @@ def _calculate_cv_subscore(
             , admin_dttm
             , COALESCE(LAST_VALUE(norepi_raw IGNORE NULLS) OVER w, 0) AS norepi
             , COALESCE(LAST_VALUE(epi_raw IGNORE NULLS) OVER w, 0) AS epi
+            , COALESCE(LAST_VALUE(norepi_charted IGNORE NULLS) OVER w, 0) AS norepi_on
+            , COALESCE(LAST_VALUE(epi_charted IGNORE NULLS) OVER w, 0) AS epi_on
         WINDOW w AS (PARTITION BY {id_name}, start_dttm ORDER BY admin_dttm
                      ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
     """)
@@ -309,16 +327,18 @@ def _calculate_cv_subscore(
             FROM epi_ne_filled
             SELECT
                 *
-                , LAG(norepi) OVER w AS prev_norepi
-                , LAG(epi) OVER w AS prev_epi
+                , LAG(norepi_on) OVER w AS prev_norepi_on
+                , LAG(epi_on) OVER w AS prev_epi_on
             WINDOW w AS (PARTITION BY {id_name}, start_dttm ORDER BY admin_dttm)
         ),
+        -- episodes follow the charted dose: a row whose conversion failed
+        -- still shows the drug running
         episode_groups AS (
             FROM with_lag
             SELECT
                 *
-                , SUM(CASE WHEN norepi > 0 AND COALESCE(prev_norepi, 0) = 0 THEN 1 ELSE 0 END) OVER w AS norepi_episode
-                , SUM(CASE WHEN epi > 0 AND COALESCE(prev_epi, 0) = 0 THEN 1 ELSE 0 END) OVER w AS epi_episode
+                , SUM(CASE WHEN norepi_on > 0 AND COALESCE(prev_norepi_on, 0) = 0 THEN 1 ELSE 0 END) OVER w AS norepi_episode
+                , SUM(CASE WHEN epi_on > 0 AND COALESCE(prev_epi_on, 0) = 0 THEN 1 ELSE 0 END) OVER w AS epi_episode
             WINDOW w AS (PARTITION BY {id_name}, start_dttm ORDER BY admin_dttm)
         ),
         with_episode_bounds AS (
@@ -347,10 +367,11 @@ def _calculate_cv_subscore(
             , epi_episode_end
             , DATEDIFF('minute', norepi_episode_start, norepi_episode_end) AS norepi_episode_duration
             , DATEDIFF('minute', epi_episode_start, epi_episode_end) AS epi_episode_duration
-            -- Validated doses: ALL events in {min_duration}+ min episodes are valid
-            , CASE WHEN norepi > 0 AND norepi_episode_duration >= {min_duration}
+            -- Validated doses: ALL events in {min_duration}+ min episodes are valid;
+            -- the value is the scored dose (0 when no conversion succeeded)
+            , CASE WHEN norepi_on > 0 AND norepi_episode_duration >= {min_duration}
                    THEN norepi ELSE 0 END AS norepi_valid
-            , CASE WHEN epi > 0 AND epi_episode_duration >= {min_duration}
+            , CASE WHEN epi_on > 0 AND epi_episode_duration >= {min_duration}
                    THEN epi ELSE 0 END AS epi_valid
     """)
     epi_ne_duration = duckdb.table("epi_ne_duration")
@@ -383,7 +404,7 @@ def _calculate_cv_subscore(
     other_pressor_duration = duckdb.sql(f"""
         WITH filtered AS (
             FROM pressor_events
-            SELECT {id_name}, start_dttm, admin_dttm, med_category, med_dose
+            SELECT {id_name}, start_dttm, admin_dttm, med_category, med_dose, dose_scored
             WHERE med_category NOT IN ('norepinephrine', 'epinephrine')
         ),
         with_lag AS (
@@ -419,8 +440,14 @@ def _calculate_cv_subscore(
             , episode_start
             , episode_end
             , DATEDIFF('minute', episode_start, episode_end) AS episode_duration
+            -- episodes start on the charted dose (> 0 is unit-free). dose_valid
+            -- is the scored dose, NULL when the conversion failed, so it never
+            -- reaches the dopamine thresholds; running_valid only says the drug
+            -- ran for {min_duration}+ min, which needs no unit
             , CASE WHEN med_dose > 0 AND episode_duration >= {min_duration}
-                   THEN med_dose ELSE 0 END AS dose_valid
+                   THEN dose_scored ELSE 0 END AS dose_valid
+            , CASE WHEN med_dose > 0 AND episode_duration >= {min_duration}
+                   THEN 1 ELSE 0 END AS running_valid
     """)
 
     # Aggregate dopamine + others with offset at max dose
@@ -431,8 +458,10 @@ def _calculate_cv_subscore(
             , start_dttm
             , MAX(dose_valid) FILTER (WHERE med_category = 'dopamine') AS dopa_max
             , ARG_MAX(admin_dttm, dose_valid) FILTER (WHERE med_category = 'dopamine') - start_dttm AS dopa_max_dttm_offset
-            , CASE WHEN MAX(dose_valid) FILTER (WHERE med_category != 'dopamine') > 0
+            , CASE WHEN MAX(running_valid) FILTER (WHERE med_category != 'dopamine') > 0
                    THEN 1 ELSE 0 END AS has_other_non_dopa
+            , CASE WHEN MAX(running_valid) FILTER (WHERE med_category = 'dopamine') > 0
+                   THEN 1 ELSE 0 END AS dopa_running
         GROUP BY {id_name}, start_dttm
     """)
 
@@ -449,6 +478,7 @@ def _calculate_cv_subscore(
             , COALESCE(op.dopa_max, 0) AS dopa_max
             , op.dopa_max_dttm_offset
             , COALESCE(op.has_other_non_dopa, 0) AS has_other_non_dopa
+            , COALESCE(op.dopa_running, 0) AS dopa_running
     """)
 
     # =========================================================================
@@ -476,8 +506,9 @@ def _calculate_cv_subscore(
             , COALESCE(v.dopa_max, 0) AS dopa_max
             , v.dopa_max_dttm_offset
             , COALESCE(v.has_other_non_dopa, 0) AS has_other_non_dopa
-            -- Composite "other" flag (dopamine OR other non-dopa)
-            , CASE WHEN COALESCE(v.dopa_max, 0) > 0 OR COALESCE(v.has_other_non_dopa, 0) = 1
+            -- Composite "other" flag (dopamine OR other non-dopa running; a
+            -- dopamine dose that failed conversion still counts as running)
+            , CASE WHEN COALESCE(v.dopa_running, 0) = 1 OR COALESCE(v.has_other_non_dopa, 0) = 1
                    THEN 1 ELSE 0 END AS has_other_vaso
             , COALESCE(mcv.has_mechanical_cv_support, 0) AS has_mechanical_cv_support
             , mcv.mechanical_cv_dttm_offset

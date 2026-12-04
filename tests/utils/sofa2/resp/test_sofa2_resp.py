@@ -14,8 +14,8 @@ Test cases (documented in resp_expected.csv notes column):
 - 420: Multi-window (stable -> deterioration)
 
 Custom tolerance cases (case column in expected CSV):
-- short_tolerance: pf_sf_tolerance_hours=1.0
-- long_tolerance: pf_sf_tolerance_hours=8.0
+- short_tolerance: pf_sf_expiry_hours=1.0
+- long_tolerance: pf_sf_expiry_hours=8.0
 """
 
 import pytest
@@ -43,12 +43,13 @@ RESP_COLUMNS = [
     ('spo2_dttm_offset', 'offset'),
     ('fio2_dttm_offset', 'offset'),
     ('pf_sf_dttm_offset', 'offset'),
+    ('fio2_cross_episode', 'Int64'),
     ('ecmo_dttm_offset', 'offset'),
 ]
 
 TOLERANCE_CONFIGS = {
-    'short_tolerance': SOFA2Config(pf_sf_tolerance_hours=1.0),
-    'long_tolerance': SOFA2Config(pf_sf_tolerance_hours=8.0),
+    'short_tolerance': SOFA2Config(pf_sf_expiry_hours=1.0),
+    'long_tolerance': SOFA2Config(pf_sf_expiry_hours=8.0),
 }
 
 LOOKBACK_CONFIGS = {
@@ -101,19 +102,20 @@ def test_resp_default(result_df, expected_df):
     assert_columns_match(result_df, expected_df, RESP_COLUMNS)
 
 
-def test_resp_intermediates(cohort_rel, resp_rel, labs_rel, vitals_rel, ecmo_rel):
-    """Verify dev=True returns intermediate relations."""
+def test_dev_intermediates_expected_keys(cohort_rel, resp_rel, labs_rel, vitals_rel, ecmo_rel):
+    """Verify dev=True returns the per-gas pipeline's intermediate relations."""
     cfg = SOFA2Config()
     result, intermediates = _calculate_resp_subscore(
         cohort_rel, resp_rel, labs_rel, vitals_rel, ecmo_rel, cfg, dev=True,
     )
 
     expected_keys = {
-        'imv_inferred_from_mode', 'fio2_ffilled', 'fio2_in_window',
-        'fio2_pre_window', 'fio2_imputed', 'pao2_in_window',
-        'pao2_pre_window', 'pao2_measurements', 'spo2_in_window',
-        'spo2_pre_window', 'spo2_measurements', 'concurrent_pf',
-        'concurrent_sf', 'resp_agg', 'ecmo_flag',
+        # the per-gas core, in pipeline order
+        'imv_inferred_from_mode', 'resp_normalized', 'resp_with_episodes',
+        'fio2_timeline', 'pao2_timeline', 'spo2_timeline',
+        'pf_per_gas', 'sf_per_gas', 'resp_per_event',
+        # retained names
+        'fio2_ffilled', 'ecmo_flag',
     }
     assert set(intermediates.keys()) == expected_keys
 
