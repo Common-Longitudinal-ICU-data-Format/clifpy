@@ -17,6 +17,7 @@ jobs:
   pytest:
     name: pytest (${{ matrix.os }}, py${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -34,5 +35,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+          version: "0.8.3"
       # memray in the dev group has no Windows build; tests/ only needs sybil from it.
-      - run: uv run --frozen --no-dev --with sybil --python ${{ matrix.python-version }} pytest tests/ -q
+      # python -m: the pytest script misses --with packages. Continue: 3.9 collection error until #161.
+      - run: uv run --frozen --no-dev --with "sybil>=9.2.0,<11" --python ${{ matrix.python-version }} python -m pytest tests/ -q --continue-on-collection-errors
