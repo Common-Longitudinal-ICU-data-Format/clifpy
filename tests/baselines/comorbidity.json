@@ -296,6 +296,7 @@
     "sum": 67
    }
   },
+  "digest": "f6a37864c2cf3b99ec009e245aad05cfcd5ae06d7a126e4c1bf2f3dfa841d484",
   "rows": 158
  },
  "elixhauser": {
@@ -819,6 +820,7 @@
     "sum": 16
    }
   },
+  "digest": "d11191478a4f4b8d1c8edd11ffc183e39998f3319301e59782b4c7fa1fc5ad30",
   "rows": 158
  }
 }

@@ -115,9 +115,11 @@
     "rows": 964
    }
   },
+  "digest": "b710c04e46411bac49da425bb86bda3a32181be2a8a3e3f6b1839e077218183f",
   "rows": 964
  },
  "encounter_mapping": {
+  "blocks_digest": "3bb5669efa299bda40a26b949796638d40f897a7babb4cae0eb18afeec2dbb01",
   "columns": {
    "encounter_block": {
     "dtype": "Int32",
@@ -132,6 +134,7 @@
     "rows": 310
    }
   },
+  "digest": "4a99d3e88a334bb8c890429f3e12c7d6a22e3b939d64275528c7e06b94b298a1",
   "rows": 310
  },
  "hospitalization": {
@@ -293,6 +296,7 @@
     "value_counts": {}
    }
   },
+  "digest": "31933b3eadb3df1af4b94b703d6d4919e558c3faa2c5f44d0bd13f4db5b1c913",
   "rows": 310
  }
 }

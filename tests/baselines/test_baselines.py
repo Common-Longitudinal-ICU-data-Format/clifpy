@@ -25,7 +25,11 @@ def _same(a, b, path=''):
 
 
 def _check(name):
-    saved = json.loads((rg.HERE / f'{name}.json').read_text())
+    path = rg.HERE / f'{name}.json'
+    if not path.exists():
+        pytest.fail(f'baseline {path.name} has not been generated yet: run '
+                    f'`uv run --frozen python -m tests.baselines.regenerate {name}` against synth_clif_10k')
+    saved = json.loads(path.read_text(encoding='utf-8'))
     _same(json.loads(json.dumps(rg.build(name))), saved)  # json round trip: same types as the file
 
 
@@ -38,5 +42,5 @@ def test_demo_baseline(name):
 @pytest.mark.parametrize('name', rg.SLOW_NAMES)
 def test_synthetic_baseline(name):
     if rg.synth_dir() is None:
-        pytest.skip('synthetic 10k not found: set CLIF_SYNTH_10K or place it at ../synthetic_clif/synth_clif_10k')
+        pytest.skip('synthetic 10k not found: set CLIF_SYNTH_10K or place it next to the main checkout')
     _check(name)

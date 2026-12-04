@@ -5,29 +5,25 @@ Per column: row count, null count, then by type: n_unique only for ids; sum, mea
 min, max and p5/p25/p50/p75/p95 for numerics; value counts for booleans and strings
 with at most 50 values (else n_unique); min and max for datetimes.
 """
+import hashlib
 import json
-import os
 import sys
 import warnings
 from pathlib import Path
 
 import polars as pl
 
+from tests.baselines.synth import FOLDER_NAME, synth_dir  # noqa: F401  (re-exported for the tests)
+
 HERE = Path(__file__).parent
 REPO = HERE.parents[1]
 DEMO = REPO / 'clifpy' / 'data' / 'clif_demo'  # root files are CLIF 2.1
-SYNTH_REL = '../synthetic_clif/synth_clif_10k'
 QUANTILES = (0.05, 0.25, 0.5, 0.75, 0.95)
 ASE_N_STAYS = 1000
 MDRO_ORGANISMS = ('pseudomonas_aeruginosa',)  # the only organism in clifpy/data/mdro.yaml
 
 DEMO_NAMES = ('comorbidity', 'stitching', 'waterfall', 'sofa_polars')
 SLOW_NAMES = ('ase', 'mdro_flags')
-
-
-def synth_dir():
-    path = Path(os.environ.get('CLIF_SYNTH_10K') or REPO / SYNTH_REL)
-    return path if path.is_dir() else None
 
 
 def _is_id(name):
@@ -59,10 +55,28 @@ def profile_column(s: pl.Series) -> dict:
     return out
 
 
-def profile_frame(frame) -> dict:
+def digest(frame: pl.DataFrame, exclude=()) -> str:
+    """sha256 over the sorted rows of the id, integer, boolean and string columns.
+    Floats and datetimes are left out so the digest is stable across OSes; it catches
+    scores swapped between stays, which the column aggregates cannot."""
+    cols = sorted(c for c in frame.columns if c not in exclude and (
+        _is_id(c) or frame[c].dtype.is_integer() or frame[c].dtype in (pl.Boolean, pl.String, pl.Categorical)))
+    rows = frame.select([pl.col(c).cast(pl.String) for c in cols]).sort(cols)
+    return hashlib.sha256(rows.write_csv().encode('utf-8')).hexdigest()
+
+
+def profile_frame(frame, exclude=()) -> dict:
     if not isinstance(frame, pl.DataFrame):
         frame = pl.from_pandas(frame)
-    return {'rows': frame.height, 'columns': {c: profile_column(frame[c]) for c in frame.columns}}
+    return {'rows': frame.height, 'columns': {c: profile_column(frame[c]) for c in frame.columns},
+            'digest': digest(frame, exclude)}
+
+
+def block_digest(mapping: pl.DataFrame) -> str:
+    """Digest of which stays share an encounter_block, independent of block numbering."""
+    blocks = sorted(sorted(g) for g in
+                    mapping.group_by('encounter_block').agg('hospitalization_id')['hospitalization_id'].to_list())
+    return hashlib.sha256(json.dumps(blocks).encode('utf-8')).hexdigest()
 
 
 def _demo(table):
@@ -79,8 +93,11 @@ def _build_comorbidity():
 def _build_stitching():
     from clifpy.utils.stitching_encounters import stitch_encounters
     hosp, adt, mapping = stitch_encounters(_demo('hospitalization').to_pandas(), _demo('adt').to_pandas())
-    return {'hospitalization': profile_frame(hosp), 'adt': profile_frame(adt),
-            'encounter_mapping': profile_frame(mapping)}
+    mapping_pl = pl.from_pandas(mapping)  # block numbers are arbitrary labels: digest membership instead
+    return {'hospitalization': profile_frame(hosp, ('encounter_block',)),
+            'adt': profile_frame(adt, ('encounter_block',)),
+            'encounter_mapping': {**profile_frame(mapping, ('encounter_block',)),
+                                  'blocks_digest': block_digest(mapping_pl)}}
 
 
 def _build_waterfall():
@@ -104,37 +121,37 @@ def _input_rows(directory, tables):
             for t in tables}
 
 
-def _attempt(fn):
-    """Record an error class and message (column names only) when the utility cannot run."""
-    try:
-        return fn()
-    except Exception as e:  # baseline records the failure; it never hides one
-        return {'error': type(e).__name__, 'message': str(e).split('\n')[0][:300]}
+def _synth():
+    directory = synth_dir()
+    if directory is None:
+        raise FileNotFoundError('synthetic 10k not found: set CLIF_SYNTH_10K or place it next to the main checkout')
+    return directory
 
 
 def _build_ase():
     from clifpy.utils.ase import compute_ase
-    directory = synth_dir()
-    tables = ('hospitalization', 'labs', 'vitals', 'medication_admin_continuous',
-              'medication_admin_intermittent', 'microbiology_culture', 'adt', 'respiratory_support')
+    directory = _synth()
+    # the tables compute_ase reads (ase.py load_and_register calls)
+    tables = ('microbiology_culture', 'medication_admin_intermittent', 'hospitalization', 'patient', 'labs',
+              'hospital_diagnosis', 'medication_admin_continuous', 'adt', 'respiratory_support')
     ids = sorted(pl.read_parquet(directory / 'clif_hospitalization.parquet',
                                  columns=['hospitalization_id'])['hospitalization_id'].to_list())[:ASE_N_STAYS]
-    return {'data': SYNTH_REL, 'input_rows': _input_rows(directory, tables), 'stays': len(ids),
-            'result': _attempt(lambda: profile_frame(compute_ase(
-                hospitalization_ids=ids, data_directory=str(directory), filetype='parquet',
-                timezone='UTC', verbose=False)))}
+    # a DST zone, so a calendar-day regression (the admission-day bug) shows up
+    result = compute_ase(hospitalization_ids=ids, data_directory=str(directory), filetype='parquet',
+                         timezone='US/Central', verbose=False)
+    return {'data': directory.name, 'input_rows': _input_rows(directory, tables), 'stays': len(ids),
+            'result': profile_frame(result)}
 
 
 def _build_mdro_flags():
     from clifpy.tables import MicrobiologyCulture, MicrobiologySusceptibility
     from clifpy.utils.mdro_flags import calculate_mdro_flags
-    directory = synth_dir()
+    directory = _synth()
     culture = MicrobiologyCulture.from_file(str(directory), 'parquet', 'UTC', clif_version='2.1')
     susc = MicrobiologySusceptibility.from_file(str(directory), 'parquet', 'UTC', clif_version='2.1')
-    return {'data': SYNTH_REL,
+    return {'data': directory.name,
             'input_rows': _input_rows(directory, ('microbiology_culture', 'microbiology_susceptibility')),
-            'organisms': {o: _attempt(lambda o=o: profile_frame(calculate_mdro_flags(culture, susc, o)))
-                          for o in MDRO_ORGANISMS}}
+            'organisms': {o: profile_frame(calculate_mdro_flags(culture, susc, o)) for o in MDRO_ORGANISMS}}
 
 
 def build(name: str) -> dict:
@@ -145,7 +162,8 @@ def build(name: str) -> dict:
 
 def write(name: str, directory: Path = HERE) -> Path:
     path = directory / f'{name}.json'
-    path.write_text(json.dumps(build(name), indent=1, sort_keys=True) + '\n')
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(json.dumps(build(name), indent=1, sort_keys=True) + '\n')
     return path
 
 
