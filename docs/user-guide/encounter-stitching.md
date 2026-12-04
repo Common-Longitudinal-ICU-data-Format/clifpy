@@ -402,4 +402,3 @@ else:
 - [Hospitalization Table](../api/tables.md#hospitalization) - Structure of hospitalization data
 - [ADT Table](../api/tables.md#adt-admission-discharge-transfer) - Structure of ADT data
 - [Wide Dataset Creation](wide-dataset.md) - Creating analysis-ready datasets
-- [Examples Notebook](https://github.com/clif-consortium/CLIFpy/blob/main/examples/stitching_encounters_demo.ipynb) - Interactive examples
