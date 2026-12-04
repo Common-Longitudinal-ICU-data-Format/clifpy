@@ -65,31 +65,6 @@ Start with `00_basic_usage.py` and proceed through the examples.
 - Data orchestration patterns
 - Workflow automation
 
-### 🧪 [labs_demo.ipynb](labs_demo.ipynb)
-**Laboratory Data Analysis**
-- Sample laboratory data exploration
-- Lab value distribution by *_cateorgy
-- Quality assurance for lab data
-
-**Key Topics:**
-- Lab data loading and validation
-
-### 📍 [position_demo.ipynb](position_demo.ipynb)
-**Patient Position Data Analysis**
-- Patient positioning data exploration
-
-**Key Topics:**
-- Position data validation
-
-### 🫁 [respiratory_support_demo.ipynb](respiratory_support_demo.ipynb)
-**Respiratory Support Analysis**
-- Respiratory support device data analysis
-- Device utilization patterns
-
-**Key Topics:**
-- Respiratory device data validation
-- Ventilation parameter analysis
-
 ## Configuration for Your Environment
 
 ### Data Directory
