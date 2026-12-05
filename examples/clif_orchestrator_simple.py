@@ -45,7 +45,8 @@ def _(ClifOrchestrator):
         data_directory=str(_Path(_clifpy.__file__).parent / 'data' / 'clif_demo'),  # bundled CLIF demo; set to your data folder for real use
         filetype='parquet',
         timezone='UTC',
-        output_directory= None
+        output_directory= None,
+        clif_version='2.1'  # the bundled demo is CLIF 2.1
     )
 
     print(f"ClifOrchestrator initialized")
@@ -124,18 +125,19 @@ def _(mo):
     co.initialize(['patient', 'hospitalization', 'labs', 'vitals'])
 
     # Create wide dataset (NEW FUNCTIONALITY)
-    wide_df = co.create_wide_dataset(
+    co.create_wide_dataset(
         tables_to_load=['vitals', 'labs'],
         category_filters={
             'vitals': ['heart_rate', 'sbp', 'spo2'],
-            'labs': ['hemoglobin', 'sodium', 'glucose']
+            'labs': ['hemoglobin', 'sodium', 'glucose_serum']
         },
         sample=True  # Use 20 random hospitalizations
     )
+    wide_df = co.wide_df
 
     # Convert to hourly aggregation (NEW FUNCTIONALITY)
     hourly_df = co.convert_wide_to_hourly(
-        wide_df,
+        wide_df=wide_df,
         aggregation_config={
             'mean': ['heart_rate', 'sbp'],
             'max': ['spo2'],
@@ -195,15 +197,16 @@ def _(co):
     # Create wide dataset with sample data
     try:
         print("Creating wide dataset...")
-        wide_df = co.create_wide_dataset(
+        co.create_wide_dataset(
             tables_to_load=['vitals', 'labs'],
             category_filters={
                 'vitals': ['heart_rate', 'sbp', 'spo2', 'respiratory_rate'],
-                'labs': ['hemoglobin', 'sodium', 'glucose', 'creatinine']
+                'labs': ['hemoglobin', 'sodium', 'glucose_serum', 'creatinine']
             },
             sample=True,  # Use 20 random hospitalizations for demo
             show_progress=True
         )
+        wide_df = co.wide_df  # create_wide_dataset stores its result here
 
         print(f"✅ Wide dataset created!")
         print(f"   Shape: {wide_df.shape}")
@@ -237,12 +240,12 @@ def _(co, wide_df):
         try:
             print("Converting to hourly aggregation...")
             hourly_df = co.convert_wide_to_hourly(
-                wide_df,
+                wide_df=wide_df,
                 aggregation_config={
                     'mean': ['heart_rate', 'sbp', 'respiratory_rate'],
                     'max': ['spo2'],
                     'min': ['sbp'],
-                    'boolean': ['hemoglobin', 'sodium', 'glucose'],
+                    'boolean': ['hemoglobin', 'sodium', 'glucose_serum'],
                     'first': ['creatinine']
                 },
                 memory_limit='4GB'
@@ -251,7 +254,7 @@ def _(co, wide_df):
             print(f"✅ Hourly dataset created!")
             print(f"   Shape: {hourly_df.shape}")
             print(f"   Unique hospitalizations: {hourly_df['hospitalization_id'].nunique()}")
-            print(f"   Hour range: {hourly_df['nth_hour'].min()} to {hourly_df['nth_hour'].max()}")
+            print(f"   Window range: {hourly_df['window_number'].min()} to {hourly_df['window_number'].max()}")
             print(f"   Sample columns: {list(hourly_df.columns[:15])}...")
 
         except Exception as e:

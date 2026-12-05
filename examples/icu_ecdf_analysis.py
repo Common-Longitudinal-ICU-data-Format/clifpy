@@ -117,7 +117,8 @@ def _(DATA_DIR_PATH, FILE_TYPE_FORMAT, TIMEZONE_SETTING):
     adt_table_obj = Adt.from_file(
         data_directory=DATA_DIR_PATH,
         filetype=FILE_TYPE_FORMAT,
-        timezone=TIMEZONE_SETTING
+        timezone=TIMEZONE_SETTING,
+        clif_version='2.1'
     )
 
     print(f"ADT Data Loaded:")
@@ -179,6 +180,7 @@ def _(
         data_directory=DATA_DIR_PATH,
         filetype=FILE_TYPE_FORMAT,
         timezone=TIMEZONE_SETTING,
+        clif_version='2.1',
         filters={'hospitalization_id': list(icu_hospitalization_ids_set)},
         columns=['hospitalization_id', 'recorded_dttm', 'vital_category', 'vital_value']
     )
@@ -211,6 +213,7 @@ def _(
         data_directory=DATA_DIR_PATH,
         filetype=FILE_TYPE_FORMAT,
         timezone=TIMEZONE_SETTING,
+        clif_version='2.1',
         filters={'hospitalization_id': list(icu_hospitalization_ids_set)},
         columns=['hospitalization_id', 'lab_result_dttm', 'lab_category', 'lab_value_numeric']
     )

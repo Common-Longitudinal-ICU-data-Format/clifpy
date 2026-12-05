@@ -52,7 +52,8 @@ def _(DATA_DIR, FILETYPE, TIMEZONE):
     vitals_table = Vitals.from_file(
         data_directory=DATA_DIR,
         filetype=FILETYPE,
-        timezone=TIMEZONE
+        timezone=TIMEZONE,
+        clif_version='2.1'  # the bundled demo is CLIF 2.1
     )
 
     print(f"Loaded vitals data:")
@@ -87,7 +88,8 @@ def _(DATA_DIR, FILETYPE, TIMEZONE):
     Labs_table = Labs.from_file(
         data_directory=DATA_DIR,
         filetype=FILETYPE,
-        timezone=TIMEZONE
+        timezone=TIMEZONE,
+        clif_version='2.1'  # the bundled demo is CLIF 2.1
     )
 
     return (Labs_table,)

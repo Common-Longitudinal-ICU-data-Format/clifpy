@@ -29,7 +29,8 @@ def _(HospitalDiagnosis):
     table = HospitalDiagnosis(
         data_directory=str(_Path(_clifpy.__file__).parent / 'data' / 'clif_demo'),  # bundled CLIF demo
         filetype='parquet',
-        timezone="UTC"
+        timezone="UTC",
+        clif_version='2.1'  # the bundled demo is CLIF 2.1
     )
     return (table,)
 
