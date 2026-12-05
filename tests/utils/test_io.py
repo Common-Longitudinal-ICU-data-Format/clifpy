@@ -128,6 +128,11 @@ class TestLoadParquetWithTz:
         pd.testing.assert_frame_equal(result, mock_df)
 
 
+# io.py joins with os.path.join, so expected paths must too (backslashes on Windows)
+CSV_PATH = os.path.join("/path/to/dir", "clif_test_table.csv")
+PARQUET_PATH = os.path.join("/path/to/dir", "clif_test_table.parquet")
+
+
 class TestLoadData:
     @patch('os.path.exists')
     @patch('clifpy.utils.io.duckdb')
@@ -144,8 +149,8 @@ class TestLoadData:
         result = load_data("test_table", "/path/to/dir", "csv", return_format="pandas")
 
         # Verify calls
-        mock_exists.assert_called_with("/path/to/dir/clif_test_table.csv")
-        mock_duckdb.sql.assert_called_once_with("SELECT * FROM read_csv_auto('/path/to/dir/clif_test_table.csv')")
+        mock_exists.assert_called_with(CSV_PATH)
+        mock_duckdb.sql.assert_called_once_with(f"SELECT * FROM read_csv_auto('{CSV_PATH}')")
 
         # Verify result
         pd.testing.assert_frame_equal(result, mock_df)
@@ -163,9 +168,9 @@ class TestLoadData:
         result = load_data("test_table", "/path/to/dir", "parquet", return_format="pandas")
         
         # Verify calls
-        mock_exists.assert_called_with("/path/to/dir/clif_test_table.parquet")
+        mock_exists.assert_called_with(PARQUET_PATH)
         mock_load_parquet.assert_called_with(
-            "/path/to/dir/clif_test_table.parquet", None, None, None, None, False,
+            PARQUET_PATH, None, None, None, None, False,
             return_rel=False, lazy=False,
             return_format="pandas", duckdb_con=None, time_unit=None,
             _site_tz_explicit=False,
@@ -212,7 +217,7 @@ class TestLoadData:
 
         # Verify calls
         expected_query = (
-            "SELECT col1 FROM read_csv_auto('/path/to/dir/clif_test_table.csv') "
+            f"SELECT col1 FROM read_csv_auto('{CSV_PATH}') "
             "WHERE status IN ('active', 'pending') AND type = 'urgent' LIMIT 10"
         )
         mock_duckdb.sql.assert_called_once_with(expected_query)

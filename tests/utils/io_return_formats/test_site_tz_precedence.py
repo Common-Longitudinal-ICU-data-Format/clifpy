@@ -40,7 +40,7 @@ def eastern_site(tmp_path):
         SELECT '2', TIMESTAMPTZ '2180-12-15 18:00:00-00', 'heart_rate', 92.0
     ) TO '{tmp_path}/clif_vitals.parquet' (FORMAT PARQUET)""")
     (tmp_path / "config.yaml").write_text(
-        f'data_directory: "{tmp_path}"\nfiletype: "parquet"\ntimezone: "US/Eastern"\n'
+        f'data_directory: "{tmp_path.as_posix()}"\nfiletype: "parquet"\ntimezone: "US/Eastern"\n'
     )
     return str(tmp_path), str(tmp_path / "config.yaml")
 
@@ -111,3 +111,25 @@ def test_polars_and_pandas_agree_on_mimic_dates(eastern_site, hostile_default_tz
     pl_hours = load_data("vitals", **common, return_format="polars")["recorded_dttm"].dt.hour().to_list()
     pd_hours = list(load_data("vitals", **common, return_format="pandas")["recorded_dttm"].dt.hour)
     assert pl_hours == pd_hours == [13, 13]
+
+
+@pytest.fixture
+def malformed_config(tmp_path):
+    """The Windows failure on any OS: ``\\U`` is an invalid escape in a double-quoted YAML string."""
+    cfg = tmp_path / "bad_config.yaml"
+    cfg.write_text('data_directory: "C:\\Users\\x\\data"\nfiletype: "parquet"\ntimezone: "US/Eastern"\n')
+    return str(cfg)
+
+
+@pytest.mark.tz_conversion
+def test_explicit_malformed_config_raises_when_paths_given(eastern_site, malformed_config):
+    """KC 2026-12-04: a config the user named that fails to load must not fall back to UTC."""
+    directory, _ = eastern_site
+    with pytest.raises(Exception, match="bad_config|escape|yaml|YAML|config"):
+        load_data("vitals", directory, "parquet", config_path=malformed_config)
+
+
+@pytest.mark.tz_conversion
+def test_explicit_malformed_config_raises_when_paths_omitted(malformed_config):
+    with pytest.raises(Exception, match="bad_config|escape|yaml|YAML|config"):
+        load_data("vitals", config_path=malformed_config)
