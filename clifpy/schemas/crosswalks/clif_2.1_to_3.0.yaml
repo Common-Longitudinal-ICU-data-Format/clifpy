@@ -50,7 +50,6 @@ renames:
     organism_category:
       clostridium_difficile: clostridioides_difficile   # genus reclassification
       staphyloccocus_coagneg: staphylococcus_coagneg    # 2.1 spelling typo corrected
-      corynebacterium_diptheriae: corynebacterium_non_diphtheriae   # upstream mCIDE rename
       lelliottia_amigena: lelliottia_amnigena                       # spelling corrected
       peptoniphilus_assacharolyticus: peptoniphilus_asaccharolyticus  # spelling corrected
     organism_group:
@@ -128,3 +127,8 @@ unresolved:
       other:
         candidates: []
         reason: "Removed from lab_specimen_category in CLIF 3.0; no direct equivalent."
+  microbiology_culture:
+    organism_category:
+      corynebacterium_diptheriae:
+        candidates: [corynebacterium_non_diphtheriae]
+        reason: "Upstream mCIDE maps this to corynebacterium_non_diphtheriae, which looks reversed; awaiting mCIDE owners (Q9)."
