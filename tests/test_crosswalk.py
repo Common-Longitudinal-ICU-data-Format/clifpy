@@ -405,6 +405,43 @@ def test_file_backend_matches_in_memory(tmp_path, rs_2_1_frame, backend):
     assert report["is_complete"] == ref_report["is_complete"]
 
 
+CONVERTERS = ["table_pandas", "table_polars", "file_duckdb", "file_pandas"]
+
+
+def _convert(kind, df, table, tmp_path):
+    """Run one converter on a pandas frame; return (pandas output, report)."""
+    if kind == "table_pandas":
+        return crosswalk_table_2_1_to_3_0(df, table)
+    if kind == "table_polars":
+        out, report = crosswalk_table_2_1_to_3_0(pl.from_pandas(df), table)
+        return out.to_pandas(), report
+    src = tmp_path / "in.parquet"
+    df.to_parquet(src, index=False)
+    dst = tmp_path / f"{kind}.parquet"
+    report = crosswalk_file_2_1_to_3_0(str(src), str(dst), table, backend=kind.split("_")[1], chunk_size=2)
+    return pd.read_parquet(dst), report
+
+
+@pytest.mark.parametrize("kind", CONVERTERS)
+def test_key_variant_written_as_planned_and_report_agrees(tmp_path, kind):
+    df = pd.DataFrame({"hospitalization_id": ["a", "b", "c"],
+                       "device_category": ["high flow nc", "High Flow NC ", "IMV"]})
+    got, report = _convert(kind, df, "respiratory_support", tmp_path)
+    assert got["device_category"].tolist() == ["hfnc", "hfnc", "imv"]
+    col = report["columns"]["device_category"]
+    assert col["unresolved"] == [] and col["ambiguous"] == [] and col["n_values_converted"] == 3
+
+
+@pytest.mark.parametrize("kind", CONVERTERS)
+def test_unresolved_key_variant_written_unchanged(tmp_path, kind):
+    df = pd.DataFrame({"hospitalization_id": ["a", "b", "c"],
+                       "med_category": ["Albumin", "norepinephrine", "Albumin"]})
+    got, report = _convert(kind, df, "medication_admin_continuous", tmp_path)
+    assert got["med_category"].tolist() == ["Albumin", "norepinephrine", "Albumin"]
+    amb = report["columns"]["med_category"]["ambiguous"]
+    assert [(a["original"], a["count"]) for a in amb] == [("Albumin", 2)]
+
+
 def test_file_backend_csv_roundtrip(tmp_path, rs_2_1_frame):
     src = tmp_path / "rs.csv"
     rs_2_1_frame.to_csv(src, index=False)
