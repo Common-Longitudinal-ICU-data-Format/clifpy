@@ -118,8 +118,9 @@ def test_polars_and_pandas_agree_on_mimic_dates(eastern_site, hostile_default_tz
 @pytest.fixture
 def malformed_config(tmp_path):
     """The Windows failure on any OS: ``\\U`` is an invalid escape in a double-quoted YAML string."""
+    # \U needs 8 hex digits, so "\Udata" is invalid; the path is not a real user folder.
     cfg = tmp_path / "bad_config.yaml"
-    cfg.write_text('data_directory: "C:\\Users\\x\\data"\nfiletype: "parquet"\ntimezone: "US/Eastern"\n',
+    cfg.write_text('data_directory: "D:\\Udata\\site"\nfiletype: "parquet"\ntimezone: "US/Eastern"\n',
                    encoding="utf-8")
     return str(cfg)
 
@@ -148,8 +149,9 @@ def test_missing_explicit_config_path_raises_when_paths_given(demo_dir, tmp_path
 @pytest.mark.tz_conversion
 def test_malformed_cwd_config_raises_when_paths_given(demo_dir, tmp_path, monkeypatch):
     """An auto-detected config that exists but does not load must not fall back to UTC."""
+    # \U needs 8 hex digits, so "\Udata" is invalid.
     (tmp_path / "config.yaml").write_text(
-        'data_directory: "C:\\Users\\x\\data"\n', encoding="utf-8")
+        'data_directory: "D:\\Udata\\site"\n', encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     with pytest.raises(yaml.YAMLError, match="Invalid YAML in configuration file"):
         load_data("vitals", demo_dir, "parquet")
