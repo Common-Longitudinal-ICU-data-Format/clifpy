@@ -125,7 +125,7 @@ def malformed_config(tmp_path):
 def test_explicit_malformed_config_raises_when_paths_given(eastern_site, malformed_config):
     """KC 2026-12-04: a config the user named that fails to load must not fall back to UTC."""
     directory, _ = eastern_site
-    with pytest.raises(Exception, match="bad_config|escape|yaml|YAML|config"):
+    with pytest.raises(Exception, match=r"Invalid YAML in configuration file .*bad_config\.yaml"):
         load_data("vitals", directory, "parquet", config_path=malformed_config)
 
 

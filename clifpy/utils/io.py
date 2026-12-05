@@ -381,18 +381,21 @@ def _scan_polars(
 
 
 def _resolve_site_tz_from_config(config_path: Optional[str] = None) -> Optional[str]:
-    """Best-effort lookup of ``timezone`` from the CLIF config file.
+    """Look up ``timezone`` from the CLIF config file.
 
     Used when the caller supplied ``table_path``/``table_format_type`` explicitly, which
     otherwise skips config resolution entirely and silently falls back to UTC. Returns
-    ``None`` if no config resolves -- a missing config is a normal, supported state
-    here, unlike in :func:`get_config_or_params` where it is an error.
+    ``None`` only when no ``config_path`` was given and no config file is found in the
+    working directory -- a normal, supported state here, unlike in
+    :func:`get_config_or_params` where it is an error. A config that exists but does not
+    load (bad YAML/JSON, unreadable, missing fields), or an explicit ``config_path``
+    that does not exist, raises: falling back to UTC would silently shift timestamps.
     """
     try:
         return _load_clif_config(config_path).get('timezone')
-    except Exception:
-        # No config file, unreadable, or missing required fields -- all mean
-        # "no site timezone available", which the caller handles by defaulting to UTC.
+    except FileNotFoundError:
+        if config_path is not None:
+            raise
         return None
 
 
