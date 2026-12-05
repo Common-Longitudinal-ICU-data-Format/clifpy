@@ -11,12 +11,15 @@ limited DuckDB connection with its own spill folder.
 """
 from __future__ import annotations
 
+import logging
 import math
 import os
 import platform
 import re
 import shutil
+import socket
 import tempfile
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -24,6 +27,8 @@ from typing import Iterator, Mapping
 
 import duckdb
 import psutil
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -149,12 +154,17 @@ _SIZE_UNITS = {
     'kib': 2**10, 'mib': 2**20, 'gib': 2**30, 'tib': 2**40,
 }
 
+# the only Slurm variables compute_limits reads; others (SLURM_JWT, SLURM_JOB_USER) are secrets or names
+_SLURM_VARS = ('SLURM_MEM_PER_NODE', 'SLURM_MEM_PER_CPU', 'SLURM_CPUS_PER_TASK', 'SLURM_CPUS_ON_NODE')
 
-def _parse_size(value: str) -> int:
+
+def _size_bytes(name: str, value: object) -> int:
+    if not isinstance(value, str):
+        return int(value)
     match = re.fullmatch(r'\s*([0-9]*\.?[0-9]+)\s*([A-Za-z]*)\s*', value)
     unit = match.group(2).lower() if match else None
     if unit not in _SIZE_UNITS:
-        raise ValueError(f"memory_limit {value!r} is not a size like '8GB' or '16GiB'")
+        raise ValueError(f"{name} {value!r} is not a size like '8GB' or '16GiB'")
     return int(float(match.group(1)) * _SIZE_UNITS[unit])
 
 
@@ -165,11 +175,44 @@ def _read_text(path: Path) -> str | None:
         return None
 
 
+def _cgroup_memory_max(folder: Path) -> int | None:
+    text = _read_text(folder / 'memory.max') or _read_text(folder / 'memory.limit_in_bytes')
+    return int(text) if text and text != 'max' else None
+
+
+def _cgroup_cpu_quota(folder: Path) -> float | None:
+    v2 = (_read_text(folder / 'cpu.max') or '').split()
+    if len(v2) == 2:
+        return int(v2[0]) / int(v2[1]) if v2[0] != 'max' else None
+    quota, period = _read_text(folder / 'cpu.cfs_quota_us'), _read_text(folder / 'cpu.cfs_period_us')
+    return int(quota) / int(period) if quota and period and int(quota) > 0 else None
+
+
+def _cgroup_folders(root: Path, proc_cgroup: str) -> tuple[list[Path], list[Path]]:
+    """This process's memory and CPU cgroup folders and all their parents up to the mount."""
+    paths = {}
+    # lines are 'id:controllers:path'; v2 has empty controllers, v1 e.g. 'memory' or 'cpu,cpuacct'
+    for line in (_read_text(Path(proc_cgroup)) or '').splitlines():
+        _, controllers, path = line.split(':', 2)
+        for name in controllers.split(','):
+            paths[name] = path
+
+    def chain(mount: Path, controller: str) -> list[Path]:
+        leaf = mount / paths.get(controller, '/').lstrip('/')
+        if not leaf.is_dir():
+            leaf = mount  # container: the mount shows only the container's own cgroup
+        return [leaf, *list(leaf.parents)[:len(leaf.relative_to(mount).parts)]]
+
+    v2 = chain(root, '')
+    # v1 mounts 'cpu' on every distro (a link to 'cpu,cpuacct'), whatever order /proc lists them in
+    return v2 + chain(root / 'memory', 'memory'), v2 + chain(root / 'cpu', 'cpu')
+
+
 @dataclass(frozen=True)
 class MachineInfo:
-    """What the process may use: RAM, CPUs, cgroup limits and Slurm variables."""
+    """What the process may use: available RAM, CPUs, cgroup limits and Slurm variables."""
 
-    total_memory_bytes: int
+    available_memory_bytes: int
     system: str
     cpu_count: int
     affinity_cpus: int | None = None
@@ -179,56 +222,60 @@ class MachineInfo:
 
     @classmethod
     def detect(cls, cgroup_root: str = '/sys/fs/cgroup',
-               environ: Mapping[str, str] | None = None) -> MachineInfo:
-        """Read this machine's RAM, CPUs, cgroup limits and Slurm variables.
+               environ: Mapping[str, str] | None = None,
+               proc_cgroup: str = '/proc/self/cgroup') -> MachineInfo:
+        """Read this machine's available RAM, CPUs, cgroup limits and Slurm variables.
 
-        Missing or unreadable cgroup files mean no limit. ``environ``
-        defaults to ``os.environ``; only ``SLURM_*`` variables are kept.
+        The cgroup limits are the smallest along this process's cgroup (named
+        in ``proc_cgroup``) and its parents, v2 or v1. If ``proc_cgroup`` or
+        the path it names is missing, the cgroup at ``cgroup_root`` is read
+        (the container case). Missing or unreadable files mean no limit.
+        ``environ`` defaults to ``os.environ``; only the Slurm memory and CPU
+        variables are kept.
         """
-        root = Path(cgroup_root)
-        # shortcut: reads the cgroup at the mount root, which is what a container sees;
-        # a nested cgroup on a bare host is not resolved (Slurm jobs are covered by SLURM_*).
-        mem_text = _read_text(root / 'memory.max') or _read_text(root / 'memory' / 'memory.limit_in_bytes')
-        cpu_parts = (_read_text(root / 'cpu.max') or '').split()
+        memory_folders, cpu_folders = _cgroup_folders(Path(cgroup_root), proc_cgroup)
+        memory_limits = [m for m in map(_cgroup_memory_max, memory_folders) if m is not None]
+        cpu_quotas = [q for q in map(_cgroup_cpu_quota, cpu_folders) if q is not None]
         affinity = getattr(os, 'sched_getaffinity', None)
         env = os.environ if environ is None else environ
         return cls(
-            total_memory_bytes=psutil.virtual_memory().total,
+            available_memory_bytes=psutil.virtual_memory().available,
             system=platform.system(),
             cpu_count=os.cpu_count() or 1,
             affinity_cpus=len(affinity(0)) if affinity else None,
-            cgroup_memory_max_bytes=int(mem_text) if mem_text and mem_text != 'max' else None,
-            cgroup_cpu_quota=(int(cpu_parts[0]) / int(cpu_parts[1])
-                              if len(cpu_parts) == 2 and cpu_parts[0] != 'max' else None),
-            # only Slurm's variables, so a logged MachineInfo never shows other secrets
-            environ={k: v for k, v in env.items() if k.startswith('SLURM_')},
+            cgroup_memory_max_bytes=min(memory_limits, default=None),
+            cgroup_cpu_quota=min(cpu_quotas, default=None),
+            environ={k: env[k] for k in _SLURM_VARS if k in env},
         )
 
 
 @dataclass(frozen=True)
 class SessionLimits:
-    """Memory (bytes) and threads for one DuckDB session."""
+    """Memory, threads and spill disk cap (bytes; None = half the free disk) for one DuckDB session."""
 
     memory_limit_bytes: int
     threads: int
+    max_temp_directory_size_bytes: int | None = None
 
 
 def compute_limits(machine: MachineInfo, override: Mapping[str, object] | None = None) -> SessionLimits:
     """Pick memory and threads for a session on ``machine``.
 
-    Memory is half (Windows) or 70 % (elsewhere) of the smallest of RAM, the
-    cgroup limit and the Slurm limit. Threads are the fewest CPUs allowed by
-    the CPU count, affinity, ``SLURM_CPUS_PER_TASK`` and the cgroup quota.
-    ``override`` (``memory_limit`` as bytes or a DuckDB size string such as
-    '8GB', and/or ``threads``) wins over both.
+    Memory is half (Windows) or 70 % (elsewhere) of the smallest of available
+    RAM, the cgroup limit and the Slurm limit. Threads are the fewest CPUs
+    allowed by the CPU count, affinity, ``SLURM_CPUS_PER_TASK`` and the cgroup
+    quota. ``override`` wins over both: ``memory_limit`` and
+    ``max_temp_directory_size`` as bytes or a DuckDB size string such as
+    '8GB', and ``threads``.
     """
     override = dict(override or {})
-    unknown = set(override) - {'memory_limit', 'threads'}
+    unknown = set(override) - {'memory_limit', 'threads', 'max_temp_directory_size'}
     if unknown:
-        raise ValueError(f"unknown resource settings: {sorted(unknown)}; use memory_limit, threads")
+        raise ValueError(f"unknown resource settings: {sorted(unknown)}; "
+                         "use memory_limit, threads, max_temp_directory_size")
     env = machine.environ
 
-    caps = [machine.total_memory_bytes, machine.cgroup_memory_max_bytes]
+    caps = [machine.available_memory_bytes, machine.cgroup_memory_max_bytes]
     # Slurm reports memory in MB, meaning MiB; 0 means the whole node, so no cap
     mem_per_node = int(env.get('SLURM_MEM_PER_NODE') or 0)
     mem_per_cpu = int(env.get('SLURM_MEM_PER_CPU') or 0)
@@ -247,56 +294,117 @@ def compute_limits(machine: MachineInfo, override: Mapping[str, object] | None =
         cpus.append(math.ceil(machine.cgroup_cpu_quota))
     threads = max(1, min(c for c in cpus if c is not None))
 
+    spill_cap = None
     if 'memory_limit' in override:
-        value = override['memory_limit']
-        memory = _parse_size(value) if isinstance(value, str) else int(value)
+        memory = _size_bytes('memory_limit', override['memory_limit'])
     if 'threads' in override:
         threads = int(override['threads'])
-    if memory <= 0 or threads < 1:
-        raise ValueError(f"memory_limit must be > 0 and threads >= 1, got {memory} bytes, {threads}")
-    return SessionLimits(memory_limit_bytes=memory, threads=threads)
+    if 'max_temp_directory_size' in override:
+        spill_cap = _size_bytes('max_temp_directory_size', override['max_temp_directory_size'])
+    if memory <= 0 or threads < 1 or (spill_cap is not None and spill_cap <= 0):
+        raise ValueError(f"memory_limit and max_temp_directory_size must be > 0 and threads >= 1, "
+                         f"got {memory} bytes, {spill_cap} bytes, {threads}")
+    return SessionLimits(memory_limit_bytes=memory, threads=threads, max_temp_directory_size_bytes=spill_cap)
 
 
 def stays_per_batch(memory_limit_bytes: int, mb_per_stay: float) -> int:
     """Stays per batch that fit in ``memory_limit_bytes`` at ``mb_per_stay`` MB (10**6 bytes) each."""
+    if mb_per_stay <= 0:
+        raise ValueError(f"mb_per_stay must be > 0, got {mb_per_stay}")
     # half the limit: mb_per_stay is measured peak growth; the other half is DuckDB's buffers, reads and output
     return max(1, int(0.5 * memory_limit_bytes / (mb_per_stay * 10**6)))
 
 
+def _remove_folder(folder: str | Path) -> None:
+    # a few tries: Windows can hold a file lock for a moment after DuckDB closes it
+    for attempt in range(3):
+        try:
+            shutil.rmtree(folder)
+            return
+        except FileNotFoundError:
+            return
+        except OSError:
+            if attempt < 2:
+                time.sleep(0.2)
+    logger.warning("Could not delete DuckDB spill folder %s; it may hold patient rows. Delete it by hand; "
+                   "the next session on this machine removes it once this process has ended.", folder)
+
+
+def _remove_stale_spill_folders(parent: Path, host: str) -> None:
+    """Delete spill folders that killed runs on this host left behind (their pid is gone)."""
+    prefix = f'duckdb_spill_{host}_'
+    for folder in parent.glob(prefix + '*'):
+        pid = folder.name[len(prefix):].split('_', 1)[0]
+        if folder.is_dir() and pid.isdigit() and not psutil.pid_exists(int(pid)):
+            _remove_folder(folder)
+
+
 @contextmanager
 def duckdb_session(limits: SessionLimits | None = None,
-                   temp_directory: str | None = None) -> Iterator[duckdb.DuckDBPyConnection]:
-    """Open a private DuckDB connection with memory, threads and spill folder set.
+                   temp_directory: str | None = None,
+                   output_directory: str | None = None,
+                   time_zone: str = 'UTC') -> Iterator[duckdb.DuckDBPyConnection]:
+    """Open a private DuckDB connection with memory, threads, spill folder and time zone set.
 
-    Never touches the global connection. Without ``temp_directory`` it spills
-    to a new folder under ``output/`` in the working directory (spill files
-    hold patient rows) and deletes that folder on exit, also when the body
-    raises. A folder the caller passes is never deleted.
+    Never touches the global connection. Spill files hold patient rows.
+    Without ``temp_directory`` it spills to a new private folder
+    ``duckdb_spill_<host>_<pid>_<random>`` under ``output_directory``
+    (default ``output/`` in the working directory), with a ``.gitignore``,
+    and deletes it on exit, also when the body raises. Folders that killed
+    runs on this host left there are deleted when a session starts. A
+    ``temp_directory`` the caller passes is used as given and never deleted.
+    Spill may use half the free disk unless ``limits`` sets
+    ``max_temp_directory_size_bytes``. ``time_zone`` (default UTC; pass the
+    site's) fixes day boundaries whatever the machine's zone.
+
+    The connection is not thread-safe: give each thread its own
+    ``con.cursor()``. Nothing lazy (relations, record-batch readers) may
+    leave the ``with`` block; collect or write results inside it.
 
     Examples
     --------
-    >>> with duckdb_session() as con:  # doctest: +SKIP
-    ...     rel = con.read_parquet('clif_labs.parquet')
+    >>> with duckdb_session(output_directory='output') as con:  # doctest: +SKIP
+    ...     n = con.read_parquet('clif_labs.parquet').count('*').fetchone()
     """
     if limits is None:
         limits = compute_limits(MachineInfo.detect())
+    host = re.sub(r'[^A-Za-z0-9.-]', '-', socket.gethostname())  # no '_', so names split cleanly
     created = None
     con = None
     try:
-        if temp_directory is None:
-            output = Path.cwd() / 'output'
-            output.mkdir(exist_ok=True)
-            created = tempfile.mkdtemp(prefix='duckdb_spill_', dir=output)
-            temp_directory = created
+        try:
+            if temp_directory is None:
+                parent = Path(output_directory) if output_directory is not None else Path.cwd() / 'output'
+                parent.mkdir(parents=True, exist_ok=True)
+                created = temp_directory = tempfile.mkdtemp(prefix=f'duckdb_spill_{host}_{os.getpid()}_',
+                                                            dir=parent)
+            else:
+                Path(temp_directory).mkdir(parents=True, exist_ok=True)
+        except OSError as err:
+            raise type(err)(
+                f"Cannot create the DuckDB spill folder ({err}). Pass output_directory= (a writable "
+                "folder; default ./output) or temp_directory= (a writable folder, used as given) "
+                "to duckdb_session."
+            ) from err
+        if created is not None:
+            Path(created, '.gitignore').write_text('*\n')
+            _remove_stale_spill_folders(Path(created).parent, host)
+        spill_cap = limits.max_temp_directory_size_bytes
+        if spill_cap is None:
+            spill_cap = shutil.disk_usage(temp_directory).free // 2  # as from_system
         con = duckdb.connect(config={
             'memory_limit': f'{limits.memory_limit_bytes}B',
             'threads': limits.threads,
             'temp_directory': str(temp_directory),
+            'max_temp_directory_size': f'{spill_cap}B',
             'preserve_insertion_order': False,
+            'TimeZone': time_zone,
         })
         yield con
     finally:
-        if con is not None:
-            con.close()
-        if created is not None:
-            shutil.rmtree(created)
+        try:
+            if con is not None:
+                con.close()
+        finally:
+            if created is not None:
+                _remove_folder(created)

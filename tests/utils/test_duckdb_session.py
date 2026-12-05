@@ -341,6 +341,8 @@ def test_session_warns_and_keeps_body_error_when_folder_cannot_be_removed(
     def fail(path, *args, **kwargs):
         raise PermissionError("locked")
     monkeypatch.setattr(time, "sleep", lambda s: None)
+    # setup_logging (run by other tests) stops 'clifpy' propagating to caplog's root handler
+    monkeypatch.setattr(logging.getLogger("clifpy"), "propagate", True)
     caplog.set_level(logging.WARNING, logger="clifpy.utils._duckdb_config")
     with pytest.raises(RuntimeError, match="boom"):
         with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)) as con:
@@ -360,6 +362,7 @@ def test_session_retries_removal(tmp_path, monkeypatch, caplog):
             raise PermissionError("locked for a moment")
         real_rmtree(path, *args, **kwargs)
     monkeypatch.setattr(time, "sleep", lambda s: None)
+    monkeypatch.setattr(logging.getLogger("clifpy"), "propagate", True)
     with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)) as con:
         spill = Path(setting(con, "temp_directory"))
         monkeypatch.setattr(shutil, "rmtree", flaky)
