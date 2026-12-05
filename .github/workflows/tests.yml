@@ -36,9 +36,9 @@ jobs:
         with:
           enable-cache: true
           version: "0.8.3"
-      # memray in the dev group has no Windows build; tests/ only needs sybil from it.
-      # python -m: the pytest script misses --with packages.
-      - run: uv run --frozen --no-dev --with "sybil>=9.2.0,<11" --python ${{ matrix.python-version }} python -m pytest tests/ -q
+      # memray in the dev group has no Windows build; the run only needs sybil from it.
+      # python -m: the pytest script misses --with packages. Root run: Sybil also runs the markdown examples; the two sofa2 pages are excluded until their owner fixes them.
+      - run: uv run --frozen --no-dev --with "sybil>=9.2.0,<11" --python ${{ matrix.python-version }} python -m pytest -q --ignore=clifpy/utils/sofa2/sofa2.md --ignore=dev/sofa2/sofa2_perf_profiler.md
 
   build:
     name: package builds
