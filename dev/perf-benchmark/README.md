@@ -209,7 +209,7 @@ print(f"Average time: {results['avg_time']:.3f}s")
 from benchmark_simple import benchmark_convert_dose_units
 
 # Use specific hospitalization IDs
-my_ids = ['21674796', '21676306', '22760915']
+my_ids = ['<hospitalization_id_1>', '<hospitalization_id_2>', '<hospitalization_id_3>']
 results = benchmark_convert_dose_units(hospitalization_ids=my_ids, num_iterations=3)
 print(f"Average time: {results['avg_time']:.3f}s")
 ```
