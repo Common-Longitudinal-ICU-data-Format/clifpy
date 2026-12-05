@@ -20,7 +20,7 @@ Pick the entry point that matches what you're migrating — every one applies th
 
 Migrating an entire site is the common case — start there:
 
-```python
+```text
 from clifpy.utils.migrate_versions_2_1_to_3 import CrosswalkMigrationRunner
 
 # Audit first (writes nothing), then run for real by dropping dry_run.
@@ -293,7 +293,7 @@ values changed.
 
 ### Quick start
 
-```python
+```text
 from clifpy.utils.migrate_versions_2_1_to_3 import CrosswalkMigrationRunner
 
 # A specific site, via its CLIF config YAML:

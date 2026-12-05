@@ -17,7 +17,7 @@ BaseTable implements the **Template Method Pattern** where:
 ## Core Responsibilities
 
 ### 1. Data Management
-```python
+```text
 # Stores the actual data
 self.df: pd.DataFrame = None
 
@@ -29,18 +29,18 @@ self.output_directory: str # Where to save validation outputs
 ```
 
 ### 2. Schema Management
-```python
+```text
 # Automatically loads YAML schema based on table name
 self.schema: Dict = None  # Loaded from clifpy/schemas/{table_name}_schema.yaml
 ```
 
 ### 3. Validation System
-```python
+```text
 self.errors: List[Dict] = []  # Stores validation errors and warnings
 ```
 
 ### 4. Logging System  
-```python
+```text
 self.logger: logging.Logger  # Per-table logger that writes to output directory
 ```
 
@@ -48,7 +48,7 @@ self.logger: logging.Logger  # Per-table logger that writes to output directory
 
 ### Constructor (`__init__`)
 
-```python
+```text
 def __init__(
     self,
     data_directory: str,
@@ -76,7 +76,7 @@ def __init__(
 
 ### Class Method: `from_file()`
 
-```python
+```text
 @classmethod
 def from_file(
     cls,
@@ -96,7 +96,7 @@ Alternative constructor that loads data from files with additional options:
 - `filters`: Apply filters during loading
 
 **Example:**
-```python
+```text
 patient_table = patient.from_file(
     data_directory="/path/to/data",
     filetype="parquet",
@@ -116,7 +116,7 @@ Runs comprehensive validation on the loaded data:
 #### `isvalid() -> bool`
 Returns `True` if no errors were found in the last validation run.
 
-```python
+```text
 if table.isvalid():
     print("✅ Data passed all validations!")
 else:
@@ -126,7 +126,7 @@ else:
 ## How Tables Inherit from BaseTable
 
 ### Basic Inheritance Pattern
-```python
+```text
 class patient(BaseTable):
     """Patient table with demographic information."""
     
@@ -158,7 +158,7 @@ class patient(BaseTable):
 
 Child classes can add methods specific to their domain:
 
-```python
+```text
 # hospitalization.py
 class hospitalization(BaseTable):
     def get_mortality_rate(self) -> float:
@@ -220,7 +220,7 @@ BaseTable creates several files during validation in the output directory:
 ## Usage Examples
 
 ### Method 1: Direct Instantiation with Data
-```python
+```text
 # When you already have a DataFrame
 patient_table = patient(
     data_directory="./data",      # Required for schema/logging
@@ -232,7 +232,7 @@ patient_table = patient(
 ```
 
 ### Method 2: Load from File
-```python
+```text
 # Load data from files
 patient_table = patient.from_file(
     data_directory="./data",
@@ -300,7 +300,7 @@ if hasattr(patient_table, 'get_demographics_summary'):
 ### Custom Validation
 Tables can override validation methods for specific requirements:
 
-```python
+```text
 class vitals(BaseTable):
     def _run_table_specific_validations(self):
         """Add vitals-specific validation rules."""
@@ -322,7 +322,7 @@ class vitals(BaseTable):
 ```
 
 ### Custom Output Methods
-```python
+```text
 class hospitalization(BaseTable):
     def save_mortality_report(self, filename: str = None):
         """Save detailed mortality analysis to file."""

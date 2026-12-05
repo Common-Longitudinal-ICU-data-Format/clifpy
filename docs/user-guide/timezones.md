@@ -16,7 +16,7 @@ CLIFpy ensures all datetime columns are timezone-aware to:
 
 Always specify the timezone when loading data:
 
-```python
+```text
 # Specify source data timezone
 table = TableClass.from_file(
     data_directory='/data',
@@ -33,7 +33,7 @@ table = TableClass.from_file(
 
 The orchestrator ensures consistent timezone across all tables:
 
-```python
+```text
 orchestrator = ClifOrchestrator(
     data_directory='/data',
     filetype='parquet',
@@ -47,7 +47,7 @@ orchestrator = ClifOrchestrator(
 
 CLIFpy automatically converts datetime columns to the specified timezone:
 
-```python
+```text
 # Original data in UTC
 table = TableClass.from_file('/data', 'parquet', timezone='UTC')
 
@@ -59,7 +59,7 @@ table = TableClass.from_file('/data', 'parquet', timezone='US/Central')
 
 Convert between timezones using pandas:
 
-```python
+```text
 # Convert to different timezone
 df = table.df.copy()
 df['lab_datetime'] = df['lab_datetime'].dt.tz_convert('US/Eastern')
@@ -74,7 +74,7 @@ df['lab_datetime'] = df['lab_datetime'].dt.tz_convert('US/Eastern')
 
 **Problem**: Source data lacks timezone information
 
-```python
+```text
 # This will fail validation
 table.validate()
 # Error: "Datetime column 'admission_date' is not timezone-aware"
@@ -82,7 +82,7 @@ table.validate()
 
 **Solution**: Specify timezone during loading
 
-```python
+```text
 # CLIFpy will localize to specified timezone
 table = TableClass.from_file(
     '/data', 
@@ -95,7 +95,7 @@ table = TableClass.from_file(
 
 **Problem**: Different tables from different timezones
 
-```python
+```text
 # Hospital A in Eastern time
 labs_a = Labs.from_file('/hospital_a/data', 'parquet', timezone='US/Eastern')
 
@@ -105,7 +105,7 @@ labs_b = Labs.from_file('/hospital_b/data', 'parquet', timezone='US/Pacific')
 
 **Solution**: Convert to common timezone
 
-```python
+```text
 # Convert both to UTC for analysis.
 #
 # Assign back through `.df`. Editing the frame `.df` hands you changes only that
@@ -134,7 +134,7 @@ combined_labs = pd.concat([labs_a.df, labs_b.df])
 
 **Solution**: Use pytz-aware timezone names
 
-```python
+```text
 # Good - handles DST automatically
 table = TableClass.from_file('/data', 'parquet', timezone='US/Central')
 
@@ -146,7 +146,7 @@ table = TableClass.from_file('/data', 'parquet', timezone='US/Central')
 
 ### 1. Know Your Source Timezone
 
-```python
+```text
 # Document source timezone
 """
 Data extracted from Hospital EHR
@@ -158,7 +158,7 @@ table = TableClass.from_file('/data', 'parquet', timezone='US/Central')
 
 ### 2. Use Consistent Timezones
 
-```python
+```text
 # Use orchestrator for consistency
 orchestrator = ClifOrchestrator('/data', 'parquet', timezone='US/Central')
 orchestrator.initialize(tables=['labs', 'vitals', 'medications'])
@@ -168,7 +168,7 @@ orchestrator.initialize(tables=['labs', 'vitals', 'medications'])
 
 ### 3. Validate Timezone Handling
 
-```python
+```text
 # Check timezone after loading
 print(f"Lab datetime timezone: {table.df['lab_datetime'].dt.tz}")
 
@@ -179,7 +179,7 @@ print(f"Latest: {table.df['lab_datetime'].max()}")
 
 ### 4. Document Timezone Conversions
 
-```python
+```text
 # Keep audit trail of conversions
 metadata = {
     'original_timezone': 'US/Eastern',
@@ -195,7 +195,7 @@ metadata = {
 
 Timezone-aware datetimes ensure accurate duration calculations:
 
-```python
+```text
 # Calculate length of stay
 los = adt.df['out_dttm'] - adt.df['in_dttm']
 los_hours = los.dt.total_seconds() / 3600
@@ -207,7 +207,7 @@ time_since = current_time - hosp.df['admission_dttm']
 
 ### Filtering by Time
 
-```python
+```text
 # Get data from last 24 hours
 cutoff = pd.Timestamp.now(tz='US/Central') - pd.Timedelta(hours=24)
 recent = table.df[table.df['datetime_column'] >= cutoff]
@@ -219,7 +219,7 @@ day_data = table.df[table.df['datetime_column'].dt.date == date.date()]
 
 ### Aggregating by Time
 
-```python
+```text
 # Hourly aggregation
 hourly = table.df.set_index('datetime_column').resample('H').mean()
 
@@ -231,7 +231,7 @@ daily = table.df.set_index('datetime_column').resample('D').count()
 
 When combining data from multiple sites:
 
-```python
+```text
 # Strategy 1: Convert all to UTC
 sites = ['site_a', 'site_b', 'site_c']
 site_timezones = {
@@ -254,7 +254,7 @@ for site in sites:
 combined = pd.concat(all_data)
 ```
 
-```python
+```text
 # Strategy 2: Use site's local time with site column
 # Keep original timezone but track source
 for site in sites:
@@ -284,7 +284,7 @@ US_TIMEZONES = {
 
 ### Check Current Timezone
 
-```python
+```text
 # For a datetime column
 print(table.df['datetime_column'].dt.tz)
 
@@ -294,7 +294,7 @@ print(table.df['datetime_column'].iloc[0].tzinfo)
 
 ### Fix Timezone Issues
 
-```python
+```text
 # If validation fails due to timezone
 if not table.isvalid():
     tz_errors = [e for e in table.errors if 'timezone' in str(e)]

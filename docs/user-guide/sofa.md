@@ -4,7 +4,7 @@ Compute Sequential Organ Failure Assessment (SOFA) scores from CLIF data.
 
 ## Quick Start
 
-```python
+```text
 from clifpy.clif_orchestrator import ClifOrchestrator
 
 co = ClifOrchestrator(config_path='config/config.yaml')
@@ -23,7 +23,7 @@ sofa_scores = co.compute_sofa_scores()
 
 By default, SOFA scores are computed per `encounter_block`, which groups related hospitalizations:
 
-```python
+```text
 # Initialize with encounter stitching
 co = ClifOrchestrator(
     config_path='config/config.yaml',
@@ -72,7 +72,7 @@ SOFA requires these variables:
 
 ## Example with Time Filtering
 
-```python
+```text
 import pandas as pd
 
 # Define cohort with time windows
@@ -124,7 +124,7 @@ For large datasets or performance-critical applications, CLIFpy provides `comput
 
 ### Quick Start (Polars)
 
-```python
+```text
 import polars as pl
 from datetime import datetime
 from clifpy import compute_sofa_polars
@@ -160,7 +160,7 @@ sofa_scores = compute_sofa_polars(
 
 ### With Encounter Blocks
 
-```python
+```text
 import polars as pl
 from datetime import datetime
 from clifpy import compute_sofa_polars
@@ -187,7 +187,7 @@ sofa_scores = compute_sofa_polars(
 
 If you have a pandas cohort DataFrame, convert it to Polars:
 
-```python
+```text
 import pandas as pd
 import polars as pl
 from clifpy import compute_sofa_polars
@@ -242,7 +242,7 @@ Recommended for:
 
 CLIFpy also exports Polars-based utilities for loading and datetime handling:
 
-```python
+```text
 from clifpy import (
     load_data_polars,
     load_clif_table_polars,

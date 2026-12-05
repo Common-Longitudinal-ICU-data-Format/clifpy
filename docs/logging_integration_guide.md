@@ -41,7 +41,7 @@ all handlers each call (`clifpy/utils/logging_config.py:113-114`). Calling it
 from inside a library module would clobber whatever configuration the caller
 installed (different output directory, different level, custom handlers).
 
-```python
+```text
 # main.py — your project's entry point
 from clifpy import setup_logging
 
@@ -130,7 +130,7 @@ The recurring sofa2 INFO pattern: announce-step, echo-config, then per-step
 sub-headers. This makes `clifpy_all.log` readable as a narrative of what the
 pipeline did and which knobs were active.
 
-```python
+```text
 logger.info("Calculating respiratory subscore...")
 logger.info(f"resp_lookback_hours={lookback_hours}, pf_sf_tolerance_minutes={tolerance_minutes}")
 logger.info("Applying device heuristic: inferring IMV from mode_category...")
@@ -142,7 +142,7 @@ logger.info("Applying device heuristic: inferring IMV from mode_category...")
 For optional inputs that may or may not be present at the site, the canonical
 WARNING form names the table, the exception, and the consequence:
 
-```python
+```text
 try:
     rel = load_data('ecmo_mcs', config_path=clif_config_path, return_rel=True)
 except Exception as e:
@@ -188,7 +188,7 @@ relations, and `.describe()` summaries all force execution. If you log them
 unconditionally inside an `f"..."`, the cost is paid even when the log line
 will be discarded. Wrap them so the work only happens when DEBUG is enabled:
 
-```python
+```text
 import logging
 
 if logger.isEnabledFor(logging.DEBUG):
@@ -250,7 +250,7 @@ occurrences.
 
 The minimum-viable two-file setup:
 
-```python
+```text
 # main.py — entry point
 import logging
 from clifpy import setup_logging, get_logger, ClifOrchestrator

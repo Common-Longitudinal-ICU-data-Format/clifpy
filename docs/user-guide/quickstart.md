@@ -166,8 +166,7 @@ Validation completed with 3 error(s). See `errors` attribute.
 <summary> Validating tables individually </summary>
 This is equivalent to running each of the following individually: 
 
-<!-- skip: next -->
-```python
+```text
 >>> co.patient.validate()
 Validation completed with 5 error(s). See `errors` attribute.
 

@@ -16,7 +16,7 @@ The waterfall processing transforms raw, sparse respiratory support data into a 
 
 ### Basic Usage
 
-```python
+```text
 from clifpy.tables.respiratory_support import RespiratorySupport
 
 # Load your respiratory support data
@@ -35,7 +35,7 @@ df = processed.df     # Access the DataFrame
 
 ### Advanced Options
 
-```python
+```text
 # Enable backward fill for numeric values
 processed = resp_support.waterfall(bfill=True)
 
@@ -53,7 +53,7 @@ processed = resp_support.waterfall(verbose=False)
 
 The waterfall function expects data in UTC timezone. If your data is in a different timezone, it will be automatically converted:
 
-```python
+```text
 # Your data is in US/Eastern
 processed = resp_support.waterfall(verbose=True)
 # Output: "Converting timezone from US/Eastern to UTC for waterfall processing"
@@ -147,7 +147,7 @@ The processed DataFrame includes:
 
 ## Example
 
-```python
+```text
 import pandas as pd
 from clifpy.tables.respiratory_support import RespiratorySupport
 

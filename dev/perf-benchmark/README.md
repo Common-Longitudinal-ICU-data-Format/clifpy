@@ -195,7 +195,7 @@ If benchmarking with 2000+ IDs causes memory issues:
 
 ### Random Sample with Custom Seed
 
-```python
+```text
 from benchmark_simple import benchmark_convert_dose_units
 
 # Random sample of 50 IDs with custom seed for different sample
@@ -205,7 +205,7 @@ print(f"Average time: {results['avg_time']:.3f}s")
 
 ### Custom Cohort
 
-```python
+```text
 from benchmark_simple import benchmark_convert_dose_units
 
 # Use specific hospitalization IDs
@@ -216,7 +216,7 @@ print(f"Average time: {results['avg_time']:.3f}s")
 
 ### Progressive Scaling Test
 
-```python
+```text
 from benchmark_simple import benchmark_convert_dose_units
 
 # Test with increasing sample sizes

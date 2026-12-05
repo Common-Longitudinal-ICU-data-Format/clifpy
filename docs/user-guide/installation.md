@@ -10,21 +10,18 @@
 
 Using pip:
 
-<!-- skip: next -->
 ```bash
 pip install clifpy
 ```
 
 Using uv:
 
-<!-- skip: next -->
 ```bash
 uv pip install clifpy
 ```
 
 Optionally, if you want to build the documentation locally:
 
-<!-- skip: next -->
 ```bash
 pip install clifpy[docs]
 # or with uv
@@ -46,7 +43,6 @@ You should see the version number (e.g., `0.0.8`).
 
 If you want to contribute to CLIFpy or test the latest development version:
 
-<!-- skip: next -->
 ```bash
 # Clone the repository
 git clone https://github.com/Common-Longitudinal-ICU-data-Format/CLIFpy.git
@@ -63,7 +59,6 @@ pip install -e .
 ```
 For testing and documentation development, install the dev dependency group:
 
-<!-- skip: next -->
 ```bash
 # Using uv (reads from pyproject.toml [dependency-groups])
 uv pip install -e . --group dev
@@ -109,7 +104,6 @@ python --version
 
 On some systems, you may need to use `pip install --user`:
 
-<!-- skip: next -->
 ```bash
 pip install --user clifpy
 ```
@@ -118,7 +112,6 @@ pip install --user clifpy
 
 If you encounter dependency conflicts, use a fresh virtual environment:
 
-<!-- skip: next -->
 ```bash
 # With uv
 uv venv --python 3.10

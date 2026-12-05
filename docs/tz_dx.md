@@ -51,14 +51,14 @@ column_name              column_type
 The **lazy** load reads on a fresh isolated connection pinned to UTC, then applies the site timezone
 in pandas — never touching the process-wide default connection:
 
-```python
+```text
 # load_parquet_with_tz, lazy branch — io.py:336-338
 if lazy:
     con = duckdb.connect()
     con.execute("SET timezone = 'UTC';")          # read & return in UTC
 ```
 
-```python
+```text
 # fetch_lazy_result — io.py:161-162
 if site_tz:
     df = convert_datetime_columns_to_site_tz(df, site_tz, verbose)
@@ -67,7 +67,7 @@ if site_tz:
 `convert_datetime_columns_to_site_tz` is the tz-**aware** pandas relabeler — `tz_convert` for already
 aware input, `tz_localize` for naive input:
 
-```python
+```text
 # convert_datetime_columns_to_site_tz — io.py:699 (aware) / io.py:706 (naive)
 df[col] = df[col].dt.tz_convert(site_tz)
 ...
@@ -82,14 +82,14 @@ This is the behavior `main` exposes for *all* loads and is the contract existing
 The dev **eager** path instead builds a SELECT clause that wraps each dttm column in `timezone(...)`,
 producing **naive** wall-clock, and runs it on the **default** connection:
 
-```python
+```text
 # _build_tz_converted_select — io.py:214-216
 if 'dttm' in col.lower() and site_tz:
     # Convert UTC to site timezone for datetime columns
     select_parts.append(f"timezone('{site_tz}', {col}) AS {col}")   # -> NAIVE
 ```
 
-```python
+```text
 # load_parquet_with_tz, eager/return_rel branch — io.py:364-391
 duckdb.execute("SET timezone = 'UTC';")          # read & return in UTC  (DEFAULT connection)
 ...
@@ -111,12 +111,12 @@ Net: dev eager `load_data(site_tz=X)` returns **tz-naive** columns, while the la
 The converter registers the input DataFrame into a temp table **on the default connection**, does all
 its work there, and renders back with `.to_df()`:
 
-```python
+```text
 # convert_dose_units_by_med_category — unit_converter.py:1345
 duckdb.execute("CREATE OR REPLACE TEMP TABLE _med_unit_input AS SELECT * FROM med_df")
 ```
 
-```python
+```text
 # final renders — unit_converter.py:1517 and :1548
 return med_df_converted.to_df(), convert_counts_df.to_df()      # show_intermediate=True
 ...

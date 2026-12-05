@@ -27,7 +27,7 @@ The stitching algorithm:
 
 ### Quick Start with Automatic Stitching
 
-```python
+```text
 from clifpy.clif_orchestrator import ClifOrchestrator
 
 # Initialize orchestrator with stitching enabled
@@ -49,7 +49,7 @@ print(f"Created {mapping['encounter_block'].nunique()} encounter blocks")
 
 ### Custom Time Windows
 
-```python
+```text
 # Use a 12-hour window for linking encounters
 clif = ClifOrchestrator(
     data_directory='/path/to/data',
@@ -73,7 +73,7 @@ clif_strict = ClifOrchestrator(
 
 You can also use the stitching function directly without the orchestrator:
 
-```python
+```text
 from clifpy.utils.stitching_encounters import stitch_encounters
 
 # Load your dataframes
@@ -137,7 +137,7 @@ When stitching is enabled, the process:
 
 Each encounter block represents a continuous episode of care:
 
-```python
+```text
 # Access the mapping after initialization
 mapping = clif.get_encounter_mapping()
 
@@ -158,7 +158,7 @@ print(f"Hospitalizations in encounter block 1: {block_1_hosps['hospitalization_i
 
 When encounters are stitched, you can calculate the true length of stay across linked hospitalizations:
 
-```python
+```text
 # Access stitched hospitalization data
 stitched_df = clif.hospitalization.df
 
@@ -181,7 +181,7 @@ print(encounter_stats[['patient_id', 'hospitalization_id', 'total_los_days']].he
 
 ### Analyze ICU Stays Across Encounters
 
-```python
+```text
 # Access stitched ADT data
 adt_stitched_df = clif.adt.df
 
@@ -200,7 +200,7 @@ print(icu_by_encounter.head())
 
 ### Filter Data by Encounter Properties
 
-```python
+```text
 # Find encounters with ED to inpatient transfers
 ed_admits = clif.adt.df[
     clif.adt.df['location_category'] == 'ed'
@@ -216,7 +216,7 @@ print(f"Encounters with ED to inpatient transfer: {len(ed_to_inpatient)}")
 
 ### Compare Different Time Windows
 
-```python
+```text
 # Test effect of different time windows
 windows = [3, 6, 12, 24]
 results = []
@@ -248,7 +248,7 @@ print(results_df)
 
 Stitched encounters are automatically used when creating wide datasets:
 
-```python
+```text
 # Initialize with stitching
 clif = ClifOrchestrator(
     data_directory='/path/to/data',
@@ -272,7 +272,7 @@ wide_df = clif.create_wide_dataset(
 
 The stitched tables maintain compatibility with validation methods:
 
-```python
+```text
 # Validate all loaded tables (including stitched ones)
 validation_results = clif.validate_all()
 
@@ -289,7 +289,7 @@ clif.adt.validate()
    - **12-24 hours**: Liberal definition, captures day surgery readmissions
    
 2. **Validate stitching results**:
-   ```python
+   ```text
    # Check for suspiciously large encounter blocks
    mapping = clif.get_encounter_mapping()
    hosp_counts = mapping.groupby('encounter_block').size()
@@ -304,7 +304,7 @@ clif.adt.validate()
    - **Quality metrics**: Check if measure specifications require episode-based analysis
 
 4. **Document your choices**:
-   ```python
+   ```text
    # Save stitching parameters for reproducibility
    if clif.encounter_mapping is not None:
        stitching_info = {
@@ -372,7 +372,7 @@ The orchestrator handles common issues:
 
 ### Debugging
 
-```python
+```text
 # Enable detailed output during initialization
 clif = ClifOrchestrator(
     data_directory='/path/to/data',

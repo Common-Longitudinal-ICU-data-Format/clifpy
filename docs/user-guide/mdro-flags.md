@@ -63,7 +63,7 @@ flowchart TD
 
 ### Quick Start
 
-```python
+```text
 from clifpy.tables import MicrobiologyCulture, MicrobiologySusceptibility
 from clifpy.utils.mdro_flags import calculate_mdro_flags
 
@@ -91,7 +91,7 @@ print(mdro_flags.head())
 
 ### With Specific Hospitalizations
 
-```python
+```text
 # Calculate flags for specific encounters only
 target_hospitalizations = ['H001', 'H002', 'H003']
 
@@ -105,7 +105,7 @@ mdro_flags = calculate_mdro_flags(
 
 ### With Cohort Date Filtering
 
-```python
+```text
 import pandas as pd
 
 # Define a cohort with date ranges
@@ -157,7 +157,7 @@ The function returns a wide-format DataFrame designed for easy verification and 
 
 ### Output Structure
 
-```python
+```text
 # Example output columns
 hospitalization_id | organism_id | amikacin_agent | ciprofloxacin_agent | ... | aminoglycosides_group | fluoroquinolones_group | ... | MDR | XDR
 ```
@@ -187,7 +187,7 @@ hospitalization_id | organism_id | amikacin_agent | ciprofloxacin_agent | ... | 
 
 ### Interpreting Results
 
-```python
+```text
 # Load results
 mdro_flags = calculate_mdro_flags(culture, susceptibility, 'pseudomonas_aeruginosa')
 
@@ -217,7 +217,7 @@ If an organism has multiple tests for the same antimicrobial, the **most resista
 
 ### Example 1: Surveillance Report
 
-```python
+```text
 from clifpy.tables import MicrobiologyCulture, MicrobiologySusceptibility
 from clifpy.utils.mdro_flags import calculate_mdro_flags
 import pandas as pd
@@ -244,7 +244,7 @@ print(summary.to_string(index=False))
 
 ### Example 2: Identify High-Risk Patients
 
-```python
+```text
 # Find hospitalizations with XDR or PDR organisms
 high_risk = mdro[
     (mdro['XDR'] == 1) | (mdro['PDR'] == 1)
@@ -256,7 +256,7 @@ print(high_risk)
 
 ### Example 3: Analyze Resistance Patterns
 
-```python
+```text
 # Check which antimicrobial groups are most commonly resistant
 group_cols = [col for col in mdro.columns if col.endswith('_group')]
 
@@ -267,7 +267,7 @@ print(resistance_by_group)
 
 ### Example 4: Verify Classification
 
-```python
+```text
 # Deep dive into why an organism was flagged as MDR
 organism_id = 'ORG123'
 org_data = mdro[mdro['organism_id'] == organism_id]
@@ -290,7 +290,7 @@ print(resistant)
 
 ### Example 5: Monthly Trend Analysis
 
-```python
+```text
 # Add culture result date
 culture_dates = culture.df[['organism_id', 'result_dttm']].copy()
 mdro_with_dates = mdro.merge(culture_dates, on='organism_id', how='left')
@@ -360,7 +360,7 @@ The function uses 8 antimicrobial groups for *P. aeruginosa* classification:
 
 ### 1. Data Quality Checks
 
-```python
+```text
 # Before running MDRO calculation, verify data quality
 
 # Check for missing organism IDs
@@ -388,7 +388,7 @@ print(unique_organisms.head(10))
 
 ### 3. Document Your Analysis
 
-```python
+```text
 # Save analysis metadata
 metadata = {
     'analysis_date': pd.Timestamp.now(),
@@ -409,7 +409,7 @@ with open('mdro_analysis_metadata.json', 'w') as f:
 
 ### 4. Filter Appropriately
 
-```python
+```text
 # For ICU-specific analysis, use cohort filtering
 icu_cohort = pd.DataFrame({
     'hospitalization_id': icu_patient_ids,
@@ -427,7 +427,7 @@ icu_mdro = calculate_mdro_flags(
 
 If using the ClifOrchestrator, you can streamline the workflow:
 
-```python
+```text
 from clifpy import ClifOrchestrator
 from clifpy.utils.mdro_flags import calculate_mdro_flags
 
@@ -477,7 +477,7 @@ hosps_with_mdro = clif.hospitalization.df.merge(
 - **Cause**: No matching organism_id between culture and susceptibility tables
 - **Solution**: Verify organism_id values match between tables
 - **Check**:
-  ```python
+  ```text
   culture_ids = set(culture.df['organism_id'])
   susc_ids = set(susceptibility.df['organism_id'])
   print(f"Linked: {len(culture_ids & susc_ids)} organisms")
@@ -487,7 +487,7 @@ hosps_with_mdro = clif.hospitalization.df.merge(
 - **Cause**: Organisms are susceptible OR insufficient testing
 - **Solution**: Verify susceptibility data is present and check antimicrobial testing coverage
 - **Check**:
-  ```python
+  ```text
   # See what was tested
   tested_drugs = susceptibility.df['antimicrobial_category'].value_counts()
   print("Most tested antimicrobials:")
@@ -496,7 +496,7 @@ hosps_with_mdro = clif.hospitalization.df.merge(
 
 ### Debugging
 
-```python
+```text
 # Enable logging to see detailed processing
 import logging
 logging.basicConfig(level=logging.INFO)

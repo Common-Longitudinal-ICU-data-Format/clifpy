@@ -91,7 +91,7 @@ Create your table class in `clifpy/tables/your_table.py`:
 
 For tables without special validation requirements:
 
-```python
+```text
 from .base_table import BaseTable
 
 
@@ -109,7 +109,7 @@ class YourTable(BaseTable):
 
 For tables with custom validation or methods:
 
-```python
+```text
 from typing import Optional, List, Dict
 import pandas as pd
 from .base_table import BaseTable
@@ -203,7 +203,7 @@ class YourTable(BaseTable):
 
 Add your table import and export:
 
-```python
+```text
 from .patient import Patient
 from .adt import Adt
 # ... other imports ...
@@ -221,7 +221,7 @@ __all__ = [
 
 Add your table to the package-level exports:
 
-```python
+```text
 from .tables import (
     Patient,
     Adt,
@@ -238,12 +238,12 @@ __all__ = [
 #### Update `clifpy/clif_orchestrator.py`
 
 1. Import your table class:
-```python
+```text
 from .tables.your_table import YourTable
 ```
 
 2. Add to TABLE_CLASSES dictionary:
-```python
+```text
 TABLE_CLASSES = {
     'patient': Patient,
     # ... other tables ...
@@ -263,14 +263,14 @@ your_table : YourTable
 ```
 
 4. Add to `__init__` method:
-```python
+```text
 def __init__(self, ...):
     # ... existing code ...
     self.your_table: YourTable = None
 ```
 
 5. Update the `load_table` return type hint:
-```python
+```text
 def load_table(
     self,
     table_name: str,
@@ -282,7 +282,7 @@ def load_table(
 
 Create a test file `tests/tables/test_your_table.py`:
 
-```python
+```text
 """
 Tests for the your_table module.
 """

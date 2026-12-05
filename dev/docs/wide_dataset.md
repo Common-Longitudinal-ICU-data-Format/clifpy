@@ -13,7 +13,7 @@ The wide dataset functionality allows you to:
 
 ## Quick Start
 
-```python
+```text
 from pyclif import ClifOrchestrator
 
 # Initialize with your data
@@ -93,7 +93,7 @@ The tables available for wide dataset creation are defined in `clifpy/schemas/wi
 ### Example 1: Sample Mode
 Create a wide dataset with 20 random hospitalizations:
 
-```python
+```text
 wide_df = clif.create_wide_dataset(
     optional_tables=['vitals', 'labs'],
     category_filters={
@@ -109,7 +109,7 @@ wide_df = clif.create_wide_dataset(
 ### Example 2: Specific Hospitalizations
 Target specific encounters for analysis:
 
-```python
+```text
 target_ids = ['12345', '67890', '11111']
 wide_df = clif.create_wide_dataset(
     hospitalization_ids=target_ids,
@@ -125,7 +125,7 @@ wide_df = clif.create_wide_dataset(
 ### Example 3: Comprehensive Dataset
 Create a full wide dataset with all optional tables:
 
-```python
+```text
 wide_df = clif.create_wide_dataset(
     optional_tables=['vitals', 'labs', 'medication_admin_continuous', 'patient_assessments'],
     category_filters={
@@ -161,7 +161,7 @@ Common assessment categories include:
 - `sbt_screen_pass_fail`, `sat_screen_pass_fail`
 
 **To check available categories in your data:**
-```python
+```text
 # For any loaded table
 print(clif.vitals.df['vital_category'].unique())
 print(clif.labs.df['lab_category'].unique())
@@ -205,7 +205,7 @@ Temporal aggregation converts irregularly-spaced time-series events into fixed-w
 
 ### Quick Start
 
-```python
+```text
 from pyclif import ClifOrchestrator
 
 # Create orchestrator and wide dataset
@@ -403,7 +403,7 @@ H001               | 1             | 2024-01-15 09:00:00 | 2024-01-15 10:00:00 |
 
 Create hourly windows with multiple aggregation methods:
 
-```python
+```text
 co.create_wide_dataset(
     tables_to_load=['vitals', 'labs'],
     category_filters={
@@ -431,7 +431,7 @@ print(f"Columns: {hourly_df.columns.tolist()}")
 
 Aggregate data into 6-hour blocks (quarter-day intervals):
 
-```python
+```text
 co.create_wide_dataset(
     tables_to_load=['vitals', 'medication_admin_continuous'],
     category_filters={
@@ -457,7 +457,7 @@ six_hour_df = co.convert_wide_to_hourly(
 
 Create daily summaries with 24-hour windows:
 
-```python
+```text
 daily_df = co.convert_wide_to_hourly(
     aggregation_config={
         'mean': ['heart_rate', 'sbp', 'map'],
@@ -474,7 +474,7 @@ daily_df = co.convert_wide_to_hourly(
 
 Group by encounter blocks instead of individual hospitalizations:
 
-```python
+```text
 # Enable encounter stitching
 co = ClifOrchestrator(
     config_path='config.json',
@@ -505,7 +505,7 @@ hourly_df = co.convert_wide_to_hourly(
 
 Create complete time series with gap filling for machine learning:
 
-```python
+```text
 # Dense output ensures regular time intervals for LSTM/RNN models
 ml_ready_df = co.convert_wide_to_hourly(
     aggregation_config={
@@ -524,7 +524,7 @@ ml_ready_df = co.convert_wide_to_hourly(
 
 Encode categorical variables as binary indicators:
 
-```python
+```text
 co.create_wide_dataset(
     tables_to_load=['respiratory_support', 'patient_assessments'],
     category_filters={
@@ -549,7 +549,7 @@ encoded_df = co.convert_wide_to_hourly(
 
 Use different aggregation methods for the same column:
 
-```python
+```text
 comprehensive_df = co.convert_wide_to_hourly(
     aggregation_config={
         'mean': ['heart_rate', 'sbp', 'map'],
@@ -571,7 +571,7 @@ comprehensive_df = co.convert_wide_to_hourly(
 
 Complete workflow from data loading to hourly aggregation:
 
-```python
+```text
 from pyclif import ClifOrchestrator
 
 # 1. Initialize orchestrator
@@ -616,7 +616,7 @@ hourly_df.to_parquet('hourly_aggregated_dataset.parquet')
 
 For large datasets (>1M rows or >10K hospitalizations), the function automatically uses batch processing:
 
-```python
+```text
 hourly_df = co.convert_wide_to_hourly(
     aggregation_config=config,
     hourly_window=1,
@@ -632,7 +632,7 @@ hourly_df = co.convert_wide_to_hourly(
 - **Batch size**: Auto-determined or manually specified
 - **Temp files**: Stored in system temp directory (configurable)
 
-```python
+```text
 # For very large datasets
 hourly_df = co.convert_wide_to_hourly(
     aggregation_config=config,
@@ -656,7 +656,7 @@ hourly_df = co.convert_wide_to_hourly(
 ### Best Practices
 
 1. **Start with Sparse Output**: Use `fill_gaps=False` initially to understand your data density
-   ```python
+   ```text
    hourly_df = co.convert_wide_to_hourly(config, fill_gaps=False)
    # Check window distribution
    print(hourly_df.groupby('hospitalization_id')['window_number'].max().describe())
@@ -685,13 +685,13 @@ hourly_df = co.convert_wide_to_hourly(
    ```
 
 5. **Gap Filling for ML**: Use `fill_gaps=True` for models requiring regular intervals
-   ```python
+   ```text
    ml_df = co.convert_wide_to_hourly(config, fill_gaps=True, hourly_window=1)
    # Perfect for LSTM, RNN, or other sequence models
    ```
 
 6. **Monitor Performance**: Use batch processing for large datasets
-   ```python
+   ```text
    # Check dataset size first
    print(f"Wide dataset size: {co.wide_df.shape}")
 
@@ -701,7 +701,7 @@ hourly_df = co.convert_wide_to_hourly(
    ```
 
 7. **Validate Output**: Check aggregation results match expectations
-   ```python
+   ```text
    # Verify window boundaries
    print(hourly_df[['window_number', 'window_start_dttm', 'window_end_dttm']].head())
 
@@ -716,7 +716,7 @@ hourly_df = co.convert_wide_to_hourly(
 
 The function automatically loads required tables if they haven't been loaded yet:
 
-```python
+```text
 # No need to manually load tables
 clif = CLIF(data_dir="/path/to/data", filetype='parquet')
 
@@ -794,7 +794,7 @@ crrt_therapy:
 ```
 
 ### Step 3: Test with Your Data
-```python
+```text
 clif = CLIF(data_dir="/path/to/data")
 wide_df = clif.create_wide_dataset(
     optional_tables=['crrt_therapy'],
@@ -859,7 +859,7 @@ If your table isn't in the config yet:
     - `fill_gaps=True`: Dense, complete time series, required for many ML models
 
 12. **Monitor Memory Usage**: For large datasets, use batch processing and adjust memory limits
-    ```python
+    ```text
     # Check size before aggregating
     print(f"Wide dataset: {co.wide_df.shape}")
 
@@ -873,7 +873,7 @@ If your table isn't in the config yet:
     ```
 
 13. **Validate Aggregation Results**: Check that windows and aggregations make clinical sense
-    ```python
+    ```text
     # Verify window consistency
     hourly_df['window_hours'] = (
         (hourly_df['window_end_dttm'] - hourly_df['window_start_dttm'])
@@ -890,20 +890,20 @@ If your table isn't in the config yet:
 ### Common Issues
 
 **Memory Errors**
-```python
+```text
 # Use sampling or filtering
 wide_df = clif.create_wide_dataset(sample=True)  # or
 wide_df = clif.create_wide_dataset(hospitalization_ids=small_list)
 ```
 
 **Missing Columns**
-```python
+```text
 # Check available categories in your data first
 print(clif.vitals.df['vital_category'].unique())
 ```
 
 **Empty Results**
-```python
+```text
 # Verify data exists for your filters
 print(clif.hospitalization.df['hospitalization_id'].nunique())
 ```
@@ -928,7 +928,7 @@ The wide dataset and temporal aggregation functions are designed to integrate se
 
 ### Complete Analysis Pipeline
 
-```python
+```text
 from pyclif import ClifOrchestrator
 
 # 1. Initialize orchestrator
@@ -981,7 +981,7 @@ X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)
 
 ### Flexible Workflow Options
 
-```python
+```text
 # Option 1: Just wide dataset (no aggregation)
 co.create_wide_dataset(tables_to_load=['vitals'], category_filters={'vitals': ['heart_rate']})
 detailed_analysis = analyze_raw_events(co.wide_df)

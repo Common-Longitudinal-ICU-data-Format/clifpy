@@ -75,7 +75,7 @@ DATA_DIR = "/path/to/your/CLIF_data"
 
 ### Timezone Setting
 Your site timezone (default US/Eastern):
-```python
+```text
 # In CLIF class
 clif = CLIF(data_dir=DATA_DIR, filetype='parquet', timezone='US/Eastern')
 
@@ -92,7 +92,7 @@ table_format_type = "parquet"
 ## Common Usage Patterns
 
 ### Quick Start - Load and Validate Data
-```python
+```text
 from clifpy import CLIF
 
 # Initialize with your settings
@@ -111,7 +111,7 @@ print(f"Vitals data valid: {clif.vitals.isvalid()}")
 ```
 
 ### Individual Table Loading
-```python
+```text
 from clifpy import vitals
 
 # Load vitals table directly

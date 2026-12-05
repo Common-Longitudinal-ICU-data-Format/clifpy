@@ -126,7 +126,7 @@ sequenceDiagram
 
 ### Step 1: Configuration Loading
 
-```python
+```text
 def _load_mdro_config(config_path: Optional[str] = None) -> Dict[str, Any]:
     """
     Loads YAML configuration defining:
@@ -149,7 +149,7 @@ def _load_mdro_config(config_path: Optional[str] = None) -> Dict[str, Any]:
 2. Apply cohort date filtering (if cohort provided)
 3. Apply hospitalization_ids filtering (if provided)
 
-```python
+```text
 # Filter by organism
 culture_filtered = culture_df[
     culture_df['organism_category'] == organism_name
@@ -173,7 +173,7 @@ if hospitalization_ids is not None:
 - Allows tracking of untested organisms
 - More accurate representation of clinical reality
 
-```python
+```text
 merged_df = pd.merge(
     culture_filtered[['organism_id', 'hospitalization_id', 'organism_category']],
     susceptibility_df[['organism_id', 'antimicrobial_category', 'susceptibility_category']],
@@ -191,7 +191,7 @@ organisms_without_susc = merged_df[
 
 Maps individual antimicrobials to their therapeutic groups:
 
-```python
+```text
 # Build mapping from config
 antimicrobial_groups = organism_config['antimicrobial_groups']
 category_to_group = {}
@@ -220,7 +220,7 @@ merged_df['antimicrobial_group'] = merged_df['antimicrobial_category'].map(
 
 Both 'intermediate' and 'non_susceptible' are considered resistant:
 
-```python
+```text
 resistant_categories = organism_config.get(
     'resistant_categories',
     ['non_susceptible', 'intermediate']
@@ -262,7 +262,7 @@ flowchart LR
 
 #### MDR (Multi-Drug Resistant)
 
-```python
+```text
 if criteria_type == 'min_groups_resistant':
     min_groups = criteria['min_groups']  # 3 for P. aeruginosa
     flags[column_name] = 1 if num_resistant_groups >= min_groups else 0
@@ -270,7 +270,7 @@ if criteria_type == 'min_groups_resistant':
 
 #### XDR (Extensively Drug Resistant)
 
-```python
+```text
 elif criteria_type == 'max_groups_susceptible':
     max_groups_susceptible = criteria['max_groups_susceptible']  # 2
     min_resistant_for_xdr = num_tested_groups - max_groups_susceptible
@@ -281,14 +281,14 @@ elif criteria_type == 'max_groups_susceptible':
 
 #### PDR (Pandrug Resistant)
 
-```python
+```text
 elif criteria_type == 'all_tested_resistant':
     flags[column_name] = 1 if num_resistant_agents == num_tested_agents else 0
 ```
 
 #### DTR (Difficult to Treat)
 
-```python
+```text
 elif criteria_type == 'specific_agents_resistant':
     # DTR: ALL required agents must be tested AND all must be resistant
     required_agents = set(criteria['required_agents'])  # 8 agents for P. aeruginosa
@@ -383,7 +383,7 @@ def _create_group_columns(merged_df, antimicrobial_groups, resistant_categories)
 
 #### 7c. Merge Components
 
-```python
+```text
 # Merge flags + antimicrobial columns + group columns
 result_df = flags_df.merge(
     antimicrobial_df,
@@ -535,7 +535,7 @@ organisms:
 
 ### Step 3: Test the Configuration
 
-```python
+```text
 from clifpy.tables import MicrobiologyCulture, MicrobiologySusceptibility
 from clifpy.utils.mdro_flags import calculate_mdro_flags
 
@@ -568,7 +568,7 @@ print(f"Successfully configured: {flags.shape[0]} organisms classified")
 
 Wide format output creates one column per antimicrobial tested:
 
-```python
+```text
 # Estimate column count
 num_id_cols = 2  # hospitalization_id, organism_id
 num_antimicrobial_cols = susceptibility.df['antimicrobial_category'].nunique()
@@ -673,7 +673,7 @@ def test_duplicate_handling():
 ### Common Error Cases
 
 **1. Organism Not Found**
-```python
+```text
 if organism_name not in config['organisms']:
     available_organisms = ', '.join(config['organisms'].keys())
     raise ValueError(
@@ -683,7 +683,7 @@ if organism_name not in config['organisms']:
 ```
 
 **2. Missing Columns**
-```python
+```text
 required_cols = ['organism_id', 'hospitalization_id', 'organism_category']
 missing = [col for col in required_cols if col not in culture_df.columns]
 if missing:
@@ -691,7 +691,7 @@ if missing:
 ```
 
 **3. No Data After Filtering**
-```python
+```text
 if len(culture_filtered) == 0:
     logger.warning(f"No data found for organism: {organism_name}")
     return pd.DataFrame(columns=['hospitalization_id', 'organism_id'])
@@ -701,7 +701,7 @@ if len(culture_filtered) == 0:
 
 The module uses Python's logging module for tracking:
 
-```python
+```text
 import logging
 
 logger = logging.getLogger(__name__)

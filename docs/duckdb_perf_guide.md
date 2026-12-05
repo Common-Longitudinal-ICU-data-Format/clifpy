@@ -43,7 +43,7 @@ This means you can build deeply nested queries without paying for intermediate
 rows. DuckDB's optimizer combines predicates, prunes columns, and reorders
 joins across the whole DAG before a single tuple flows.
 
-```python
+```text
 import duckdb
 
 # All lazy — no execution yet.
@@ -86,7 +86,7 @@ table before joining**. DuckDB's scan path for foreign DataFrames lacks
 cardinality and min/max statistics, so the optimizer falls back to nested-loop
 joins on temporal windows.
 
-```python
+```text
 # cohort_df is a pd.DataFrame or pl.DataFrame
 duckdb.execute("CREATE OR REPLACE TEMP TABLE _sofa2_cohort AS SELECT * FROM cohort_df")
 cohort_rel = duckdb.table("_sofa2_cohort")
@@ -101,7 +101,7 @@ If a lazy relation is read N times, the underlying parquet file is scanned N
 times. Materialize once, after filtering to the cohort, then reference the
 temp table everywhere else.
 
-```python
+```text
 duckdb.execute(f"""
     CREATE OR REPLACE TEMP TABLE _clif_labs AS
     FROM labs_rel t
@@ -165,7 +165,7 @@ DataFrames, Polars DataFrames/LazyFrames, Arrow tables, NumPy arrays, or other
 `DuckDBPyRelation`s — **as long as the variable is visible in the calling
 scope** at the point where `duckdb.sql()` / `duckdb.execute()` is invoked.
 
-```python
+```text
 import duckdb, pandas as pd
 
 cohort_df = pd.DataFrame({"hospitalization_id": ["A", "B"], "start_dttm": [...]})
@@ -201,7 +201,7 @@ predicate.
 
 clifpy's `load_data` wrapper exposes this directly:
 
-```python
+```text
 labs_rel = load_data(
     'labs',
     config_path=clif_config_path,
@@ -251,7 +251,7 @@ sofa2 uses the implicit global default connection (`duckdb.sql(...)`,
 `duckdb.execute(...)`). For library code that may be called inside a
 caller-supplied connection, accept it as a parameter and fall back:
 
-```python
+```text
 def my_pipeline(cohort_df, con: duckdb.DuckDBPyConnection | None = None):
     con = con or duckdb.default_connection()
     con.execute("CREATE OR REPLACE TEMP TABLE _cohort AS SELECT * FROM cohort_df")
@@ -459,7 +459,7 @@ tables — sofa2 prefixes everything with `_sofa2_` or `_clif_` to avoid this.
 
 ## 10. Diagnosing a slow workload
 
-```python
+```text
 # Print the physical plan. Note: do NOT print(duckdb.sql("EXPLAIN ...")) — it
 # escapes \n into the output. Use .explain() instead.
 print(rel.explain())

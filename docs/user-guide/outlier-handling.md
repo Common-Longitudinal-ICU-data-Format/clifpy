@@ -19,7 +19,7 @@ Outlier handling provides:
 
 Applies outlier handling by converting out-of-range values to NaN:
 
-```python
+```text
 from clifpy.utils import apply_outlier_handling
 
 # Modify data in-place using CLIF standard ranges
@@ -39,7 +39,7 @@ apply_outlier_handling(vitals_table, outlier_config_path="/path/to/custom_config
 
 Provides a preview of outliers without modifying data:
 
-```python
+```text
 from clifpy.utils import get_outlier_summary
 
 # Get summary without modifying data
@@ -60,7 +60,7 @@ print(f"Config source: {summary['config_source']}")
 
 By default, CLIFpy uses internal clinically-validated ranges:
 
-```python
+```text
 from clifpy.utils import apply_outlier_handling
 
 # Uses internal CLIF standard ranges automatically
@@ -78,7 +78,7 @@ The internal configuration includes ranges for:
 
 Create custom configurations for specific research needs:
 
-```python
+```text
 # Apply custom ranges
 apply_outlier_handling(vitals_table, outlier_config_path="/path/to/custom_ranges.yaml")
 # Output: "Using custom outlier ranges from: /path/to/custom_ranges.yaml"
@@ -88,7 +88,7 @@ apply_outlier_handling(vitals_table, outlier_config_path="/path/to/custom_ranges
 
 ### Example 1: Basic Usage with Standard Ranges
 
-```python
+```text
 from clifpy import Vitals
 from clifpy.utils import apply_outlier_handling
 
@@ -105,7 +105,7 @@ print(f"After: {vitals.df['vital_value'].notna().sum()} non-null values")
 
 ### Example 2: Preview Outliers Before Removal
 
-```python
+```text
 from clifpy.utils import get_outlier_summary, apply_outlier_handling
 
 # Get summary without modifying data
@@ -121,7 +121,7 @@ apply_outlier_handling(vitals)
 
 ### Example 3: Custom Configuration for Research
 
-```python
+```text
 # Create custom configuration file
 custom_config = """
 tables:
@@ -144,7 +144,7 @@ apply_outlier_handling(vitals, outlier_config_path='research_config.yaml')
 
 ### Example 4: Multiple Tables with Different Configurations
 
-```python
+```text
 from clifpy import Labs, Vitals, MedicationAdminContinuous
 from clifpy.utils import apply_outlier_handling
 
@@ -165,7 +165,7 @@ for table in [vitals, labs, meds]:
 
 For columns with straightforward min/max ranges:
 
-```python
+```text
 # Example: Age at admission (0-120 years)
 # Configuration:
 hospitalization:
@@ -181,7 +181,7 @@ hospitalization:
 
 For vitals, labs, and assessments where ranges depend on the category:
 
-```python
+```text
 # Example: Vital signs with different ranges per category
 # Configuration:
 vitals:
@@ -203,7 +203,7 @@ vitals:
 
 For medications where ranges depend on both category and unit:
 
-```python
+```text
 # Example: Norepinephrine dosing with different units
 # Configuration:
 medication_admin_continuous:
@@ -379,7 +379,7 @@ fio2_set                     :   3456 values →     12 nullified ( 0.3%)
 
 The outlier handling integrates seamlessly with the ClifOrchestrator workflow:
 
-```python
+```text
 from clifpy.clif_orchestrator import ClifOrchestrator
 from clifpy.utils import apply_outlier_handling
 
@@ -409,7 +409,7 @@ wide_df = co.create_wide_dataset(
 ## Best Practices
 
 ### 1. Preview Before Application
-```python
+```text
 # Always preview outliers first
 summary = get_outlier_summary(table)
 print(f"Will affect {summary['total_rows']} rows")
@@ -419,7 +419,7 @@ apply_outlier_handling(table)
 ```
 
 ### 2. Keep Original Data
-```python
+```text
 # Make backup before outlier handling
 original_df = vitals.df.copy()
 

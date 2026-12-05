@@ -43,7 +43,7 @@ This function simply **retrieves** a logger instance. It does not configure anyt
 
 When you create a `ClifOrchestrator`, it calls `setup_logging()` internally. By the time utility modules like `wide_dataset.py` run, logging is already configured. They just need to retrieve their logger with `get_logger()`.
 
-```python
+```text
 # User's script
 clif = ClifOrchestrator(...)  # ← setup_logging() called here
 
@@ -95,7 +95,7 @@ Without names, you'd just see messages with no indication of which file or modul
 
 You can make specific parts of your code more or less verbose:
 
-```python
+```text
 import logging
 
 # Make ONLY sofa.py show detailed debug messages
@@ -113,7 +113,7 @@ logging.getLogger('clifpy.utils.wide_dataset').setLevel(logging.WARNING)
 
 Hierarchical names let you control entire groups at once:
 
-```python
+```text
 import logging
 
 # Silence ALL table-related logging
@@ -213,7 +213,7 @@ Logs use emojis for quick visual parsing:
 
 When using `ClifOrchestrator`, logging is configured automatically:
 
-```python
+```text
 from clifpy import ClifOrchestrator
 
 # Logging automatically initializes when creating orchestrator
@@ -233,7 +233,7 @@ clif.create_wide_dataset(tables_to_include=["labs", "vitals"])
 
 For standalone scripts or custom workflows:
 
-```python
+```text
 from clifpy.utils.logging_config import setup_logging, get_logger
 
 # Initialize centralized logging
@@ -281,7 +281,7 @@ Only loggers whose names start with `'clifpy.'` inherit the centralized configur
 
 ### Configuration Options
 
-```python
+```text
 setup_logging(
     output_directory="./output",      # Base directory (logs go in output/logs/)
     level=logging.INFO,                # Minimum level to capture
@@ -295,28 +295,28 @@ setup_logging(
 ### When to Use Each Level
 
 **DEBUG** - Detailed diagnostics for development:
-```python
+```text
 logger.debug(f"Processing batch {i} of {total_batches}")
 logger.debug(f"Query: {sql_query}")
 logger.debug(f"Intermediate result shape: {df.shape}")
 ```
 
 **INFO** - Normal operation progress:
-```python
+```text
 logger.info("Loading patient data")
 logger.info(f"Loaded {len(df)} records")
 logger.info("✅ Validation complete")
 ```
 
 **WARNING** - Potential issues that don't stop execution:
-```python
+```text
 logger.warning("Missing optional column 'weight_kg', using defaults")
 logger.warning("No data found for hospitalization_id=12345")
 logger.warning(f"Outlier values detected: {outlier_count} records")
 ```
 
 **ERROR** - Failures that prevent operation completion:
-```python
+```text
 logger.error(f"Missing required columns: {missing_cols}")
 logger.error("File not found: {file_path}")
 logger.error("Data validation failed")
@@ -362,7 +362,7 @@ When something goes wrong:
 
 For more detailed logs during development:
 
-```python
+```text
 import logging
 from clifpy import ClifOrchestrator
 
@@ -379,7 +379,7 @@ setup_logging(output_directory="./output", level=logging.DEBUG)
 
 For quieter logs (warnings/errors only):
 
-```python
+```text
 setup_logging(
     output_directory="./output",
     level=logging.WARNING,
@@ -413,7 +413,7 @@ These logs contain:
 - INFO should tell the "story" of what's happening
 
 ### 2. **Include Context in Messages**
-```python
+```text
 # Good - includes context
 logger.info(f"Processing {len(df)} records for {table_name}")
 
@@ -422,7 +422,7 @@ logger.info("Processing records")
 ```
 
 ### 3. **Log Important Parameters**
-```python
+```text
 logger.info(f"Starting SOFA calculation with extremal_type='{extremal_type}'")
 logger.info(f"Cohort filtering: {len(cohort_df)} hospitalizations")
 ```
@@ -472,7 +472,7 @@ os.makedirs(output_dir, exist_ok=True)
 **Issue**: Not seeing messages in terminal
 
 **Solution**: Ensure `console_output=True`:
-```python
+```text
 setup_logging(output_directory="./output", console_output=True)
 ```
 
@@ -481,7 +481,7 @@ setup_logging(output_directory="./output", console_output=True)
 **Issue**: Too many/few messages
 
 **Solution**: Adjust the log level:
-```python
+```text
 import logging
 
 # More verbose
@@ -501,7 +501,7 @@ setup_logging(level=logging.WARNING)
 
 ### Example 1: Basic Analysis Script
 
-```python
+```text
 from clifpy import ClifOrchestrator, setup_logging, get_logger
 
 # Initialize logging
@@ -535,7 +535,7 @@ logger.info(f"✅ Analysis complete - processed {len(wide_df)} records")
 
 ### Example 2: Custom Processing with Detailed Logging
 
-```python
+```text
 import logging
 from clifpy import setup_logging, get_logger
 from clifpy.utils.sofa import compute_sofa
@@ -569,7 +569,7 @@ logger.info(f"Error log: output/logs/clifpy_errors.log")
 
 ### Example 3: Quiet Mode (Errors Only)
 
-```python
+```text
 import logging
 from clifpy import ClifOrchestrator, setup_logging
 

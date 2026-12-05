@@ -12,7 +12,7 @@ For full API signatures, see the [DQA API Reference](../api/dqa.md).
 
 ### Full DQA on a Single Table
 
-```python
+```text
 from clifpy.utils.validator import run_full_dqa
 
 results = run_full_dqa(df, table_name="labs")
@@ -30,7 +30,7 @@ for check_name, result in results["plausibility"].items():
 
 ### Via the Orchestrator
 
-```python
+```text
 from clifpy.clif_orchestrator import ClifOrchestrator
 
 orchestrator = ClifOrchestrator("/data", "parquet", timezone="US/Central")
@@ -45,7 +45,7 @@ for name, table_obj in orchestrator.tables.items():
 
 You can run just one pillar at a time:
 
-```python
+```text
 from clifpy.utils.validator import (
     run_conformance_checks,
     run_completeness_checks,
@@ -72,7 +72,7 @@ plausibility = run_plausibility_checks(df, schema, table_name="vitals")
 
 Every check returns a result object (`DQAConformanceResult`, `DQACompletenessResult`, or `DQAPlausibilityResult`) with a consistent interface:
 
-```python
+```text
 result = conformance["required_columns"]
 
 result.passed       # bool — overall pass/fail
@@ -126,7 +126,7 @@ Each error/warning/info entry is a dict with `message` and optional `details` ke
 
 Some checks require data from multiple tables. These are run with lists of table objects or pre-extracted caches:
 
-```python
+```text
 from clifpy.utils.validator import (
     run_relational_integrity_checks,
     run_cross_table_completeness_checks,
@@ -145,7 +145,7 @@ ct_plausibility = run_cross_table_plausibility_checks(tables)
 
 For large datasets, extract lightweight caches to avoid keeping full DataFrames in memory:
 
-```python
+```text
 from clifpy.utils.validator import (
     extract_cross_table_cache,
     run_relational_integrity_checks_from_cache,
@@ -166,7 +166,7 @@ ct_plausibility = run_cross_table_plausibility_checks_from_cache(caches)
 
 Generate PDF or text reports from DQA results:
 
-```python
+```text
 from clifpy.utils.report_generator import (
     collect_dqa_issues,
     generate_validation_pdf,
@@ -189,7 +189,7 @@ generate_text_report(results, output_path="dqa_report.txt")
 
 Control when null percentages trigger errors vs. warnings:
 
-```python
+```text
 completeness = run_completeness_checks(
     df, schema, table_name="labs",
     error_threshold=50.0,    # >50% null → error
@@ -201,7 +201,7 @@ completeness = run_completeness_checks(
 
 Override the default thresholds for plausibility checks:
 
-```python
+```text
 custom_thresholds = {
     "chronological_order": {"error_threshold": 5.0, "warning_threshold": 1.0},
     "numeric_range_plausibility": {"error_threshold": 10.0, "warning_threshold": 2.0},

@@ -53,7 +53,7 @@ For a comprehensive visual representation of the ASE algorithm:
 
 ## Installation and Import
 
-```python
+```text
 from clifpy.utils.ase import compute_ase
 # or
 from clifpy.utils import compute_ase
@@ -75,7 +75,7 @@ ase_results = compute_ase(
 
 ## Parameters
 
-```python
+```text
 from clifpy.utils.ase import compute_ase
 
 compute_ase(
@@ -167,7 +167,7 @@ Patients with End-Stage Renal Disease are excluded from AKI criterion. ESRD iden
 
 ## Example: Detailed Usage
 
-```python
+```text
 from clifpy.utils.ase import compute_ase, ase
 import pandas as pd
 
