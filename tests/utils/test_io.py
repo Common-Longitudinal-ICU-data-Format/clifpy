@@ -134,6 +134,11 @@ PARQUET_PATH = os.path.join("/path/to/dir", "clif_test_table.parquet")
 
 
 class TestLoadData:
+    @pytest.fixture(autouse=True)
+    def _isolated_cwd(self, tmp_path, monkeypatch):
+        # os.path.exists is mocked True, so the site-tz resolver would look at <cwd>/config.*
+        monkeypatch.chdir(tmp_path)
+
     @patch('os.path.exists')
     @patch('clifpy.utils.io.duckdb')
     def test_load_data_csv(self, mock_duckdb, mock_exists):

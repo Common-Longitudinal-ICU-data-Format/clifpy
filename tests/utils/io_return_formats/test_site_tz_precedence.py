@@ -19,6 +19,7 @@ import duckdb
 import pandas as pd
 import polars as pl
 import pytest
+import yaml
 
 from clifpy.utils.io import load_data
 
@@ -40,7 +41,8 @@ def eastern_site(tmp_path):
         SELECT '2', TIMESTAMPTZ '2180-12-15 18:00:00-00', 'heart_rate', 92.0
     ) TO '{tmp_path}/clif_vitals.parquet' (FORMAT PARQUET)""")
     (tmp_path / "config.yaml").write_text(
-        f'data_directory: "{tmp_path.as_posix()}"\nfiletype: "parquet"\ntimezone: "US/Eastern"\n'
+        f'data_directory: "{tmp_path.as_posix()}"\nfiletype: "parquet"\ntimezone: "US/Eastern"\n',
+        encoding="utf-8",
     )
     return str(tmp_path), str(tmp_path / "config.yaml")
 
@@ -117,7 +119,8 @@ def test_polars_and_pandas_agree_on_mimic_dates(eastern_site, hostile_default_tz
 def malformed_config(tmp_path):
     """The Windows failure on any OS: ``\\U`` is an invalid escape in a double-quoted YAML string."""
     cfg = tmp_path / "bad_config.yaml"
-    cfg.write_text('data_directory: "C:\\Users\\x\\data"\nfiletype: "parquet"\ntimezone: "US/Eastern"\n')
+    cfg.write_text('data_directory: "C:\\Users\\x\\data"\nfiletype: "parquet"\ntimezone: "US/Eastern"\n',
+                   encoding="utf-8")
     return str(cfg)
 
 
@@ -125,11 +128,35 @@ def malformed_config(tmp_path):
 def test_explicit_malformed_config_raises_when_paths_given(eastern_site, malformed_config):
     """KC 2026-12-04: a config the user named that fails to load must not fall back to UTC."""
     directory, _ = eastern_site
-    with pytest.raises(Exception, match=r"Invalid YAML in configuration file .*bad_config\.yaml"):
+    with pytest.raises(yaml.YAMLError, match=r"Invalid YAML in configuration file .*bad_config\.yaml"):
         load_data("vitals", directory, "parquet", config_path=malformed_config)
 
 
 @pytest.mark.tz_conversion
 def test_explicit_malformed_config_raises_when_paths_omitted(malformed_config):
-    with pytest.raises(Exception, match="bad_config|escape|yaml|YAML|config"):
+    with pytest.raises(yaml.YAMLError, match=r"Invalid YAML in configuration file .*bad_config\.yaml"):
         load_data("vitals", config_path=malformed_config)
+
+
+@pytest.mark.tz_conversion
+def test_missing_explicit_config_path_raises_when_paths_given(demo_dir, tmp_path):
+    """An explicit config_path that does not exist must not fall back to UTC."""
+    with pytest.raises(FileNotFoundError):
+        load_data("vitals", demo_dir, "parquet", config_path=str(tmp_path / "nope.yaml"))
+
+
+@pytest.mark.tz_conversion
+def test_malformed_cwd_config_raises_when_paths_given(demo_dir, tmp_path, monkeypatch):
+    """An auto-detected config that exists but does not load must not fall back to UTC."""
+    (tmp_path / "config.yaml").write_text(
+        'data_directory: "C:\\Users\\x\\data"\n', encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(yaml.YAMLError, match="Invalid YAML in configuration file"):
+        load_data("vitals", demo_dir, "parquet")
+
+
+@pytest.mark.tz_conversion
+def test_valid_cwd_config_timezone_used_when_paths_given(eastern_site, monkeypatch):
+    directory, cfg = eastern_site
+    monkeypatch.chdir(directory)
+    assert _tz(load_data("vitals", directory, "parquet")) == "US/Eastern"
