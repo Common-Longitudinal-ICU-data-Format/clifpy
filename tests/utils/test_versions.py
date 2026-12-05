@@ -11,6 +11,8 @@ import duckdb
 import polars as pl
 import pytest
 
+from clifpy.schemas import load_schema
+from clifpy.utils.crosswalk import _permissible_map, load_crosswalk, normalize_category_value
 from clifpy.utils.versions import (
     TABLE_MAP_2_1_TO_3_0,
     TABLES_NEEDING_ADAPTER,
@@ -156,7 +158,8 @@ def test_unknown_gives_exactly_one_warning_per_column(clifpy_caplog):
     dev = [w.getMessage() for w in warns if "device_category" in w.getMessage()]
     mode = [w.getMessage() for w in warns if "mode_category" in w.getMessage()]
     assert len(dev) == 1 and len(mode) == 1
-    assert "Weird Device" in dev[0] and "Odd Mask" in dev[0] and "2" in dev[0]
+    # 2 rows: shown as "<11" in the log (small cells); the exact count stays in the report.
+    assert "Weird Device" in dev[0] and "Odd Mask" in dev[0] and "<11" in dev[0]
     assert "Strange Mode" in mode[0]
     assert out["device_category"].to_list()[:3] == ["Weird Device", "Weird Device", "Odd Mask"]
 
@@ -208,3 +211,170 @@ def test_source_is_not_modified():
     out, _ = normalize_columns(rel, "respiratory_support", ["device_category"])
     out.fetchall()
     assert _vals(rel, "device_category") == ["IMV", "High Flow NC"]
+
+
+# --- review round 1 -------------------------------------------------------------------
+
+
+def test_polars_distinct_scan_uses_streaming_engine(monkeypatch):
+    calls = []
+    real = pl.collect_all
+
+    def spy(*args, **kwargs):
+        calls.append(kwargs)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(pl, "collect_all", spy)
+    normalize_columns(_frame(["IMV"], "device_category").lazy(), "respiratory_support", ["device_category"])
+    assert calls and all(k.get("engine") == "streaming" for k in calls)
+
+
+def test_polars_mapping_is_a_when_then_chain_not_replace():
+    out, _ = normalize_columns(_frame(["IMV", "High Flow NC"], "device_category").lazy(),
+                               "respiratory_support", ["device_category"])
+    plan = out.explain()
+    assert "replace" not in plan
+    assert "when" in plan
+
+
+def test_categorical_column_stays_categorical():
+    df = _frame(["IMV", "High Flow NC", None, "Weird Device"], "device_category").with_columns(
+        pl.col("device_category").cast(pl.Categorical))
+    out, _ = normalize_columns(df.lazy(), "respiratory_support", ["device_category"])
+    got = out.collect()
+    assert got.schema["device_category"] == pl.Categorical
+    assert got["device_category"].cast(pl.String).to_list() == ["imv", "hfnc", None, "Weird Device"]
+
+
+def test_enum_column_does_not_raise_and_comes_back_string():
+    enum = pl.Enum(["IMV", "High Flow NC", "Weird Device"])
+    df = _frame(["IMV", "High Flow NC", None, "Weird Device"], "device_category").with_columns(
+        pl.col("device_category").cast(enum))
+    out, _ = normalize_columns(df.lazy(), "respiratory_support", ["device_category"])
+    got = out.collect()
+    assert got.schema["device_category"] == pl.String
+    assert got["device_category"].to_list() == ["imv", "hfnc", None, "Weird Device"]
+
+
+# Spellings that pass 2.1 validation (it lowercases and strips) but differ from the YAML key.
+VARIANTS = [
+    ("respiratory_support", "device_category", "High Flow NC ", "hfnc"),
+    ("respiratory_support", "device_category", "high flow nc", "hfnc"),
+    ("respiratory_support", "device_category", "HIGH FLOW NC", "hfnc"),
+    ("respiratory_support", "mode_category", "pressure support/cpap", "ps_or_cpap"),
+    ("hospitalization", "discharge_category", "skilled nursing facility (snf)", "snf"),
+    ("hospitalization", "discharge_category", " Psychiatric hospital", "mental_health_hosp"),
+    ("medication_admin_continuous", "med_group", "vasoactives ", "vasoactive"),
+    ("medication_admin_intermittent", "med_group", "Vasopressor", "vasoactive"),
+    ("patient", "language_category", "unknown or na", "unknown"),
+    ("labs", "lab_specimen_category", "Blood/Plasma/Serum", "plasma_blood"),
+]
+
+
+@pytest.mark.parametrize("table,col,old,new", VARIANTS)
+def test_case_and_space_variant_maps_like_its_yaml_key(table, col, old, new):
+    out, report = normalize_columns(_frame([old], col), table, [col])
+    assert out[col].to_list() == [new]
+    assert report[col]["unresolved"] == [] and report[col]["ambiguous"] == []
+    assert report[col]["n_values_converted"] == 1
+
+
+@pytest.mark.parametrize("table,col,old,candidates", [
+    ("medication_admin_continuous", "med_category", "Albumin", ["albumin_5", "albumin_25"]),
+    ("medication_admin_continuous", "med_category", "sodium bicarbonate",
+     ["sodium_bicarbonate_150_meq", "sodium_bicarbonate_other"]),
+    ("respiratory_support", "mode_category", "blow by", []),
+])
+def test_unresolved_variant_left_unchanged_and_ambiguous_with_candidates(table, col, old, candidates):
+    out, report = normalize_columns(_frame([old, old], col), table, [col])
+    assert out[col].to_list() == [old, old]
+    assert report[col]["unresolved"] == []
+    assert [(a["original"], a["count"], a["candidates"]) for a in report[col]["ambiguous"]] == [
+        (old, 2, candidates)]
+
+
+def test_yaml_keys_stay_distinct_and_off_the_30_lists_after_normalizing():
+    # The variant lookup relies on this: no two keys in a column normalize alike, and no
+    # normalized key is a 3.0 value (else a 3.0 value would be redirected).
+    cw = load_crosswalk()
+    for table in set(cw["renames"]) | set(cw["unresolved"]):
+        allowed = _permissible_map(load_schema(table, "3.0"))
+        for col in set(cw["renames"].get(table, {})) | set(cw["unresolved"].get(table, {})):
+            keys = [*cw["renames"].get(table, {}).get(col, {}), *cw["unresolved"].get(table, {}).get(col, {})]
+            norm = [normalize_category_value(k) for k in keys]
+            assert len(set(norm)) == len(norm), (table, col)
+            assert not set(norm) & set(allowed.get(col, [])), (table, col)
+
+
+@pytest.mark.parametrize("name", ["respiratory_suport", "Respiratory_Support", "respiratory_support "])
+def test_unknown_table_name_raises_naming_it(name):
+    with pytest.raises(ValueError, match="respiratory_suport|Respiratory_Support|respiratory_support "):
+        normalize_columns(_frame(["IMV"], "device_category"), name, ["device_category"])
+
+
+def test_ecmo_mcs_raises_needs_adapter():
+    with pytest.raises(ValueError, match="ecmo_mcs.*adapter"):
+        normalize_columns(_frame(["Impella"], "device_category"), "ecmo_mcs", ["device_category"])
+
+
+@pytest.mark.parametrize("table,col", [
+    ("respiratory_support", "device_name"),           # free-text column, no 3.0 list
+    ("crrt_therapy", "crrt_mode_category"),           # renamed to mode_category in 3.0; no column map
+])
+def test_column_without_30_list_raises_before_any_scan(monkeypatch, table, col):
+    def no_scan(*a, **k):
+        raise AssertionError("scanned the table before checking the column")
+
+    monkeypatch.setattr(pl, "collect_all", no_scan)
+    df = _frame(["x"], col)
+    for src in (df, df.lazy()):
+        with pytest.raises(ValueError, match=col):
+            normalize_columns(src, table, [col])
+
+
+def test_30_table_names_accepted():
+    out, report = normalize_columns(_frame(["CVVHDF", "ihd", None], "mode_category"),
+                                    "renal_replacement_therapy", ["mode_category"])
+    assert out["mode_category"].to_list() == ["cvvhdf", "ihd", None]
+    assert report["mode_category"]["unresolved"] == []
+    out, report = normalize_columns(_frame(["Impella", "centrimag"], "device_category"), "mcs", ["device_category"])
+    assert out["device_category"].to_list() == ["impella", "centrimag"]
+
+
+def test_crrt_therapy_uses_renal_replacement_therapy_list():
+    out, report = normalize_columns(_frame(["CVVHDF"], "mode_category"), "crrt_therapy", ["mode_category"])
+    assert out["mode_category"].to_list() == ["cvvhdf"]
+
+
+def test_valid_30_value_not_reported_or_warned(clifpy_caplog):
+    out, report = normalize_columns(_frame(["mL", "occurrences", None], "output_unit"), "output", ["output_unit"])
+    assert out["output_unit"].to_list() == ["mL", "occurrences", None]
+    assert report["output_unit"]["unresolved"] == [] and report["output_unit"]["ambiguous"] == []
+    assert _warnings(clifpy_caplog) == []
+
+
+def test_warning_masks_small_counts_but_report_keeps_them(clifpy_caplog):
+    big = ["Big Device"] * 11
+    _, report = normalize_columns(_frame(["Weird Device"] * 3 + big, "device_category"),
+                                  "respiratory_support", ["device_category"])
+    (msg,) = [w.getMessage() for w in _warnings(clifpy_caplog)]
+    assert "'Weird Device' (<11 rows)" in msg and "(3 rows" not in msg
+    assert "'Big Device' (11 rows)" in msg
+    assert {u["original"]: u["count"] for u in report["device_category"]["unresolved"]} == {
+        "Weird Device": 3, "Big Device": 11}
+
+
+def test_warning_lists_at_most_20_values(clifpy_caplog):
+    vals = [f"Odd {i:02d}" for i in range(25)]
+    _, report = normalize_columns(_frame(vals, "device_category"), "respiratory_support", ["device_category"])
+    (msg,) = [w.getMessage() for w in _warnings(clifpy_caplog)]
+    assert "and 5 more" in msg
+    assert sum(f"'Odd {i:02d}'" in msg for i in range(25)) == 20
+    assert len(report["device_category"]["unresolved"]) == 25
+
+
+def test_long_value_cut_to_60_chars_in_warning(clifpy_caplog):
+    long = "Y" * 100
+    normalize_columns(_frame([long], "device_category"), "respiratory_support", ["device_category"])
+    (msg,) = [w.getMessage() for w in _warnings(clifpy_caplog)]
+    assert "Y" * 60 in msg and "Y" * 61 not in msg
