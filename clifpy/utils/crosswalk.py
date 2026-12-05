@@ -464,10 +464,9 @@ def _crosswalk_file_pandas(input_path, output_path, table_name, chunk_size, cros
                 vm = value_maps.setdefault(col, {})
                 for v, c in vc.items():
                     global_counts[col][v] += int(c)
-                    if v not in vm:
-                        vm[v] = (crosswalk.get("renames", {}).get(table_name, {}).get(col, {}).get(v)
-                                 or normalize_category_value(v)) if v not in (
-                                 crosswalk.get("unresolved", {}).get(table_name, {}).get(col, {})) else v
+                # Same plan as the report, so written rows and report agree.
+                new_counts = {v: c for v, c in vc.items() if v not in vm}
+                vm.update(_plan_column(table_name, col, new_counts, crosswalk, permissible_30)[0])
                 chunk[col] = chunk[col].map(lambda x: vm.get(x, x))
 
             if csv_out:
