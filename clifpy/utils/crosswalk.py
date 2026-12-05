@@ -25,7 +25,6 @@ import os
 import re
 from typing import Any, Dict, Optional, Tuple
 
-import pandas as pd
 import yaml
 
 from ..schemas import load_schema
@@ -293,6 +292,8 @@ def _plan_column(
     col_renames = crosswalk.get("renames", {}).get(table_name, {}).get(col, {})
     col_unresolved = crosswalk.get("unresolved", {}).get(table_name, {}).get(col, {})
     allowed_30 = set(permissible_30.get(col, []))
+    # 2.1 validation lowercases and strips, so a valid value can differ from its key in case or spaces.
+    key_by_norm = {normalize_category_value(k): k for k in (*col_unresolved, *col_renames)}
 
     value_map: Dict[Any, Any] = {}
     ambiguous, unresolved = [], []
@@ -300,8 +301,11 @@ def _plan_column(
 
     for raw_value, count in counts.items():
         count = int(count)
-        if raw_value in col_unresolved:
-            entry = col_unresolved[raw_value] or {}
+        key = raw_value
+        if key not in col_unresolved and key not in col_renames:
+            key = key_by_norm.get(normalize_category_value(raw_value), raw_value)
+        if key in col_unresolved:
+            entry = col_unresolved[key] or {}
             value_map[raw_value] = raw_value  # leave unchanged
             ambiguous.append({
                 "original": raw_value,
@@ -311,7 +315,7 @@ def _plan_column(
             })
             continue
 
-        produced = col_renames[raw_value] if raw_value in col_renames else normalize_category_value(raw_value)
+        produced = col_renames[key] if key in col_renames else normalize_category_value(raw_value)
         value_map[raw_value] = produced
         if produced != raw_value:
             n_converted += count

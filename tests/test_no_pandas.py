@@ -74,7 +74,7 @@ PANDAS_FILES = {
     'clifpy/utils/_bilirubin.py': 3,
     'clifpy/utils/ase.py': 30,
     'clifpy/utils/comorbidity.py': 9,
-    'clifpy/utils/crosswalk.py': 5,
+    'clifpy/utils/crosswalk.py': 4,
     'clifpy/utils/io.py': 6,
     'clifpy/utils/mdro_flags.py': 11,
     'clifpy/utils/outlier_handler.py': 12,
