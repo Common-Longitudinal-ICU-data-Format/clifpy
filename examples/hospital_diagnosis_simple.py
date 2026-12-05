@@ -25,8 +25,9 @@ def _():
 @app.cell
 def _(HospitalDiagnosis):
     # Initialize HospitalDiagnosis table
+    import clifpy as _clifpy; from pathlib import Path as _Path
     table = HospitalDiagnosis(
-        data_directory='/Users/vaishvik/Downloads/WORK/rush_clif',
+        data_directory=str(_Path(_clifpy.__file__).parent / 'data' / 'clif_demo'),  # bundled CLIF demo
         filetype='parquet',
         timezone="UTC"
     )

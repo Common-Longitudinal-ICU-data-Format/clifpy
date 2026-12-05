@@ -35,7 +35,8 @@ def _():
 @app.cell
 def _():
     # Configuration - Edit these parameters for your data
-    DATA_DIR = "/Users/sudo_sage/Documents/work/rush_clif/"  # Edit this path
+    import clifpy as _clifpy; from pathlib import Path as _Path
+    DATA_DIR = str(_Path(_clifpy.__file__).parent / "data" / "clif_demo")  # bundled CLIF demo; point at your data folder for real use
     FILETYPE = "parquet"  # Edit this: "csv", "parquet", etc.
     TIMEZONE = "US/Eastern"  # Edit this: "UTC", "US/Eastern", "US/Pacific", etc.
     SAMPLE_SIZE = 1000000  # Edit this: None for all data, or integer for sample

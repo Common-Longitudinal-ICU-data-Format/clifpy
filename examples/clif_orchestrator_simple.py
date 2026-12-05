@@ -40,8 +40,9 @@ def _(mo):
 @app.cell
 def _(ClifOrchestrator):
     # Create ClifOrchestrator instance
+    import clifpy as _clifpy; from pathlib import Path as _Path
     co = ClifOrchestrator(
-        data_directory='/Users/sudo_sage/Documents/work/clif_mimic',
+        data_directory=str(_Path(_clifpy.__file__).parent / 'data' / 'clif_demo'),  # bundled CLIF demo; set to your data folder for real use
         filetype='parquet',
         timezone='UTC',
         output_directory= None

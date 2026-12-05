@@ -1146,8 +1146,6 @@ class TestRealDataIntegration:
         possible_paths = [
             # Environment variable path
             os.environ.get('REAL_MICROBIOLOGY_DATA'),
-            # Hardcoded path
-            "C:/Users/ntippan/OneDrive - Emory/All_Datasets/post_epic/post_epic-CLEAN/clif_microbiology_nonculture.parquet",
             # Alternative paths
             "tests/fixtures/microbiology_nonculture/real_data.parquet",
         ]
