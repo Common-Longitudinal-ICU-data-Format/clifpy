@@ -3,10 +3,19 @@
 Machines are faked; no real hardware is read except in one positivity check.
 Rounding assumed for memory: int(fraction * base_bytes); tests allow 1 byte slack.
 """
-import math
+import logging
+import os
+import shutil
+import socket
+import stat
+import subprocess
+import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import duckdb
+import psutil
 import pytest
 
 from clifpy.utils._duckdb_config import (
@@ -19,10 +28,10 @@ from clifpy.utils._duckdb_config import (
 GiB = 1024**3
 
 
-def machine(total_gib=64, system="Linux", cpus=8, affinity=None, cg_mem=None,
+def machine(avail_gib=64, system="Linux", cpus=8, affinity=None, cg_mem=None,
             cg_cpu=None, environ=None):
     return MachineInfo(
-        total_memory_bytes=total_gib * GiB, system=system, cpu_count=cpus,
+        available_memory_bytes=avail_gib * GiB, system=system, cpu_count=cpus,
         affinity_cpus=affinity, cgroup_memory_max_bytes=cg_mem,
         cgroup_cpu_quota=cg_cpu, environ=environ or {},
     )
@@ -112,9 +121,85 @@ def test_detect_without_cgroup_files(tmp_path):
     assert m.cgroup_memory_max_bytes is None and m.cgroup_cpu_quota is None
 
 
+def test_detect_uses_available_not_total_ram(monkeypatch):
+    # contract 4.2: "available RAM"
+    monkeypatch.setattr(psutil, "virtual_memory",
+                        lambda: SimpleNamespace(total=500 * GiB, available=100 * GiB))
+    assert MachineInfo.detect(environ={}).available_memory_bytes == 100 * GiB
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+
+def test_detect_cgroup_v2_limit_on_a_parent(tmp_path):
+    # a Slurm job or systemd slice: the limit sits on a parent of the process's own cgroup
+    root = tmp_path / "cg"
+    proc = tmp_path / "proc_cgroup"
+    proc.write_text("0::/system.slice/job_42/step_0\n")
+    write(root / "system.slice" / "job_42" / "memory.max", str(4 * GiB))
+    write(root / "system.slice" / "job_42" / "cpu.max", "300000 100000")
+    write(root / "system.slice" / "job_42" / "step_0" / "memory.max", "max")
+    write(root / "system.slice" / "job_42" / "step_0" / "cpu.max", "max 100000")
+    write(root / "system.slice" / "memory.max", str(16 * GiB))
+    write(root / "other" / "memory.max", str(1 * GiB))  # not on our path
+    m = MachineInfo.detect(cgroup_root=str(root), environ={}, proc_cgroup=str(proc))
+    assert m.cgroup_memory_max_bytes == 4 * GiB
+    assert m.cgroup_cpu_quota == 3.0
+
+
+def test_detect_cgroup_v1_limit_on_a_parent(tmp_path):
+    root = tmp_path / "cg"
+    proc = tmp_path / "proc_cgroup"
+    proc.write_text(
+        "12:memory:/slurm/uid_1/job_2\n"
+        "4:cpu,cpuacct:/slurm/uid_1/job_2\n"
+        "1:name=systemd:/user.slice\n"
+    )
+    write(root / "memory" / "slurm" / "uid_1" / "job_2" / "memory.limit_in_bytes",
+          "9223372036854771712")  # v1's "no limit"
+    write(root / "memory" / "slurm" / "uid_1" / "memory.limit_in_bytes", str(8 * GiB))
+    write(root / "cpu" / "slurm" / "uid_1" / "job_2" / "cpu.cfs_quota_us", "200000")
+    write(root / "cpu" / "slurm" / "uid_1" / "job_2" / "cpu.cfs_period_us", "100000")
+    write(root / "cpu" / "slurm" / "cpu.cfs_quota_us", "-1")  # -1 = no quota
+    write(root / "cpu" / "slurm" / "cpu.cfs_period_us", "100000")
+    m = MachineInfo.detect(cgroup_root=str(root), environ={}, proc_cgroup=str(proc))
+    assert m.cgroup_memory_max_bytes == 8 * GiB
+    assert m.cgroup_cpu_quota == 2.0
+
+
+def test_detect_missing_proc_file_reads_the_root(tmp_path):
+    write(tmp_path / "memory.max", str(2 * GiB))
+    write(tmp_path / "cpu.max", "100000 100000")
+    m = MachineInfo.detect(cgroup_root=str(tmp_path), environ={},
+                           proc_cgroup=str(tmp_path / "missing"))
+    assert m.cgroup_memory_max_bytes == 2 * GiB
+    assert m.cgroup_cpu_quota == 1.0
+
+
+def test_detect_path_missing_under_root_reads_the_root(tmp_path):
+    # container: /proc/self/cgroup names the host's path, the mount shows only our own cgroup
+    root = tmp_path / "cg"
+    proc = tmp_path / "proc_cgroup"
+    proc.write_text("0::/docker/abc123\n")
+    write(root / "memory.max", str(3 * GiB))
+    m = MachineInfo.detect(cgroup_root=str(root), environ={}, proc_cgroup=str(proc))
+    assert m.cgroup_memory_max_bytes == 3 * GiB
+
+
+def test_detect_keeps_only_slurm_resource_variables(tmp_path):
+    env = {"SLURM_JWT": "secret", "SLURM_JOB_USER": "someone", "HOME": "/home/x",
+           "SLURM_MEM_PER_NODE": "65536", "SLURM_MEM_PER_CPU": "4096",
+           "SLURM_CPUS_PER_TASK": "4", "SLURM_CPUS_ON_NODE": "8"}
+    m = MachineInfo.detect(cgroup_root=str(tmp_path), environ=env)
+    assert dict(m.environ) == {"SLURM_MEM_PER_NODE": "65536", "SLURM_MEM_PER_CPU": "4096",
+                               "SLURM_CPUS_PER_TASK": "4", "SLURM_CPUS_ON_NODE": "8"}
+
+
 def test_detect_real_machine_is_positive():
     m = MachineInfo.detect()
-    assert m.total_memory_bytes > 0 and m.cpu_count >= 1
+    assert m.available_memory_bytes > 0 and m.cpu_count >= 1
     assert m.system in {"Windows", "Linux", "Darwin"}
     limits = compute_limits(m)
     assert limits.memory_limit_bytes > 0 and limits.threads >= 1
@@ -138,6 +223,12 @@ def test_stays_per_batch_cheaper_stay_means_bigger_batch():
     assert stays_per_batch(8 * GiB, 0.164) > stays_per_batch(8 * GiB, 0.348)
 
 
+@pytest.mark.parametrize("mb", [0, 0.0, -0.348])
+def test_stays_per_batch_rejects_non_positive_cost(mb):
+    with pytest.raises(ValueError, match="mb_per_stay"):
+        stays_per_batch(8 * GiB, mb)
+
+
 # --- 5. session lifecycle -------------------------------------------------
 
 def setting(con, name):
@@ -152,8 +243,7 @@ def test_session_applies_settings_on_private_connection(tmp_path, monkeypatch):
         assert isinstance(con, duckdb.DuckDBPyConnection)
         assert con is not duckdb.default_connection and con is not duckdb.default_connection()
         assert int(setting(con, "threads")) == 2
-        # DuckDB reports memory_limit as text like '1.0 GiB'
-        assert "1" in str(setting(con, "memory_limit"))
+        assert setting(con, "memory_limit") == "1.0 GiB"
         assert str(setting(con, "preserve_insertion_order")).lower() in {"false", "0"}
         assert Path(setting(con, "temp_directory")).resolve().is_relative_to(tmp_path.resolve())
     after = duckdb.sql("SELECT current_setting('threads')").fetchone()[0]
@@ -162,8 +252,11 @@ def test_session_applies_settings_on_private_connection(tmp_path, monkeypatch):
 
 def test_session_explicit_temp_directory(tmp_path):
     spill = tmp_path / "spill_here"
+    spill.mkdir()
+    (spill / "keep.txt").write_text("x")
     with duckdb_session(compute_limits(machine()), temp_directory=str(spill)) as con:
         assert Path(setting(con, "temp_directory")).resolve() == spill.resolve()
+    assert (spill / "keep.txt").exists()  # the caller's folder is never deleted
 
 
 def test_session_default_spill_under_output_and_removed(tmp_path, monkeypatch):
@@ -196,15 +289,156 @@ def test_session_default_limits_when_none(tmp_path, monkeypatch):
         assert con.execute("SELECT 1").fetchone() == (1,)
 
 
+def test_session_spill_under_output_directory_private(tmp_path):
+    out = tmp_path / "project" / "output"
+    with duckdb_session(compute_limits(machine()), output_directory=str(out)) as con:
+        spill = Path(setting(con, "temp_directory"))
+        assert spill.resolve().parent == out.resolve()
+        if os.name != "nt":
+            assert stat.S_IMODE(spill.stat().st_mode) == 0o700
+    assert not spill.exists()
+    assert out.is_dir()
+
+
+def test_session_spill_folder_named_and_gitignored(tmp_path, monkeypatch):
+    monkeypatch.setattr(socket, "gethostname", lambda: "nodeA")
+    with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)) as con:
+        spill = Path(setting(con, "temp_directory"))
+        assert spill.name.startswith(f"duckdb_spill_nodeA_{os.getpid()}_")
+        assert (spill / ".gitignore").read_text().strip() == "*"
+
+
+def dead_pid():
+    p = subprocess.Popen([sys.executable, "-c", "pass"])
+    p.wait()
+    if psutil.pid_exists(p.pid):
+        pytest.skip("pid reused at once")
+    return p.pid
+
+
+def test_session_removes_only_this_hosts_dead_spill_folders(tmp_path, monkeypatch):
+    monkeypatch.setattr(socket, "gethostname", lambda: "nodeA")
+    dead, live = dead_pid(), os.getppid()
+    assert psutil.pid_exists(live)
+    folders = {
+        "stale": tmp_path / f"duckdb_spill_nodeA_{dead}_x1y2",
+        "live": tmp_path / f"duckdb_spill_nodeA_{live}_x1y2",
+        "other_host": tmp_path / f"duckdb_spill_nodeB_{dead}_x1y2",
+        "not_a_pid": tmp_path / "duckdb_spill_nodeA_abc_x1y2",
+        "unrelated": tmp_path / "logs",
+    }
+    for f in folders.values():
+        f.mkdir()
+        (f / "rows.tmp").write_text("x")
+    with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)):
+        pass
+    assert not folders.pop("stale").exists()
+    assert all(f.exists() for f in folders.values())
+
+
+def test_session_warns_and_keeps_body_error_when_folder_cannot_be_removed(
+        tmp_path, monkeypatch, caplog):
+    def fail(path, *args, **kwargs):
+        raise PermissionError("locked")
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    caplog.set_level(logging.WARNING, logger="clifpy.utils._duckdb_config")
+    with pytest.raises(RuntimeError, match="boom"):
+        with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)) as con:
+            spill = setting(con, "temp_directory")
+            monkeypatch.setattr(shutil, "rmtree", fail)
+            raise RuntimeError("boom")
+    warnings = [r for r in caplog.records
+                if r.name == "clifpy.utils._duckdb_config" and r.levelno == logging.WARNING]
+    assert len(warnings) == 1 and str(Path(spill).name) in warnings[0].getMessage()
+
+
+def test_session_retries_removal(tmp_path, monkeypatch, caplog):
+    real_rmtree, calls = shutil.rmtree, []
+    def flaky(path, *args, **kwargs):
+        calls.append(path)
+        if len(calls) == 1:
+            raise PermissionError("locked for a moment")
+        real_rmtree(path, *args, **kwargs)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)) as con:
+        spill = Path(setting(con, "temp_directory"))
+        monkeypatch.setattr(shutil, "rmtree", flaky)
+    assert not spill.exists() and len(calls) == 2
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
+
+
+@pytest.mark.skipif(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+                    reason="needs POSIX permissions and a non-root user")
+def test_session_read_only_working_folder_says_what_to_set(tmp_path, monkeypatch):
+    ro = tmp_path / "ro"
+    ro.mkdir()
+    ro.chmod(0o555)
+    monkeypatch.chdir(ro)
+    try:
+        with pytest.raises(OSError, match="output_directory") as err:
+            with duckdb_session(compute_limits(machine())):
+                pass
+        assert "temp_directory" in str(err.value)
+    finally:
+        ro.chmod(0o755)
+
+
+def test_session_caps_spill_disk_at_half_the_free_space(tmp_path, monkeypatch):
+    seen = []
+    def fake_usage(path):
+        seen.append(Path(path))
+        return SimpleNamespace(total=100 * GiB, used=90 * GiB, free=10 * GiB)
+    monkeypatch.setattr(shutil, "disk_usage", fake_usage)
+    with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)) as con:
+        assert setting(con, "max_temp_directory_size") == "5.0 GiB"
+    assert seen and all(tmp_path.resolve() in [p.resolve(), *p.resolve().parents] for p in seen)
+
+
+@pytest.mark.parametrize("value", [3 * GiB, "3GiB"])
+def test_override_spill_disk_cap(tmp_path, value):
+    limits = compute_limits(machine(), {"max_temp_directory_size": value})
+    assert limits.max_temp_directory_size_bytes == 3 * GiB
+    with duckdb_session(limits, output_directory=str(tmp_path)) as con:
+        assert setting(con, "max_temp_directory_size") == "3.0 GiB"
+
+
+@pytest.fixture
+def kolkata_tz(monkeypatch):
+    # the machine's zone must not leak into day boundaries
+    monkeypatch.setenv("TZ", "Asia/Kolkata")
+    if hasattr(time, "tzset"):
+        time.tzset()
+    yield
+    monkeypatch.undo()
+    if hasattr(time, "tzset"):
+        time.tzset()
+
+
+def test_session_time_zone_utc_by_default(tmp_path, kolkata_tz):
+    with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)) as con:
+        assert setting(con, "TimeZone") == "UTC"
+
+
+def test_session_time_zone_passed(tmp_path, kolkata_tz):
+    with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path),
+                        time_zone="America/Chicago") as con:
+        assert setting(con, "TimeZone") == "America/Chicago"
+
+
 # --- 6. spill -------------------------------------------------------------
 
 def test_query_over_memory_limit_spills_instead_of_failing(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     limits = compute_limits(machine(), {"memory_limit": "100MB", "threads": 1})
     with duckdb_session(limits) as con:
-        # ~5M rows sorted by a hash string is several times 100MB
-        n = con.execute(
-            "SELECT count(*) FROM (SELECT md5(i::varchar) || md5((i+1)::varchar) h "
-            "FROM range(5000000) t(i) ORDER BY h)"
-        ).fetchone()[0]
-    assert n == 5_000_000
+        # ~5M rows sorted by a hash string is several times 100MB; the open result
+        # holds the sorted runs, so a cursor on the same database sees them on disk
+        res = con.execute(
+            "SELECT md5(i::varchar) || md5((i+1)::varchar) h "
+            "FROM range(5000000) t(i) ORDER BY h"
+        )
+        assert res.fetchone() is not None
+        n_files, n_bytes = con.cursor().execute(
+            "SELECT count(*), coalesce(sum(size), 0) FROM duckdb_temporary_files()"
+        ).fetchone()
+    assert n_files > 0 and n_bytes > 0
