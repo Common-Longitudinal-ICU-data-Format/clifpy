@@ -52,6 +52,7 @@ columns:
       - cangrelor
       - cisatracurium
       - clevidipine
+      - cyclosporine
       - dexmedetomidine
       - dextrose_10_lactated_ringers
       - dextrose_10_sodium_chloride_0_45_pct
@@ -65,6 +66,7 @@ columns:
       - dextrose_5_water
       - dextrose_other
       - diltiazem
+      - diphenhydramine
       - dobutamine
       - dopamine
       - epinephrine
@@ -87,9 +89,11 @@ columns:
       - liothyronine
       - lorazepam
       - magnesium_sulfate
+      - methylene_blue
       - midazolam
       - milrinone
       - morphine
+      - n_acetylcysteine
       - naloxone
       - nicardipine
       - nitric_oxide
@@ -97,6 +101,7 @@ columns:
       - nitroprusside
       - norepinephrine
       - octreotide
+      - ondansetron
       - oxytocin
       - pantoprazole
       - papaverine
@@ -289,6 +294,7 @@ med_category_to_group_mapping:
   cangrelor: anticoagulation
   cisatracurium: paralytic
   clevidipine: antihypertensive
+  cyclosporine: immunosuppressant
   dexmedetomidine: sedation
   dextrose_10_lactated_ringers: fluids_electrolytes
   dextrose_10_sodium_chloride_0_45_pct: fluids_electrolytes
@@ -302,6 +308,7 @@ med_category_to_group_mapping:
   dextrose_5_water: fluids_electrolytes
   dextrose_other: fluids_electrolytes
   diltiazem: antiarrhythmic
+  diphenhydramine: other
   dobutamine: vasoactive
   dopamine: vasoactive
   epinephrine: vasoactive
@@ -324,9 +331,11 @@ med_category_to_group_mapping:
   liothyronine: endocrine
   lorazepam: sedation
   magnesium_sulfate: magnesium_repletion
+  methylene_blue: vasoactive
   midazolam: sedation
   milrinone: vasoactive
   morphine: analgesia
+  n_acetylcysteine: other
   naloxone: other
   nicardipine: antihypertensive
   nitric_oxide: pulmonary_vasodilator
@@ -334,6 +343,7 @@ med_category_to_group_mapping:
   nitroprusside: antihypertensive
   norepinephrine: vasoactive
   octreotide: gastrointestinal
+  ondansetron: gastrointestinal
   oxytocin: other
   pantoprazole: gastrointestinal
   papaverine: other
@@ -375,14 +385,14 @@ med_category_to_group_mapping:
 med_category_to_dose_unit_mapping:
   albumin_25: g/hr
   albumin_5: ml/hr
-  albuterol: mg
+  albuterol: mg/hr
   alprostadil: mcg/hr
   aminocaproic_acid: g/hr
   aminophylline: mg/kg/hr
   amiodarone: mg/min
   angiotensin_ii: ng/kg/min
   argatroban: mcg/kg/min
-  baclofen: ml
+  baclofen: ml/hr
   balanced_crystalloid_other: ml/hr
   bivalirudin: mcg/kg/hr
   bumetanide: mg/hr
@@ -392,6 +402,7 @@ med_category_to_dose_unit_mapping:
   cangrelor: mcg/kg/min
   cisatracurium: mcg/kg/min
   clevidipine: mg/hr
+  cyclosporine: mg/hr
   dexmedetomidine: mcg/kg/hr
   dextrose_10_lactated_ringers: ml/hr
   dextrose_10_sodium_chloride_0_45_pct: ml/hr
@@ -405,6 +416,7 @@ med_category_to_dose_unit_mapping:
   dextrose_5_water: ml/hr
   dextrose_other: ml/hr
   diltiazem: mg/hr
+  diphenhydramine: mg/hr
   dobutamine: mcg/kg/min
   dopamine: mcg/kg/min
   epinephrine: mcg/kg/min
@@ -417,7 +429,7 @@ med_category_to_dose_unit_mapping:
   heparin: units/kg/hr
   hydromorphone: mg/hr
   insulin_regular: units/hr
-  ipratropium: ml
+  ipratropium: ml/hr
   isoproterenol: mcg/kg/min
   ketamine: mg/kg/hr
   labetalol: mg/min
@@ -427,9 +439,11 @@ med_category_to_dose_unit_mapping:
   liothyronine: mcg/hr
   lorazepam: mg/hr
   magnesium_sulfate: g/hr
+  methylene_blue: mg/hr
   midazolam: mg/hr
   milrinone: mcg/kg/min
   morphine: mg/hr
+  n_acetylcysteine: mg/hr
   naloxone: mcg/kg/hr
   nicardipine: mg/hr
   nitric_oxide: ppm
@@ -437,6 +451,7 @@ med_category_to_dose_unit_mapping:
   nitroprusside: mcg/kg/min
   norepinephrine: mcg/kg/min
   octreotide: mcg/hr
+  ondansetron: mg/hr
   oxytocin: mu/min
   pantoprazole: mg/hr
   papaverine: mg/hr
