@@ -948,4 +948,4 @@ tables:
         max: 100
       pulse_pressure_variation:
         min: 0
-        max: 60
+        max: 200
