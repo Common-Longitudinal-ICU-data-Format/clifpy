@@ -218,6 +218,154 @@ tables:
         min: 0.0
         max: 500.0
 
+      # CLIF 3.0 lab categories added to the range config. Ranges are generous
+      # plausibility bounds in each category's 3.0 reference unit
+      # (lab_reference_units in 3.0/labs_schema.yaml).
+      # Drug-screen and qualitative categories with no reference unit
+      # (amphetamine, barbiturate, benzodiazepine, cocaine, ethanol, fentanyl,
+      # methadone, opiate, oxycodone, pcp, toxic_granulation) are deliberately omitted.
+      ada:
+        min: 0
+        max: 500
+      albumin_to_creatinine_ratio:
+        min: 0
+        max: 50000
+      amylase:
+        min: 0
+        max: 10000
+      bilirubin:
+        min: 0
+        max: 80
+      bnp:
+        min: 0
+        max: 50000
+      cholesterol:
+        min: 0
+        max: 1500
+      ckmb:
+        min: 0
+        max: 2000
+      cystatin_c:
+        min: 0
+        max: 20
+      d_dimer:
+        min: 0
+        max: 100
+      fibrinogen:
+        min: 0
+        max: 2000
+      free_t3:
+        min: 0
+        max: 50
+      free_t4:
+        min: 0
+        max: 20
+      glucose:
+        min: 0
+        max: 2000
+      hematocrit:
+        min: 0
+        max: 100
+      hematocrit_percent:
+        min: 0
+        max: 100
+      igfbp7:
+        min: 0
+        max: 100000
+      interleukin_01:
+        min: 0
+        max: 100000
+      interleukin_02:
+        min: 0
+        max: 100000
+      interleukin_02_receptor_soluble:
+        min: 0
+        max: 100000
+      interleukin_05:
+        min: 0
+        max: 100000
+      interleukin_06:
+        min: 0
+        max: 1000000
+      interleukin_08:
+        min: 0
+        max: 1000000
+      interleukin_10:
+        min: 0
+        max: 100000
+      interleukin_13:
+        min: 0
+        max: 100000
+      interleukin_18:
+        min: 0
+        max: 100000
+      kim_1:
+        min: 0
+        max: 100000
+      lipase:
+        min: 0
+        max: 20000
+      macrophages_percent:
+        min: 0
+        max: 100
+      mesothelial:
+        min: 0
+        max: 100
+      nag:
+        min: 0
+        max: 1000
+      ngal:
+        min: 0
+        max: 100000
+      neuron_specific_enolase:
+        min: 0
+        max: 10000
+      nt_pro_bnp:
+        min: 0
+        max: 100000
+      other_absolute:
+        min: 0
+        max: 500000
+      plasma_absolute:
+        min: 0
+        max: 500000
+      po2_ecmo_post:
+        min: 0
+        max: 700
+      po2_ecmo_pre:
+        min: 0
+        max: 700
+      po2_mixed_venous:
+        min: 0
+        max: 200
+      protein:
+        min: 0
+        max: 30
+      protein_to_creatinine_ratio:
+        min: 0
+        max: 50000
+      rbc:
+        min: 0
+        max: 10000000
+      rbc_absolute:
+        min: 0
+        max: 10000000
+      timp_2:
+        min: 0
+        max: 100000
+      timp_2_igfbp7:
+        min: 0
+        max: 1000000
+      triglycerides:
+        min: 0
+        max: 10000
+      tsh:
+        min: 0
+        max: 500
+      wbc_absolute:
+        min: 0
+        max: 500000
+
   # Medication administration continuous table - dose depends on medication category and unit
   medication_admin_continuous:
     med_dose:
@@ -685,6 +833,24 @@ tables:
       WAT:
         min: 0
         max: 12
+      bmat:
+        min: 1
+        max: 4
+      cpot_intubated:
+        min: 0
+        max: 8
+      npi_l:
+        min: 0
+        max: 5
+      npi_r:
+        min: 0
+        max: 5
+      pupil_size_l:
+        min: 0
+        max: 10
+      pupil_size_r:
+        min: 0
+        max: 10
 
   # Position table has no numeric columns
   position: {}
@@ -777,3 +943,9 @@ tables:
       weight_kg:
         min: 30
         max: 1100
+      intracranial_pressure:
+        min: 0
+        max: 100
+      pulse_pressure_variation:
+        min: 0
+        max: 60
