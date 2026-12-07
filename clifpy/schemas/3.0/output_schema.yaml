@@ -39,11 +39,11 @@ columns:
       - lumbar_csf_drain
       - nephrostomy
       - orogastric_nasogastric_tube
-      - orogjejunal_nasojejunal_tube
-      - other
-      - other_cns_drain
-      - other_procedure
+      - orojejunal_nasojejunal_tube
       - ostomy_gi_other
+      - other_cns_drain
+      - other_output
+      - other_procedure
       - paracentesis
       - pd_output
       - pericardial_drain
@@ -70,11 +70,10 @@ columns:
       - cns
       - drains
       - gi
-      - other
+      - other_output
       - procedure
       - renal_replacement_output
       - respiratory
-      - ultrafiltration
       - urine
   - name: output_value
     data_type: DOUBLE

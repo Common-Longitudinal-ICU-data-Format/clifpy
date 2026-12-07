@@ -1,6 +1,6 @@
 # DQA (Validation) API Reference
 
-CLIFpy's Data Quality Assessment (DQA) module provides comprehensive validation organized around three pillars: **Conformance**, **Completeness**, and **Plausibility**. All checks support dual backends (Polars and DuckDB) and return structured result objects.
+CLIFpy's Data Quality Assessment (DQA) module provides comprehensive validation organized around three pillars: **Conformance**, **Completeness**, and **Plausibility**. All checks run on Polars and return structured result objects. Pandas, Polars, and Polars LazyFrames are all accepted as input.
 
 For a user-guide introduction, see [Data Quality Assessment (DQA)](../user-guide/validation.md).
 
@@ -97,6 +97,10 @@ Plausibility checks validate logical consistency, chronological order, and clini
 ### B.1 — Cross-Table Temporal Plausibility
 
 ::: clifpy.utils.validator.check_cross_table_temporal_plausibility
+
+### B.2 — Still Admitted Without Death
+
+::: clifpy.utils.validator.check_still_admitted_without_death
 
 ### C.1 — Overlapping Periods
 

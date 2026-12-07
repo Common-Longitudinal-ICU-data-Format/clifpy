@@ -9,7 +9,7 @@ columns:
     is_group_column: false
   - name: documenting_provider_id
     data_type: VARCHAR
-    required: false
+    required: true
     is_category_column: false
     is_group_column: false
   - name: recorded_dttm
@@ -32,6 +32,7 @@ columns:
       - ams
       - apgar
       - avpu
+      - bmat
       - bps
       - braden_activity
       - braden_friction
@@ -77,6 +78,7 @@ columns:
       - nrs
       - nvps
       - ot_discharge_recommend
+      - other
       - painad
       - pt_discharge_recommend
       - pupil_reactive_l
@@ -132,6 +134,7 @@ columns:
       - spontaneous_awakening_trial_sat
       - spontaneous_breathing_trial_sbt
       - withdrawal
+      - other
   - name: numerical_value
     data_type: DOUBLE
     required: true
@@ -153,6 +156,7 @@ columns:
 
 required_columns:
   - hospitalization_id
+  - documenting_provider_id
   - recorded_dttm
   - assessment_category
   - numerical_value
@@ -168,6 +172,7 @@ group_columns:
 assessment_category_to_group_mapping:
   am_pac: mobility_or_activity
   ams: mobility_or_activity
+  bmat: mobility_or_activity
   apgar: neurological
   avpu: neurological
   bps: pain
@@ -245,3 +250,4 @@ assessment_category_to_group_mapping:
   tof: neurological
   vas: pain
   wat: withdrawal
+  other: other

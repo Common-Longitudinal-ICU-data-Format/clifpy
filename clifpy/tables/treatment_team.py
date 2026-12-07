@@ -3,7 +3,7 @@ import pandas as pd
 from .base_table import BaseTable
 
 
-class Provider(BaseTable):
+class TreatmentTeam(BaseTable):
     """
     Provider involvement intervals for a hospitalization (CLIF 3.0).
 
@@ -21,7 +21,7 @@ class Provider(BaseTable):
         clif_version: Optional[str] = None
     ):
         """
-        Initialize the provider table.
+        Initialize the treatment_team table.
 
         Parameters
         ----------

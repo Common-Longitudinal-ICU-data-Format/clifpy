@@ -13,9 +13,6 @@ import logging
 from pathlib import Path
 
 from clifpy.utils.validator import (
-    # Backend / smoke-test
-    HAS_POLARS,
-    _ACTIVE_BACKEND,
     # Schema loader
     _load_schema,
     _load_validation_rules,
@@ -28,73 +25,57 @@ from clifpy.utils.validator import (
     check_table_exists,
     check_table_presence,
     check_table_presence_polars,
-    check_table_presence_duckdb,
     check_required_columns,
     check_required_columns_polars,
-    check_required_columns_duckdb,
     check_column_dtypes,
     check_column_dtypes_polars,
-    check_column_dtypes_duckdb,
     check_datetime_format,
     check_datetime_format_polars,
-    check_datetime_format_duckdb,
     check_lab_reference_units,
     check_lab_reference_units_polars,
-    check_lab_reference_units_duckdb,
     check_categorical_values,
     check_categorical_values_polars,
-    check_categorical_values_duckdb,
     check_category_group_mapping,
     check_category_group_mapping_polars,
-    check_category_group_mapping_duckdb,
     check_medication_dose_units,
     check_medication_dose_units_polars,
-    check_medication_dose_units_duckdb,
     # Completeness checks
     check_missingness,
     check_missingness_polars,
-    check_missingness_duckdb,
     check_conditional_requirements,
     check_conditional_requirements_polars,
-    check_conditional_requirements_duckdb,
     check_mcide_value_coverage,
     check_mcide_value_coverage_polars,
-    check_mcide_value_coverage_duckdb,
     # Relational integrity
     check_relational_integrity,
     check_relational_integrity_polars,
-    check_relational_integrity_duckdb,
     # Plausibility checks
     check_chronological_order,
     check_chronological_order_polars,
-    check_chronological_order_duckdb,
     check_numeric_range_plausibility,
     check_numeric_range_plausibility_polars,
-    check_numeric_range_plausibility_duckdb,
     check_field_plausibility,
     check_field_plausibility_polars,
-    check_field_plausibility_duckdb,
     check_medication_dose_unit_consistency,
     check_medication_dose_unit_consistency_polars,
-    check_medication_dose_unit_consistency_duckdb,
     check_cross_table_temporal_plausibility,
     check_cross_table_temporal_plausibility_polars,
-    check_cross_table_temporal_plausibility_duckdb,
+    check_still_admitted_without_death,
+    check_still_admitted_without_death_polars,
     check_overlapping_periods,
     check_overlapping_periods_polars,
-    check_overlapping_periods_duckdb,
     check_category_temporal_consistency,
     check_category_temporal_consistency_polars,
-    check_category_temporal_consistency_duckdb,
     check_duplicate_composite_keys,
     check_duplicate_composite_keys_polars,
-    check_duplicate_composite_keys_duckdb,
     # Orchestration
     run_conformance_checks,
     run_completeness_checks,
     run_relational_integrity_checks,
     run_plausibility_checks,
     run_cross_table_plausibility_checks,
+    run_cross_table_plausibility_checks_from_cache,
+    extract_cross_table_cache,
     run_full_dqa,
     # Compatibility layer
     validate_dataframe,
@@ -194,21 +175,7 @@ def adt_schema():
 
 
 # ---------------------------------------------------------------------------
-# 1. Smoke test / backend detection
-# ---------------------------------------------------------------------------
-
-class TestBackendDetection:
-    """Verify the Polars smoke test sets HAS_POLARS and _ACTIVE_BACKEND."""
-
-    def test_has_polars_is_true(self):
-        assert HAS_POLARS is True
-
-    def test_active_backend_is_polars(self):
-        assert _ACTIVE_BACKEND == "polars"
-
-
-# ---------------------------------------------------------------------------
-# 2. Result containers
+# 1. Result containers
 # ---------------------------------------------------------------------------
 
 class TestDQAConformanceResult:
@@ -347,16 +314,6 @@ class TestCheckRequiredColumns:
         assert result.passed is False
         assert result.metrics["total_missing"] == 1
 
-    def test_all_present_duckdb(self, patient_schema):
-        df = pd.DataFrame({"patient_id": ["p1"], "sex_category": ["Male"], "age": [30]})
-        result = check_required_columns_duckdb(df, patient_schema, "patient")
-        assert result.passed is True
-
-    def test_missing_column_duckdb(self, patient_schema):
-        df = pd.DataFrame({"patient_id": ["p1"]})
-        result = check_required_columns_duckdb(df, patient_schema, "patient")
-        assert result.passed is False
-
     def test_dispatcher_returns_result(self, patient_schema):
         lf = pl.LazyFrame({"patient_id": ["p1"], "sex_category": ["Male"]})
         result = check_required_columns(lf, patient_schema, "patient")
@@ -388,15 +345,6 @@ class TestCheckColumnDtypes:
         result = check_column_dtypes_polars(lf, schema, "test")
         # Should either error or warn about the mismatch
         assert len(result.errors) > 0 or len(result.warnings) > 0
-
-    def test_correct_types_duckdb(self, patient_schema):
-        df = pd.DataFrame({
-            "patient_id": ["p1", "p2"],
-            "sex_category": ["Male", "Female"],
-            "age": [30, 40],
-        })
-        result = check_column_dtypes_duckdb(df, patient_schema, "patient")
-        assert result.passed is True
 
     def test_dispatcher(self, patient_schema):
         lf = pl.LazyFrame({"patient_id": ["p1"], "sex_category": ["Male"], "age": [1]})
@@ -430,14 +378,6 @@ class TestCheckDatetimeFormat:
         # String column in place of datetime should produce a warning
         assert len(result.warnings) > 0
 
-    def test_proper_datetime_duckdb(self):
-        df = pd.DataFrame({
-            "ts": pd.to_datetime(["2024-01-01"]),
-            "name": ["a"],
-        })
-        result = check_datetime_format_duckdb(df, self._make_schema(), "test")
-        assert result.passed is True
-
     def test_dispatcher(self):
         from datetime import datetime
         lf = pl.LazyFrame({"ts": [datetime(2024, 1, 1)], "name": ["a"]})
@@ -448,6 +388,26 @@ class TestCheckDatetimeFormat:
 # ---------------------------------------------------------------------------
 # 9. check_lab_reference_units  (Polars + DuckDB)
 # ---------------------------------------------------------------------------
+
+@pytest.fixture
+def clifpy_caplog(caplog):
+    """caplog that still sees clifpy records after setup_logging() has run.
+
+    Constructing any table calls setup_logging(), which sets
+    logging.getLogger('clifpy').propagate = False. caplog's handler sits on the
+    root logger, so once an earlier test in the session has built a table these
+    records stop arriving. Attach directly to the clifpy logger instead.
+    """
+    clifpy_logger = logging.getLogger('clifpy')
+    previous = clifpy_logger.propagate
+    clifpy_logger.addHandler(caplog.handler)
+    clifpy_logger.propagate = True
+    try:
+        yield caplog
+    finally:
+        clifpy_logger.removeHandler(caplog.handler)
+        clifpy_logger.propagate = previous
+
 
 class TestCheckLabReferenceUnits:
 
@@ -482,16 +442,6 @@ class TestCheckLabReferenceUnits:
         lf = pl.LazyFrame({"hospitalization_id": ["h1"]})
         result = check_lab_reference_units_polars(lf, labs_schema, "labs")
         assert result.passed is False
-
-    def test_valid_units_duckdb(self, labs_schema):
-        df = pd.DataFrame({
-            "hospitalization_id": ["h1", "h2"],
-            "lab_category": ["albumin", "creatinine"],
-            "reference_unit": ["g/dL", "mg/dL"],
-            "lab_value": ["3.5", "1.1"],
-        })
-        result = check_lab_reference_units_duckdb(df, labs_schema, "labs")
-        assert result.passed is True
 
     def test_dispatcher(self, labs_schema):
         lf = pl.LazyFrame({
@@ -537,6 +487,46 @@ class TestCheckLabReferenceUnits:
         assert len(result.warnings) > 0
         assert result.metrics["invalid_unit_categories"] == 1
 
+    def test_invalid_unit_finding_shows_expected_and_found(self, labs_schema_canonical):
+        # The report line must name the expected unit and the observed one,
+        # never a '?' placeholder for the category.
+        from clifpy.utils.rule_codes import build_finding
+        lf = pl.LazyFrame({
+            "hospitalization_id": ["h1"],
+            "lab_category": ["albumin"],
+            "reference_unit": ["mg/L"],
+            "lab_value": ["3.5"],
+        })
+        result = check_lab_reference_units_polars(lf, labs_schema_canonical, "labs")
+        warning = result.warnings[0]
+        finding = build_finding(warning["message"], warning["details"])
+        assert "?" not in finding
+        assert "Expected 'g/dl'; found 'mg/L' (1 rows)" in finding
+
+    def test_multi_unit_entry_accepts_each_unit_and_its_variants(self, labs_schema_canonical):
+        # albumin is g/dl in blood but mg/dl in urine: both units, and each
+        # one's spellings, pass; anything else is still flagged.
+        from clifpy.utils.rule_codes import build_finding
+        schema = {**labs_schema_canonical, "lab_reference_units": {"albumin": ["g/dl", "mg/dl"]}}
+        ok = pl.LazyFrame({
+            "hospitalization_id": ["h1", "h2", "h3", "h4"],
+            "lab_category": ["albumin"] * 4,
+            "reference_unit": ["g/dL", "mg/dL", "gram/dl", "mg per dl"],
+            "lab_value": ["3.5", "30", "3.6", "31"],
+        })
+        result = check_lab_reference_units_polars(ok, schema, "labs")
+        assert result.metrics["invalid_unit_categories"] == 0, result.warnings
+
+        bad = pl.LazyFrame({
+            "hospitalization_id": ["h1"],
+            "lab_category": ["albumin"],
+            "reference_unit": ["mg/L"],
+            "lab_value": ["300"],
+        })
+        warning = check_lab_reference_units_polars(bad, schema, "labs").warnings[0]
+        finding = build_finding(warning["message"], warning["details"])
+        assert "Expected 'g/dl' or 'mg/dl'; found 'mg/L' (1 rows)" in finding
+
     def test_canonical_no_units_sentinel_polars(self, labs_schema_canonical):
         # '(no units)' canonical accepts empty reference_unit values.
         lf = pl.LazyFrame({
@@ -548,17 +538,7 @@ class TestCheckLabReferenceUnits:
         result = check_lab_reference_units_polars(lf, labs_schema_canonical, "labs")
         assert result.metrics["invalid_unit_categories"] == 0, result.warnings
 
-    def test_canonical_variant_match_duckdb(self, labs_schema_canonical):
-        df = pd.DataFrame({
-            "hospitalization_id": ["h1", "h2"],
-            "lab_category": ["albumin", "creatinine"],
-            "reference_unit": ["g per dL", "mg.dl"],
-            "lab_value": ["3.5", "1.1"],
-        })
-        result = check_lab_reference_units_duckdb(df, labs_schema_canonical, "labs")
-        assert result.metrics["invalid_unit_categories"] == 0, result.warnings
-
-    def test_canonical_variant_logs_and_details_polars(self, labs_schema_canonical, caplog):
+    def test_canonical_variant_logs_and_details_polars(self, labs_schema_canonical, clifpy_caplog):
         """Schema-summary INFO log + per-category details capture variant-lookup state."""
         lf = pl.LazyFrame({
             "hospitalization_id": ["h1", "h2", "h3", "h4"],
@@ -566,11 +546,11 @@ class TestCheckLabReferenceUnits:
             "reference_unit": ["g/dL", "g per dL", "mg.dl", "mg/L"],  # 1 canonical, 2 via variant, 1 bad
             "lab_value": ["3.5", "3.6", "1.1", "99"],
         })
-        with caplog.at_level(logging.INFO, logger="clifpy.utils.validator"):
+        with clifpy_caplog.at_level(logging.INFO, logger="clifpy.utils.validator"):
             result = check_lab_reference_units_polars(lf, labs_schema_canonical, "labs")
 
         # Summary INFO line fires and mentions the variants map.
-        summary_msgs = [r.getMessage() for r in caplog.records if "allowed_unit_variants present" in r.getMessage()]
+        summary_msgs = [r.getMessage() for r in clifpy_caplog.records if "allowed_unit_variants present" in r.getMessage()]
         assert summary_msgs, "expected INFO summary about allowed_unit_variants"
 
         # albumin entry: mixed canonical + variant + invalid.
@@ -587,7 +567,7 @@ class TestCheckLabReferenceUnits:
         assert albumin_details['matched_via_variant_records'] == 1
         assert albumin_details['invalid_records'] == 1
 
-    def test_summary_log_when_no_variants_map(self, labs_schema, caplog):
+    def test_summary_log_when_no_variants_map(self, labs_schema, clifpy_caplog):
         """INFO log indicates when the schema has no allowed_unit_variants map."""
         lf = pl.LazyFrame({
             "hospitalization_id": ["h1"],
@@ -595,9 +575,9 @@ class TestCheckLabReferenceUnits:
             "reference_unit": ["g/dL"],
             "lab_value": ["3.5"],
         })
-        with caplog.at_level(logging.INFO, logger="clifpy.utils.validator"):
+        with clifpy_caplog.at_level(logging.INFO, logger="clifpy.utils.validator"):
             check_lab_reference_units_polars(lf, labs_schema, "labs")
-        summary_msgs = [r.getMessage() for r in caplog.records if "allowed_unit_variants NOT present" in r.getMessage()]
+        summary_msgs = [r.getMessage() for r in clifpy_caplog.records if "allowed_unit_variants NOT present" in r.getMessage()]
         assert summary_msgs, "expected INFO summary noting absence of variants map"
 
     def test_canonical_fallback_without_variants_map_polars(self):
@@ -633,17 +613,6 @@ class TestCheckCategoricalValues:
         result = check_categorical_values_polars(lf, patient_schema, "patient")
         # mCIDE non-conformance is reported as a warning (non-blocking),
         # so `passed` stays True and the finding lives in `warnings`.
-        assert len(result.warnings) > 0
-        assert result.warnings[0]['details']['column'] == 'sex_category'
-
-    def test_all_valid_duckdb(self, patient_schema):
-        df = pd.DataFrame({"patient_id": ["p1"], "sex_category": ["Female"], "age": [25]})
-        result = check_categorical_values_duckdb(df, patient_schema, "patient")
-        assert result.passed is True
-
-    def test_invalid_value_duckdb(self, patient_schema):
-        df = pd.DataFrame({"patient_id": ["p1"], "sex_category": ["Alien"], "age": [25]})
-        result = check_categorical_values_duckdb(df, patient_schema, "patient")
         assert len(result.warnings) > 0
         assert result.warnings[0]['details']['column'] == 'sex_category'
 
@@ -700,26 +669,6 @@ class TestCheckCategoryGroupMapping:
         assert result.passed is True
         assert len(result.info) > 0
 
-    def test_valid_mapping_duckdb(self, mapping_schema):
-        df = pd.DataFrame({
-            "test_category": ["albumin", "amiodarone", "argatroban"],
-            "test_group": ["fluids_electrolytes", "cardiac", "anticoagulation"],
-        })
-        result = check_category_group_mapping_duckdb(df, mapping_schema, "test_table")
-        assert result.passed is True
-        assert len(result.warnings) == 0
-        assert result.metrics["test_category_to_group_mapping_mismatch_count"] == 0
-
-    def test_mismatched_mapping_duckdb(self, mapping_schema):
-        df = pd.DataFrame({
-            "test_category": ["albumin", "amiodarone"],
-            "test_group": ["fluids_electrolytes", "WRONG_GROUP"],
-        })
-        result = check_category_group_mapping_duckdb(df, mapping_schema, "test_table")
-        assert result.passed is True  # warnings only
-        assert len(result.warnings) > 0
-        assert result.metrics["test_category_to_group_mapping_mismatch_count"] == 1
-
     def test_dispatcher(self, mapping_schema):
         lf = pl.LazyFrame({
             "test_category": ["albumin"],
@@ -770,20 +719,6 @@ class TestCheckMissingness:
         result = check_missingness_polars(lf, patient_schema, "patient")
         assert result.passed is False  # empty DF is an error
 
-    def test_no_nulls_duckdb(self, patient_schema):
-        df = pd.DataFrame({"patient_id": ["p1", "p2"], "sex_category": ["Male", "Female"]})
-        result = check_missingness_duckdb(df, patient_schema, "patient")
-        assert result.passed is True
-
-    def test_high_missingness_duckdb(self, patient_schema):
-        df = pd.DataFrame({
-            "patient_id": ["p1", None, None, None],
-            "sex_category": ["Male", None, None, None],
-        })
-        result = check_missingness_duckdb(df, patient_schema, "patient",
-                                          error_threshold=50.0, warning_threshold=10.0)
-        assert result.passed is False
-
     def test_warning_threshold(self, patient_schema):
         # 1 out of 5 null = 20% — above warning (10%) but below error (50%)
         lf = pl.LazyFrame({
@@ -833,14 +768,6 @@ class TestCheckConditionalRequirements:
         })
         result = check_conditional_requirements_polars(lf, "adt", self._conditions())
         assert len(result.warnings) > 0
-
-    def test_satisfied_duckdb(self):
-        df = pd.DataFrame({
-            "location_category": ["icu", "ward"],
-            "location_type": ["general_icu", None],
-        })
-        result = check_conditional_requirements_duckdb(df, "adt", self._conditions())
-        assert result.passed is True
 
     def test_default_conditions_for_adt(self):
         """Passing conditions=None for adt should use built-in defaults."""
@@ -896,15 +823,6 @@ class TestCheckConditionalRequirements:
         result = check_conditional_requirements_polars(lf, "adt")
         assert len(result.warnings) > 0
 
-    def test_default_conditions_duckdb_loads_from_rules(self):
-        """DuckDB backend picks up rules from validation_rules.yaml when conditions=None."""
-        df = pd.DataFrame({
-            "location_category": ["icu", "icu"],
-            "location_type": [None, None],
-        })
-        result = check_conditional_requirements_duckdb(df, "adt")
-        assert len(result.warnings) > 0
-
     def test_no_conditions_for_unlisted_table(self):
         """A table not in validation_rules.yaml returns empty conditions."""
         conditions = _get_default_conditions("nonexistent_table_xyz")
@@ -948,44 +866,6 @@ class TestCheckConditionalRequirements:
         assert len(result.warnings) > 0
         assert "IMV AC-VC" in result.warnings[0]["message"]
 
-    def test_compound_condition_satisfied_duckdb(self):
-        """DuckDB compound condition satisfied → no warnings."""
-        conditions = [{
-            "when_column": "device_category",
-            "when_value": ["IMV"],
-            "and_column": "mode_category",
-            "and_value": ["Assist Control-Volume Control"],
-            "then_required": ["tidal_volume_set"],
-            "description": "IMV AC-VC requires tidal_volume_set",
-        }]
-        df = pd.DataFrame({
-            "device_category": ["IMV", "CPAP"],
-            "mode_category": ["Assist Control-Volume Control", "Pressure Support/CPAP"],
-            "tidal_volume_set": [500.0, None],
-        })
-        result = check_conditional_requirements_duckdb(df, "respiratory_support", conditions)
-        assert result.passed is True
-        assert len(result.warnings) == 0
-
-    def test_compound_condition_violated_duckdb(self):
-        """DuckDB compound condition violated → warning."""
-        conditions = [{
-            "when_column": "device_category",
-            "when_value": ["IMV"],
-            "and_column": "mode_category",
-            "and_value": ["Pressure Control"],
-            "then_required": ["pressure_control_set"],
-            "description": "IMV PC requires pressure_control_set",
-        }]
-        df = pd.DataFrame({
-            "device_category": ["IMV", "IMV"],
-            "mode_category": ["Pressure Control", "Pressure Control"],
-            "pressure_control_set": [None, None],
-        })
-        result = check_conditional_requirements_duckdb(df, "respiratory_support", conditions)
-        assert len(result.warnings) > 0
-
-
 # ---------------------------------------------------------------------------
 # 13. check_mcide_value_coverage  (Polars + DuckDB)
 # ---------------------------------------------------------------------------
@@ -1014,15 +894,6 @@ class TestCheckMcideValueCoverage:
         assert cov["coverage_percent"] < 100.0
         assert "Female" in cov["missing_values"]
 
-    def test_full_coverage_duckdb(self, patient_schema):
-        df = pd.DataFrame({
-            "patient_id": ["p1", "p2", "p3"],
-            "sex_category": ["Male", "Female", "Unknown"],
-            "age": [1, 2, 3],
-        })
-        result = check_mcide_value_coverage_duckdb(df, patient_schema, "patient")
-        assert result.passed is True
-
     def test_dispatcher(self, patient_schema):
         lf = pl.LazyFrame({"patient_id": ["p1"], "sex_category": ["Male"], "age": [1]})
         result = check_mcide_value_coverage(lf, patient_schema, "patient")
@@ -1050,18 +921,6 @@ class TestCheckRelationalIntegrity:
         result = check_relational_integrity_polars(source, ref, "labs", "patient", "patient_id")
         assert result.metrics["orphan_ids"] == 1
         assert len(result.warnings) > 0
-
-    def test_no_orphans_duckdb(self):
-        src = pd.DataFrame({"patient_id": ["p1", "p2"]})
-        ref = pd.DataFrame({"patient_id": ["p1", "p2", "p3"]})
-        result = check_relational_integrity_duckdb(src, ref, "labs", "patient", "patient_id")
-        assert result.passed is True
-
-    def test_orphans_detected_duckdb(self):
-        src = pd.DataFrame({"patient_id": ["p1", "p99"]})
-        ref = pd.DataFrame({"patient_id": ["p1"]})
-        result = check_relational_integrity_duckdb(src, ref, "labs", "patient", "patient_id")
-        assert result.metrics["orphan_ids"] == 1
 
     # -- Bidirectional dispatcher tests --
 
@@ -1265,6 +1124,156 @@ class TestRunRelationalIntegrityChecks:
         assert res.metrics["reverse_coverage_percent"] == 100.0
 
 
+# ---------------------------------------------------------------------------
+# 14c. P.9 still_admitted hospitalizations without a patient death
+# ---------------------------------------------------------------------------
+
+def _p9_hosp(**overrides):
+    """Hospitalization frame for P.9 tests (values already lowercased).
+
+    H1 still_admitted + dttm, patient died        -> ok
+    H2 still_admitted + dttm, patient alive       -> violation
+    H3 still_admitted, no dttm                    -> not applicable
+    H4 home + dttm                                -> not applicable
+    H5 still_admitted + dttm, same patient as H2  -> violation (2nd hosp)
+    """
+    data = {
+        "hospitalization_id": ["H1", "H2", "H3", "H4", "H5"],
+        "patient_id": ["P1", "P2", "P2", "P3", "P2"],
+        "discharge_category": ["still_admitted", "still_admitted", "still_admitted",
+                               "home", "still_admitted"],
+        "discharge_dttm": pd.to_datetime(
+            ["2024-01-01", "2024-01-02", None, "2024-01-03", "2024-01-04"]),
+        "admission_dttm": pd.to_datetime(["2023-12-01"] * 5),
+    }
+    data.update(overrides)
+    return pd.DataFrame(data)
+
+
+def _p9_patient():
+    return pd.DataFrame({
+        "patient_id": ["P1", "P2", "P3"],
+        "death_dttm": pd.to_datetime(["2024-01-01", None, None]),
+    })
+
+
+class TestStillAdmittedWithoutDeath:
+
+    def test_counts_unique_hospitalizations(self):
+        result = check_still_admitted_without_death_polars(
+            pl.from_pandas(_p9_hosp()).lazy(), pl.from_pandas(_p9_patient()).lazy())
+        assert isinstance(result, DQAPlausibilityResult)
+        assert result.check_type == "still_admitted_without_death"
+        assert result.table_name == "hospitalization"
+        assert result.metrics["still_admitted_with_discharge"] == 3
+        assert result.metrics["hospitalizations_without_death"] == 2
+        assert result.metrics["percent_without_death"] == 66.7
+        # Warning-only: never fails the table, and carries no ID sample.
+        assert result.passed is True
+        assert len(result.errors) == 0
+        assert len(result.warnings) == 1
+        assert "2/3 hospitalizations" in result.warnings[0]["message"]
+        assert "sample_ids" not in result.warnings[0]["details"]
+        assert result.warnings[0]["details"]["column"] == "discharge_category"
+        assert result.atomic_total == 1
+        assert result.atomic_passed == 1
+
+    def test_not_triggered_when_no_still_admitted(self):
+        hosp = _p9_hosp(discharge_category=["home"] * 5)
+        result = check_still_admitted_without_death_polars(
+            pl.from_pandas(hosp).lazy(), pl.from_pandas(_p9_patient()).lazy())
+        assert result.warnings == []
+        assert any("not triggered" in i["message"] for i in result.info)
+        assert result.atomic_total == 0
+        assert result.atomic_passed == 0
+
+    def test_all_have_death_is_info(self):
+        hosp = _p9_hosp().iloc[:1]  # H1 only, patient P1 died
+        result = check_still_admitted_without_death_polars(
+            pl.from_pandas(hosp).lazy(), pl.from_pandas(_p9_patient()).lazy())
+        assert result.warnings == []
+        assert any(i["message"].startswith("All 1 still_admitted") for i in result.info)
+        assert result.metrics["hospitalizations_without_death"] == 0
+        assert result.atomic_total == 1
+        assert result.atomic_passed == 1
+
+    def test_missing_columns_skips(self):
+        patient = _p9_patient().drop(columns=["death_dttm"])
+        result = check_still_admitted_without_death_polars(
+            pl.from_pandas(_p9_hosp()).lazy(), pl.from_pandas(patient).lazy())
+        assert result.warnings == []
+        assert result.info[0]["message"].startswith("Missing columns")
+        assert result.atomic_total == 0
+
+    def test_string_discharge_dttm_blank_is_null(self):
+        """A string-typed discharge_dttm with '' counts as missing (P.3/K.5 convention)."""
+        hosp = _p9_hosp(discharge_dttm=["2024-01-01", "", "", "2024-01-03", "   "])
+        result = check_still_admitted_without_death_polars(
+            pl.from_pandas(hosp).lazy(), pl.from_pandas(_p9_patient()).lazy())
+        # Only H1 has a populated discharge_dttm among still_admitted rows
+        assert result.metrics["still_admitted_with_discharge"] == 1
+        assert result.metrics["hospitalizations_without_death"] == 0
+
+    def test_runner_normalizes_21_spelling_and_pandas_input(self):
+        """2.1 'Still Admitted' goes through the runner's case-normalisation."""
+        hosp = _p9_hosp(discharge_category=["Still Admitted", "STILL_ADMITTED",
+                                            "still_admitted", "Home", "Still Admitted"])
+        results = run_cross_table_plausibility_checks([
+            MockTable("hospitalization", hosp), MockTable("patient", _p9_patient())])
+        res = results["hospitalization"]["still_admitted_without_death"]
+        assert res.metrics["still_admitted_with_discharge"] == 3
+        assert res.metrics["hospitalizations_without_death"] == 2
+        assert len(res.warnings) == 1
+
+    def test_runner_skips_without_patient(self):
+        results = run_cross_table_plausibility_checks([
+            MockTable("hospitalization", _p9_hosp())])
+        assert "hospitalization" not in results
+
+    def test_cache_path_matches_full_path(self):
+        tables = [MockTable("hospitalization", _p9_hosp()),
+                  MockTable("patient", _p9_patient())]
+        full = run_cross_table_plausibility_checks(tables)
+        caches = {t.table_name: extract_cross_table_cache(t) for t in tables}
+        assert caches["hospitalization"]["still_admitted_df"].height == 3
+        assert caches["patient"]["death_patient_ids"].height == 1
+        cached = run_cross_table_plausibility_checks_from_cache(caches)
+        a = full["hospitalization"]["still_admitted_without_death"]
+        b = cached["hospitalization"]["still_admitted_without_death"]
+        assert a.metrics == b.metrics
+        assert a.warnings == b.warnings
+        assert (a.atomic_total, a.atomic_passed) == (b.atomic_total, b.atomic_passed)
+
+    def test_run_full_dqa_surfaces_p9(self):
+        from clifpy.utils.rule_codes import enrich_issue
+        from clifpy.utils.report_generator import collect_dqa_issues
+        schema = _load_schema("hospitalization")
+        tables = [MockTable("hospitalization", _p9_hosp()),
+                  MockTable("patient", _p9_patient())]
+        results = run_full_dqa(_p9_hosp(), schema, "hospitalization", tables=tables)
+        p9 = results["plausibility"]["still_admitted_without_death"]
+        assert p9["check_type"] == "still_admitted_without_death"
+        assert p9["atomic_total"] == 1
+        issue = dict(p9["warnings"][0], category="plausibility",
+                     check_type="still_admitted_without_death", severity="warning")
+        assert enrich_issue(issue)["rule_code"] == "P.9"
+        # Report collector must accept the result (requires atomic counts)
+        collect_dqa_issues(results)
+
+    @pytest.mark.parametrize("version", ["2.1", "3.0"])
+    def test_schema_check_counts_include_p9(self, version):
+        """The hospitalization plausibility denominator counts P.9 once.
+
+        Derivation at both versions: P.1 chronological_order 1 + P.2
+        numeric_range (age_at_admission) 1 + P.3 field_plausibility 1 +
+        P.6 category_temporal_consistency 2 (one per category column) +
+        P.7 duplicate_composite_keys 1 + P.9 still_admitted_without_death 1.
+        """
+        from clifpy.utils.validator import get_schema_check_counts
+        counts = get_schema_check_counts("hospitalization", clif_version=version)
+        assert counts["plausibility"] == 7
+
+
 class TestRunFullDqa:
 
     def test_result_structure(self, patient_schema):
@@ -1324,15 +1333,6 @@ class TestCheckTablePresence:
         assert result.passed is False
         assert result.metrics["row_count"] == 0
         assert any("0 rows" in e["message"] for e in result.errors)
-
-    def test_no_columns_fails(self):
-        # A DataFrame with no columns (and therefore no rows)
-        df = pd.DataFrame()
-        result = check_table_presence_duckdb(df, "test_table")
-        assert result.passed is False
-        assert result.metrics["column_count"] == 0
-        assert any("no columns" in e["message"] for e in result.errors)
-
 
 # ---------------------------------------------------------------------------
 # 15. Orchestration: run_conformance_checks / run_completeness_checks
@@ -1602,50 +1602,44 @@ class TestCheckFieldPlausibility:
             "description": "Non-ICU locations should not have ICU location_type",
         }]
 
-    def _run(self, backend, df):
-        if backend == "polars":
-            return check_field_plausibility_polars(
-                pl.from_pandas(df).lazy(), "adt", self._rules())
-        return check_field_plausibility_duckdb(df, "adt", self._rules())
+    def _run(self, df):
+        return check_field_plausibility_polars(
+            pl.from_pandas(df).lazy(), "adt", self._rules())
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_empty_strings_are_absent_not_violations(self, backend):
+    def test_empty_strings_are_absent_not_violations(self):
         df = pd.DataFrame({
             "location_category": ["ward", "ed"],
             "location_type": ["", ""],
         })
-        result = self._run(backend, df)
+        result = self._run(df)
         assert result.metrics["violations_by_rule"] == {}
         assert result.metrics["empty_string_columns"] == {"location_type": 2}
         messages = [w["message"] for w in result.warnings]
         assert any("convert '' to null" in m for m in messages)
         assert not any("plausibility violation" in m for m in messages)
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_real_values_still_violate(self, backend):
+    def test_real_values_still_violate(self):
         df = pd.DataFrame({
             "location_category": ["ward", "ward", "icu"],
             "location_type": ["general_icu", "", "general_icu"],
         })
-        result = self._run(backend, df)
+        result = self._run(df)
         stats = result.metrics["violations_by_rule"][
             "Non-ICU locations should not have ICU location_type"]
         assert stats["violations"] == 1
         assert stats["total_applicable"] == 2
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_nulls_pass_clean(self, backend):
+    def test_nulls_pass_clean(self):
         df = pd.DataFrame({
             "location_category": ["ward", "ed"],
             "location_type": [None, None],
         })
-        result = self._run(backend, df)
+        result = self._run(df)
         assert result.metrics["violations_by_rule"] == {}
         assert result.metrics["empty_string_columns"] == {}
         assert len(result.warnings) == 0
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_when_not_null_variant_ignores_empty_when_values(self, backend):
+    def test_when_not_null_variant_ignores_empty_when_values(self):
         rules = [{
             "when_column": "discharge_dttm",
             "when_not_null": True,
@@ -1658,13 +1652,26 @@ class TestCheckFieldPlausibility:
             "discharge_dttm": ["2024-01-01", "", None],
             "discharge_category": ["Still Admitted", "Still Admitted", "Still Admitted"],
         })
-        if backend == "polars":
-            result = check_field_plausibility_polars(
-                pl.from_pandas(df).lazy(), "hospitalization", rules)
-        else:
-            result = check_field_plausibility_duckdb(df, "hospitalization", rules)
+        result = check_field_plausibility_polars(
+            pl.from_pandas(df).lazy(), "hospitalization", rules)
         stats = result.metrics["violations_by_rule"][rules[0]["description"]]
         assert stats["total_applicable"] == 1
+        assert stats["violations"] == 1
+
+    @pytest.mark.parametrize("spelling", ["still_admitted", "Still Admitted"])
+    def test_still_admitted_rule_matches_both_spellings(self, spelling):
+        """The shipped P.3 rule must fire on 3.0 (still_admitted) and 2.1 data.
+
+        It previously listed only 'Still Admitted', so 3.0 data never matched.
+        """
+        rules = _load_validation_rules()["field_plausibility_rules"]["hospitalization"]
+        df = pl.DataFrame({
+            "discharge_dttm": pd.to_datetime(["2024-01-01", "2024-01-02"]),
+            "discharge_category": [spelling.lower(), "home"],
+        })
+        result = check_field_plausibility_polars(df.lazy(), "hospitalization", rules)
+        stats = list(result.metrics["violations_by_rule"].values())[0]
+        assert stats["total_applicable"] == 2
         assert stats["violations"] == 1
 
 
@@ -1692,35 +1699,31 @@ class TestCheckMedicationDoseUnits:
         },
     }
 
-    def _run(self, backend, df, schema, table="medication_admin_continuous"):
-        if backend == "polars":
-            return check_medication_dose_units_polars(
-                pl.from_pandas(df).lazy(), schema, table)
-        return check_medication_dose_units_duckdb(df, schema, table)
+    def _run(self, df, schema, table="medication_admin_continuous"):
+        return check_medication_dose_units_polars(
+            pl.from_pandas(df).lazy(), schema, table)
 
     def _warnings_for(self, result, category):
         return [w for w in result.warnings
                 if w["details"].get("med_category") == category]
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_continuous_numerator_match_passes(self, backend):
+    def test_continuous_numerator_match_passes(self):
         df = pd.DataFrame({
             "med_category": ["norepinephrine", "norepinephrine"],
             "med_dose_unit": ["mcg/kg/min", " MCG/HR "],
         })
-        result = self._run(backend, df, self.CONT_SCHEMA)
+        result = self._run(df, self.CONT_SCHEMA)
         assert self._warnings_for(result, "norepinephrine") == []
         assert result.metrics["categories_with_mismatch"] == 0
         assert result.metrics["mismatched_records"] == 0
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_full_rate_expected_requires_exact_unit(self, backend):
+    def test_full_rate_expected_requires_exact_unit(self):
         # sodium_bicarbonate expects the full rate 'ml/hr': bare 'ml' mismatches
         df = pd.DataFrame({
             "med_category": ["sodium_bicarbonate", "sodium_bicarbonate"],
             "med_dose_unit": ["ml/hr", "ml"],
         })
-        result = self._run(backend, df, self.CONT_SCHEMA)
+        result = self._run(df, self.CONT_SCHEMA)
         warns = self._warnings_for(result, "sodium_bicarbonate")
         assert len(warns) == 1
         details = warns[0]["details"]
@@ -1728,22 +1731,36 @@ class TestCheckMedicationDoseUnits:
         assert details["mismatched_records"] == 1
         assert details["top_mismatched_units"][0]["med_dose_unit"] == "ml"
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_no_slash_expected_unit_passes(self, backend):
+    def test_rate_expected_matches_on_numerator_any_basis(self):
+        # Upstream mCIDE lists full rate units (mcg/kg/min). A site recording
+        # the same numerator on another weight/time basis must still pass;
+        # a different numerator, or a non-rate unit, must not.
+        schema = {"med_category_to_dose_unit_mapping": {"norepinephrine": "mcg/kg/min"}}
+        df = pd.DataFrame({
+            "med_category": ["norepinephrine"] * 4,
+            "med_dose_unit": ["mcg/kg/min", "mcg/min", "mg/min", "mcg"],
+        })
+        result = self._run(df, schema)
+        warns = self._warnings_for(result, "norepinephrine")
+        assert len(warns) == 1
+        details = warns[0]["details"]
+        assert details["matched_records"] == 2
+        assert {u["med_dose_unit"] for u in details["top_mismatched_units"]} == {"mg/min", "mcg"}
+
+    def test_no_slash_expected_unit_passes(self):
         df = pd.DataFrame({
             "med_category": ["nitric_oxide"],
             "med_dose_unit": ["ppm"],
         })
-        result = self._run(backend, df, self.CONT_SCHEMA)
+        result = self._run(df, self.CONT_SCHEMA)
         assert self._warnings_for(result, "nitric_oxide") == []
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_continuous_numerator_mismatch_warns(self, backend):
+    def test_continuous_numerator_mismatch_warns(self):
         df = pd.DataFrame({
             "med_category": ["norepinephrine"] * 3,
             "med_dose_unit": ["mcg/kg/min", "mg/hr", "mg/hr"],
         })
-        result = self._run(backend, df, self.CONT_SCHEMA)
+        result = self._run(df, self.CONT_SCHEMA)
         warns = self._warnings_for(result, "norepinephrine")
         assert len(warns) == 1
         details = warns[0]["details"]
@@ -1751,39 +1768,36 @@ class TestCheckMedicationDoseUnits:
         assert details["mismatched_records"] == 2
         assert result.metrics["categories_with_mismatch"] == 1
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_multi_unit_list_accepts_any(self, backend):
+    def test_multi_unit_list_accepts_any(self):
         # epoprostenol (IV vs inhaled formulations) accepts ng or mcg
         df = pd.DataFrame({
             "med_category": ["epoprostenol"] * 3,
             "med_dose_unit": ["ng/kg/min", "mcg/kg/min", "mg/hr"],
         })
-        result = self._run(backend, df, self.CONT_SCHEMA)
+        result = self._run(df, self.CONT_SCHEMA)
         warns = self._warnings_for(result, "epoprostenol")
         assert len(warns) == 1
         assert warns[0]["details"]["matched_records"] == 2
         assert warns[0]["details"]["mismatched_records"] == 1
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_intermittent_requires_exact_match(self, backend):
+    def test_intermittent_requires_exact_match(self):
         df = pd.DataFrame({
             "med_category": ["acetaminophen"] * 3,
             "med_dose_unit": ["mg", "mg/hr", "g"],
         })
-        result = self._run(backend, df, self.INT_SCHEMA,
+        result = self._run(df, self.INT_SCHEMA,
                            table="medication_admin_intermittent")
         warns = self._warnings_for(result, "acetaminophen")
         assert len(warns) == 1
         assert warns[0]["details"]["matched_records"] == 1
         assert warns[0]["details"]["mismatched_records"] == 2
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_unknown_and_absent_categories(self, backend):
+    def test_unknown_and_absent_categories(self):
         df = pd.DataFrame({
             "med_category": ["mystery_med"],
             "med_dose_unit": ["mg"],
         })
-        result = self._run(backend, df, self.CONT_SCHEMA)
+        result = self._run(df, self.CONT_SCHEMA)
         # unknown data category: metric + info, never a warning
         assert result.metrics["unknown_categories"] == [
             {"med_category": "mystery_med", "count": 1}]
@@ -1793,36 +1807,33 @@ class TestCheckMedicationDoseUnits:
         assert any("'norepinephrine': not present in data" in m for m in infos)
         assert result.metrics["categories_checked"] == 0
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_null_category_rows_are_skipped(self, backend):
+    def test_null_category_rows_are_skipped(self):
         df = pd.DataFrame({
             "med_category": [None, "norepinephrine"],
             "med_dose_unit": ["mg", "mcg/kg/min"],
         })
-        result = self._run(backend, df, self.CONT_SCHEMA)
+        result = self._run(df, self.CONT_SCHEMA)
         assert result.errors == [] and result.warnings == []
         assert result.metrics["total_records"] == 1
         assert "unknown_categories" not in result.metrics
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_schema_without_mapping_degrades_gracefully(self, backend):
+    def test_schema_without_mapping_degrades_gracefully(self):
         df = pd.DataFrame({
             "med_category": ["norepinephrine"],
             "med_dose_unit": ["mcg/kg/min"],
         })
-        result = self._run(backend, df, {})
+        result = self._run(df, {})
         assert result.atomic_total == 0
         assert result.warnings == [] and result.errors == []
         assert any("No med_category dose unit mapping" in i["message"]
                    for i in result.info)
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_null_and_empty_units_excluded_with_advisory(self, backend):
+    def test_null_and_empty_units_excluded_with_advisory(self):
         df = pd.DataFrame({
             "med_category": ["norepinephrine"] * 3,
             "med_dose_unit": ["mcg/kg/min", "", None],
         })
-        result = self._run(backend, df, self.CONT_SCHEMA)
+        result = self._run(df, self.CONT_SCHEMA)
         assert self._warnings_for(result, "norepinephrine") == []
         assert result.metrics["total_records"] == 1
         empties = [w for w in result.warnings
@@ -1830,14 +1841,13 @@ class TestCheckMedicationDoseUnits:
         assert len(empties) == 1
         assert empties[0]["details"]["empty_string_rows"] == 1
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_volume_infusion_rate_unit_subcheck(self, backend):
+    def test_volume_infusion_rate_unit_subcheck(self):
         df = pd.DataFrame({
             "med_category": ["norepinephrine"] * 3,
             "med_dose_unit": ["mcg/kg/min"] * 3,
             "volume_infusion_rate_unit": ["ml/hr", "l/hr", None],
         })
-        result = self._run(backend, df, self.CONT_SCHEMA)
+        result = self._run(df, self.CONT_SCHEMA)
         vol = result.metrics["volume_infusion_rate_unit"]
         assert vol["matched_records"] == 1
         assert vol["mismatched_records"] == 1
@@ -1846,19 +1856,17 @@ class TestCheckMedicationDoseUnits:
         assert result.atomic_total == len(
             self.CONT_SCHEMA["med_category_to_dose_unit_mapping"]) + 1
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_volume_column_absent_is_skipped(self, backend):
+    def test_volume_column_absent_is_skipped(self):
         df = pd.DataFrame({
             "med_category": ["norepinephrine"],
             "med_dose_unit": ["mcg/kg/min"],
         })
-        result = self._run(backend, df, self.CONT_SCHEMA)
+        result = self._run(df, self.CONT_SCHEMA)
         assert "volume_infusion_rate_unit" not in result.metrics
         assert result.atomic_total == len(
             self.CONT_SCHEMA["med_category_to_dose_unit_mapping"])
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_intermittent_ignores_volume_key(self, backend):
+    def test_intermittent_ignores_volume_key(self):
         schema = dict(self.INT_SCHEMA,
                       expected_volume_infusion_rate_unit="ml/hr")
         df = pd.DataFrame({
@@ -1866,13 +1874,12 @@ class TestCheckMedicationDoseUnits:
             "med_dose_unit": ["mg"],
             "volume_infusion_rate_unit": ["l/hr"],
         })
-        result = self._run(backend, df, schema,
+        result = self._run(df, schema,
                            table="medication_admin_intermittent")
         assert "volume_infusion_rate_unit" not in result.metrics
         assert result.warnings == []
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_report_enrichment_shows_units_and_rule_code(self, backend):
+    def test_report_enrichment_shows_units_and_rule_code(self):
         # The report layer must render rule code C.8, the category as the
         # column field, and expected-vs-observed units in the finding text.
         from clifpy.utils.rule_codes import enrich_issue
@@ -1880,7 +1887,7 @@ class TestCheckMedicationDoseUnits:
             "med_category": ["norepinephrine"],
             "med_dose_unit": ["mg/hr"],
         })
-        result = self._run(backend, df, self.CONT_SCHEMA)
+        result = self._run(df, self.CONT_SCHEMA)
         warn = self._warnings_for(result, "norepinephrine")[0]
         issue = enrich_issue({
             "category": "conformance", "check_type": "medication_dose_units",
@@ -1909,35 +1916,92 @@ class TestMedicationDoseUnitConsistencyExemptions:
     """P.4 shape check: exempt_units (validation_rules.yaml) lets valid
     non-rate units like nitric_oxide's 'ppm' through for continuous meds."""
 
-    def _run(self, backend, df, table="medication_admin_continuous"):
-        if backend == "polars":
-            return check_medication_dose_unit_consistency_polars(
-                pl.from_pandas(df).lazy(), table)
-        return check_medication_dose_unit_consistency_duckdb(df, table)
+    def _run(self, df, table="medication_admin_continuous"):
+        return check_medication_dose_unit_consistency_polars(
+            pl.from_pandas(df).lazy(), table)
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_ppm_exempt_for_continuous(self, backend):
+    def test_ppm_exempt_for_continuous(self):
         df = pd.DataFrame({
             "med_category": ["nitric_oxide", "norepinephrine"],
             "med_dose_unit": ["ppm", "mcg/kg/min"],
         })
-        result = self._run(backend, df)
+        result = self._run(df)
         assert result.metrics["unit_pattern_violations"] == 0
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_non_exempt_discrete_unit_still_flagged(self, backend):
+    def test_non_exempt_discrete_unit_still_flagged(self):
         df = pd.DataFrame({
             "med_category": ["norepinephrine", "norepinephrine"],
             "med_dose_unit": ["mg", "mcg/kg/min"],
         })
-        result = self._run(backend, df)
+        result = self._run(df)
         assert result.metrics["unit_pattern_violations"] == 1
 
-    @pytest.mark.parametrize("backend", ["polars", "duckdb"])
-    def test_intermittent_unaffected_by_exemptions(self, backend):
+    def test_intermittent_unaffected_by_exemptions(self):
         df = pd.DataFrame({
             "med_category": ["acetaminophen", "acetaminophen"],
             "med_dose_unit": ["mg", "mg/hr"],
         })
-        result = self._run(backend, df, table="medication_admin_intermittent")
+        result = self._run(df, table="medication_admin_intermittent")
         assert result.metrics["unit_pattern_violations"] == 1
+
+
+# ---------------------------------------------------------------------------
+# CLIF 3.0 vocabulary in the shipped rules, and BOOLEAN columns
+# ---------------------------------------------------------------------------
+
+class TestShippedRulesMatchClif30Values:
+    """The rules in validation_rules.yaml must fire on 3.0-spelled values,
+    not only on the 2.1 spellings they were written with."""
+
+    def _violations(self, df, table):
+        result = check_conditional_requirements_polars(pl.from_pandas(df).lazy(), table)
+        return {w["details"]["required_column"] for w in result.warnings}
+
+    @pytest.mark.parametrize("device,missing", [
+        ("hfnc", "lpm_set"), ("High Flow NC", "lpm_set"),
+        ("face_mask", "lpm_set"), ("nasal_cannula", "lpm_set"),
+        ("trach_collar", "lpm_set"),
+    ])
+    def test_respiratory_device_rules(self, device, missing):
+        df = pd.DataFrame({"device_category": [device], "mode_category": [None],
+                           "lpm_set": [None], "fio2_set": [0.4]})
+        assert missing in self._violations(df, "respiratory_support")
+
+    @pytest.mark.parametrize("mode,missing", [
+        ("acvc", "tidal_volume_set"), ("prvc", "tidal_volume_set"),
+        ("ps_or_cpap", "pressure_support_set"), ("pressure_control", "pressure_control_set"),
+        ("volume_support", "tidal_volume_set"),
+    ])
+    def test_respiratory_imv_mode_rules(self, mode, missing):
+        df = pd.DataFrame({"device_category": ["imv"], "mode_category": [mode],
+                           "fio2_set": [0.4], "peep_set": [5.0],
+                           "tidal_volume_set": [None], "resp_rate_set": [14.0],
+                           "pressure_support_set": [None], "pressure_control_set": [None],
+                           "inspiratory_time_set": [1.0]})
+        assert missing in self._violations(df, "respiratory_support")
+
+    def test_renal_replacement_therapy_rules(self):
+        df = pd.DataFrame({"mode_category": ["cvvhd", "cvvh"],
+                           "dialysate_flow_rate": [None, None],
+                           "pre_filter_replacement_fluid_rate": [None, None],
+                           "post_filter_replacement_fluid_rate": [None, 500.0]})
+        assert self._violations(df, "renal_replacement_therapy") == {
+            "dialysate_flow_rate", "pre_filter_replacement_fluid_rate"}
+
+
+class TestBooleanDtype:
+    SCHEMA = {"columns": [{"name": "prn", "data_type": "BOOLEAN"}]}
+
+    def _run(self, values):
+        return check_column_dtypes_polars(pl.DataFrame({"prn": values}).lazy(), self.SCHEMA, "medication_orders")
+
+    def test_boolean_column_passes(self):
+        result = self._run([True, False])
+        assert not result.errors and not result.warnings
+
+    def test_zero_one_integers_are_castable(self):
+        result = self._run([0, 1, 1])
+        assert not result.errors and len(result.warnings) == 1
+
+    def test_other_integers_are_an_error(self):
+        assert len(self._run([0, 2]).errors) == 1

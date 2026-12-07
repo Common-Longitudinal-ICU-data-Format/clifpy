@@ -233,7 +233,7 @@ Design: pick data that sits on the boundary — scored under one config, NULL un
 
 | Subscore | Parameter | Cases | Default result | Custom result |
 |----------|-----------|-------|----------------|---------------|
-| Resp | `pf_sf_tolerance_hours` | 417 / 418 | scored / NULL | NULL / scored |
+| Resp | `pf_sf_expiry_hours` | 417 / 418 | scored / NULL | NULL / scored |
 | Resp | `resp_lookback_hours` | 421 / 422 | scored / NULL | NULL / scored |
 | Hemo | `hemo_lookback_hours` | 507 / 509 | scored / NULL | NULL / scored |
 | Liver | `liver_lookback_hours` | 307 / 309 | scored / NULL | NULL / scored |
@@ -306,7 +306,7 @@ Types of distractors:
 
 ### Resp (hosp_id 401-426)
 
-Default lookback: 6hr (`resp_lookback_hours`), default tolerance: 4hr (`pf_sf_tolerance_hours`)
+Default lookback: 6hr (`resp_lookback_hours`), default tolerance: 4hr (`pf_sf_expiry_hours`)
 
 **P/F score boundaries (401-405) — all with advanced support (imv), distractors at @14:00:**
 

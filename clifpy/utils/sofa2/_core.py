@@ -35,6 +35,32 @@ from clifpy.utils.logging_config import get_logger
 logger = get_logger('utils.sofa2.core')
 
 
+def _prefix_intermediates(prefix: str, intermediates: dict) -> dict:
+    """Republish a subscore's intermediates under ``<prefix>_``.
+
+    A key that already carries the prefix keeps it as is, so a subscore can name
+    its own relations ``resp_per_event`` without becoming ``resp_resp_per_event``.
+    """
+    return {
+        (k if k.startswith(f'{prefix}_') else f'{prefix}_{k}'): v
+        for k, v in intermediates.items()
+    }
+
+
+def _resp_load_columns(cfg: SOFA2Config) -> list[str]:
+    """Columns the respiratory subscore reads from respiratory_support.
+
+    ``mode_name`` is optional in the CLIF schema, so it is requested only when the
+    episode boundary needs it; a site without it then fails only if it asks for a
+    ``mode_name`` boundary. ``peep_set`` feeds the PEEP-on-nasal-cannula guard.
+    """
+    cols = ['hospitalization_id', 'recorded_dttm', 'device_category', 'mode_category',
+            'fio2_set', 'lpm_set', 'peep_set']
+    if cfg.resp_episode_boundary == 'mode_name':
+        cols.insert(4, 'mode_name')
+    return cols
+
+
 def _load_ecmo_optional(clif_config_path: str | None) -> DuckDBPyRelation:
     """Try to load ecmo_mcs table; return empty sentinel if unavailable.
 
@@ -63,7 +89,7 @@ def _load_ecmo_optional(clif_config_path: str | None) -> DuckDBPyRelation:
     """)
 
     try:
-        rel = load_data('ecmo_mcs', config_path=clif_config_path, return_rel=True)
+        rel = load_data('ecmo_mcs', config_path=clif_config_path, return_format='duckdb')
     except Exception as e:
         logger.warning(f"ECMO/MCS table not available ({e}). ECMO scoring will be skipped.")
         return EMPTY_ECMO
@@ -103,7 +129,7 @@ def _load_intm_meds_optional(clif_config_path: str | None) -> DuckDBPyRelation:
     """)
 
     try:
-        rel = load_data('medication_admin_intermittent', config_path=clif_config_path, return_rel=True)
+        rel = load_data('medication_admin_intermittent', config_path=clif_config_path, return_format='duckdb')
     except Exception as e:
         logger.warning(f"Intermittent meds table not available ({e}). Only continuous meds will be used.")
         return EMPTY_INTM
@@ -138,7 +164,7 @@ def _load_output_optional(clif_config_path: str | None) -> DuckDBPyRelation:
     """)
 
     try:
-        rel = load_data('output', config_path=clif_config_path, return_rel=True,
+        rel = load_data('output', config_path=clif_config_path, return_format='duckdb',
             columns=['hospitalization_id', 'recorded_dttm', 'output_volume', 'output_group'],
             filters={'output_group': 'urine'})
     except Exception as e:
@@ -174,7 +200,7 @@ def _load_input_optional(clif_config_path: str | None) -> DuckDBPyRelation:
     """)
 
     try:
-        rel = load_data('input', config_path=clif_config_path, return_rel=True,
+        rel = load_data('input', config_path=clif_config_path, return_format='duckdb',
             columns=['hospitalization_id', 'recorded_dttm', 'input_volume', 'input_category'],
             filters={'input_category': 'flush_irrigation_urine'})
     except Exception as e:
@@ -212,7 +238,7 @@ def _load_crrt_optional(clif_config_path: str | None) -> DuckDBPyRelation:
     """)
 
     try:
-        rel = load_data('crrt_therapy', config_path=clif_config_path, return_rel=True,
+        rel = load_data('crrt_therapy', config_path=clif_config_path, return_format='duckdb',
             columns=['hospitalization_id', 'recorded_dttm'])
     except Exception as e:
         logger.warning(f"CRRT therapy table not available ({e}). RRT scoring will be skipped.")
@@ -412,7 +438,7 @@ def _calculate_sofa2_impl(
     # =========================================================================
     with timer.step("load_tables"):
         logger.info("Loading CLIF tables (vitals, labs, meds, respiratory_support, crrt_therapy)...")
-        labs_rel = load_data('labs', config_path=clif_config_path, return_rel=True,
+        labs_rel = load_data('labs', config_path=clif_config_path, return_format='duckdb',
             columns=['hospitalization_id', 'lab_category', 'lab_collect_dttm', 'lab_value_numeric'],
             filters={'lab_category': [
                 'platelet_count', 'bilirubin_total', 'creatinine',
@@ -420,16 +446,16 @@ def _calculate_sofa2_impl(
                 'bicarbonate', 'po2_arterial',
             ]})
         crrt_rel = _load_crrt_optional(clif_config_path)
-        assessments_rel = load_data('patient_assessments', config_path=clif_config_path, return_rel=True,
+        assessments_rel = load_data('patient_assessments', config_path=clif_config_path, return_format='duckdb',
             columns=['hospitalization_id', 'assessment_category', 'recorded_dttm', 'numerical_value'],
             filters={'assessment_category': ['gcs_total', 'gcs_motor']})
-        vitals_rel = load_data('vitals', config_path=clif_config_path, return_rel=True,
+        vitals_rel = load_data('vitals', config_path=clif_config_path, return_format='duckdb',
             columns=['hospitalization_id', 'vital_category', 'recorded_dttm', 'vital_value'],
             filters={'vital_category': ['spo2', 'map', 'weight_kg']})
-        cont_meds_rel = load_data('medication_admin_continuous', config_path=clif_config_path, return_rel=True,
+        cont_meds_rel = load_data('medication_admin_continuous', config_path=clif_config_path, return_format='duckdb',
             columns=['hospitalization_id', 'admin_dttm', 'med_category', 'med_dose', 'med_dose_unit', 'mar_action_category'])
-        resp_rel = load_data('respiratory_support', config_path=clif_config_path, return_rel=True,
-            columns=['hospitalization_id', 'recorded_dttm', 'device_category', 'mode_category', 'fio2_set', 'lpm_set'])
+        resp_rel = load_data('respiratory_support', config_path=clif_config_path, return_format='duckdb',
+            columns=_resp_load_columns(cfg))
         ecmo_rel = _load_ecmo_optional(clif_config_path)
         intm_meds_rel = _load_intm_meds_optional(clif_config_path)
         output_rel = _load_output_optional(clif_config_path)
@@ -529,7 +555,7 @@ def _calculate_sofa2_impl(
                 cohort_rel, resp_rel, labs_rel, vitals_rel, ecmo_rel, cfg,
                 dev=True, id_name=id_name,
             )
-            intermediates.update({f'resp_{k}': v for k, v in resp_intermediates.items()})
+            intermediates.update(_prefix_intermediates('resp', resp_intermediates))
             intermediates['resp_score'] = resp_score
         else:
             resp_score = _calculate_resp_subscore(

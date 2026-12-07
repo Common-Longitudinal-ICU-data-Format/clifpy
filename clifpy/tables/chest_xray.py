@@ -3,9 +3,9 @@ import pandas as pd
 from .base_table import BaseTable
 
 
-class IntermittentDialysis(BaseTable):
+class ChestXray(BaseTable):
     """
-    Intermittent hemodialysis session parameters (CLIF 3.0).
+    Chest X-ray image-level metadata and reports (CLIF 3.0).
 
     Thin wrapper inheriting from BaseTable. Schema is selected by ``clif_version``;
     this table is defined in the CLIF 3.0 schema set.
@@ -21,7 +21,7 @@ class IntermittentDialysis(BaseTable):
         clif_version: Optional[str] = None
     ):
         """
-        Initialize the intermittent_dialysis table.
+        Initialize the chest_xray table.
 
         Parameters
         ----------
