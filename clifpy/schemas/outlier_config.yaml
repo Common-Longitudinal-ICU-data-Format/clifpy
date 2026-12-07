@@ -833,9 +833,6 @@ tables:
       WAT:
         min: 0
         max: 12
-      bmat:
-        min: 1
-        max: 4
       cpot_intubated:
         min: 0
         max: 8
