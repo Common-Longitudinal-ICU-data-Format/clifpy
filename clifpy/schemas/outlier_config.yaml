@@ -5,6 +5,11 @@
 # Configuration structure:
 # - Simple numeric columns: direct min/max ranges
 # - Category-dependent columns: ranges organized by category value
+#
+# `includes` lists extra YAML files (paths relative to this file) whose `tables:`
+# are merged into this one. A table may be defined in only one file.
+includes:
+  - outlier_config_medications.yaml
 
 tables:
   # ADT table has no numeric columns
@@ -603,181 +608,8 @@ tables:
           min: 0
           max: 1000000
 
-  # Medication administration continuous table - dose depends on medication category and unit
-  medication_admin_continuous:
-    med_dose:
-      # Vasoactive medications
-      norepinephrine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 3.0
-        "mcg/min":
-          min: 0.0
-          max: 200.0
-        "mg/hr":
-          min: 0.0
-          max: 10.0
-      epinephrine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 2.0
-        "mcg/min":
-          min: 0.0
-          max: 100.0
-        "mg/hr":
-          min: 0.0
-          max: 5.0
-      phenylephrine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 10.0
-        "mcg/min":
-          min: 0.0
-          max: 500.0
-        "mg/hr":
-          min: 0.0
-          max: 20.0
-      vasopressin:
-        "units/min":
-          min: 0.0
-          max: 0.1
-        "units/hr":
-          min: 0.0
-          max: 6.0
-      dopamine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 50.0
-        "mg/hr":
-          min: 0.0
-          max: 100.0
-      dobutamine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 20.0
-        "mg/hr":
-          min: 0.0
-          max: 50.0
-      milrinone:
-        "mcg/kg/min":
-          min: 0.0
-          max: 1.0
-        "mg/hr":
-          min: 0.0
-          max: 2.0
-      
-      # Sedation medications
-      propofol:
-        "mcg/kg/min":
-          min: 0.0
-          max: 200.0
-        "mg/hr":
-          min: 0.0
-          max: 400.0
-        "mg/kg/hr":
-          min: 0.0
-          max: 10.0
-      dexmedetomidine:
-        "mcg/kg/hr":
-          min: 0.0
-          max: 2.4
-        "mcg/hr":
-          min: 0.0
-          max: 200.0
-      ketamine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 50.0
-        "mg/hr":
-          min: 0.0
-          max: 20.0
-        "mg/kg/hr":
-          min: 0.0
-          max: 5.0
-      midazolam:
-        "mcg/kg/min":
-          min: 0.0
-          max: 10.0
-        "mg/hr":
-          min: 0.0
-          max: 20.0
-      fentanyl:
-        "mcg/kg/hr":
-          min: 0.0
-          max: 10.0
-        "mcg/hr":
-          min: 0.0
-          max: 500.0
-        "mg/hr":
-          min: 0.0
-          max: 1.0
-      remifentanil:
-        "mcg/kg/min":
-          min: 0.0
-          max: 2.0
-        "mcg/hr":
-          min: 0.0
-          max: 100.0
-      pentobarbital:
-        "mg/kg/hr":
-          min: 0.0
-          max: 10.0
-        "mg/hr":
-          min: 0.0
-          max: 50.0
-      lorazepam:
-        "mg/hr":
-          min: 0.0
-          max: 10.0
-        "mcg/kg/min":
-          min: 0.0
-          max: 5.0
-      
-      # Paralytic medications
-      cisatracurium:
-        "mcg/kg/min":
-          min: 0.0
-          max: 10.0
-        "mg/hr":
-          min: 0.0
-          max: 20.0
-      vecuronium:
-        "mcg/kg/min":
-          min: 0.0
-          max: 5.0
-        "mg/hr":
-          min: 0.0
-          max: 10.0
-      rocuronium:
-        "mcg/kg/min":
-          min: 0.0
-          max: 20.0
-        "mg/hr":
-          min: 0.0
-          max: 50.0
-
-  medication_admin_intermittent:
-    med_dose:
-      propofol:
-        "mg":
-          min: 0.0
-          max: 400.0     # Typical bolus 10–200 mg; 400 mg upper bound for induction/extreme cases
-      midazolam:
-        "mg":
-          min: 0.0
-          max: 20.0      # Typical bolus 1–5 mg; 20 mg upper bound for tolerance or cumulative error
-      fentanyl:
-        "mcg":
-          min: 0.0
-          max: 500.0     # Typical bolus 25–200 mcg; 500 mcg upper bound for highly tolerant patients
-      hydromorphone:
-        "mg":
-          min: 0.0
-          max: 4.0       # Typical bolus 0.2–2 mg; 4 mg upper bound for opioid-tolerant ICU patients
-      lorazepam:
-        "mg":
-          min: 0.0
-          max: 10.0      # Typical bolus 1–4 mg; 10 mg upper bound for severe agitation or error tolerance
+  # medication_admin_continuous and medication_admin_intermittent ranges live in
+  # outlier_config_medications.yaml (see `includes:` above).
 
   # CLIF 2.1 ecmo_mcs ranges, disabled. CLIF 3.0 replaces this table with `mcs`.
   # ecmo_mcs:

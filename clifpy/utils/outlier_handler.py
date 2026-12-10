@@ -90,12 +90,44 @@ def _load_outlier_config(config_path: Optional[str] = None) -> Optional[Dict[str
             print(f"Outlier configuration file not found: {config_path}")
             return None
 
-        with open(config_path, 'r', encoding='utf-8') as f:
-            return yaml.safe_load(f)
+        return _read_config_with_includes(config_path)
 
     except Exception as e:
         print(f"Error loading outlier configuration: {str(e)}")
         return None
+
+
+def _read_config_with_includes(config_path: str, _seen: Optional[set] = None) -> Dict[str, Any]:
+    """Read an outlier YAML and merge the ``tables`` of every file in its ``includes``.
+
+    ``includes`` is a top-level list of YAML paths, relative to the including
+    file, each shaped like ``{tables: {...}}``. Includes may nest. A table
+    defined in more than one file, a missing include, or an include cycle
+    raises ``ValueError`` / ``FileNotFoundError``.
+    """
+    real = os.path.realpath(config_path)
+    seen = set() if _seen is None else _seen
+    if real in seen:
+        raise ValueError(f"Circular outlier config include: {config_path}")
+    seen = seen | {real}
+
+    with open(config_path, 'r', encoding='utf-8') as f:
+        config = yaml.safe_load(f) or {}
+
+    includes = config.pop('includes', None) or []
+    tables = config.setdefault('tables', {})
+    base_dir = os.path.dirname(config_path)
+    for rel_path in includes:
+        include_path = os.path.join(base_dir, rel_path)
+        included = _read_config_with_includes(include_path, seen)
+        for table_name, table_config in (included.get('tables') or {}).items():
+            if table_name in tables:
+                raise ValueError(
+                    f"Outlier table '{table_name}' from '{rel_path}' is already defined; "
+                    f"a table may be defined in only one outlier config file."
+                )
+            tables[table_name] = table_config
+    return config
 
 
 def _process_all_columns_ultra_fast(table_obj, column_configs: Dict[str, Any]) -> None:
