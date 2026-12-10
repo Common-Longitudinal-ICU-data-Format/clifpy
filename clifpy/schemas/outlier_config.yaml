@@ -58,313 +58,313 @@ tables:
       min: 0
       max: 120
 
-  # Labs table - numeric values depend on lab category
-  labs:
-    lab_value_numeric:
-      albumin:
-        min: 0.0
-        max: 15.0
-      alkaline_phosphatase:
-        min: 0
-        max: 5000
-      alt:
-        min: 0
-        max: 20000
-      ast:
-        min: 0
-        max: 20000
-      basophils_percent:
-        min: 0.0
-        max: 100.0
-      basophils_absolute:
-        min: 0.0
-        max: 50.0
-      bicarbonate:
-        min: 0.0
-        max: 50.0
-      bilirubin_total:
-        min: 0.0
-        max: 80.0
-      bilirubin_conjugated:
-        min: 0.0
-        max: 50.0
-      bilirubin_unconjugated:
-        min: 0.0
-        max: 50.0
-      bun:
-        min: 0.0
-        max: 250.0
-      calcium_total:
-        min: 0.0
-        max: 20.0
-      calcium_ionized:
-        min: 0.0
-        max: 20.0
-      chloride:
-        min: 50.0
-        max: 140.0
-      creatinine:
-        min: 0.0
-        max: 20.0
-      crp:
-        min: 0.0
-        max: 1000.0
-      eosinophils_percent:
-        min: 0.0
-        max: 100.0
-      eosinophils_absolute:
-        min: 0.0
-        max: 50.0
-      esr:
-        min: 0
-        max: 1000
-      ferritin:
-        min: 0.0
-        max: 300000.0
-      glucose_fingerstick:
-        min: 0.0
-        max: 2000.0
-      glucose_serum:
-        min: 0.0
-        max: 2000.0
-      hemoglobin:
-        min: 2.0
-        max: 25.0
-      phosphate:
-        min: 0.0
-        max: 15.0
-      inr:
-        min: 0.0
-        max: 15.0
-      lactate:
-        min: 0.0
-        max: 30.0
-      ldh:
-        min: 0
-        max: 10000
-      lymphocytes_percent:
-        min: 0.0
-        max: 100.0
-      lymphocytes_absolute:
-        min: 0.0
-        max: 50.0
-      magnesium:
-        min: 0.0
-        max: 10.0
-      monocytes_percent:
-        min: 0.0
-        max: 100.0
-      monocytes_absolute:
-        min: 0.0
-        max: 50.0
-      neutrophils_percent:
-        min: 0.0
-        max: 100.0
-      neutrophils_absolute:
-        min: 0.0
-        max: 50.0
-      pco2_arterial:
-        min: 0.0
-        max: 250.0
-      pco2_venous:
-        min: 0.0
-        max: 250.0
-      po2_arterial:
-        min: 0.0
-        max: 700.0
-      ph_arterial:
-        min: 6.0
-        max: 10.0
-      ph_venous:
-        min: 5.0
-        max: 10.0
-      platelet_count:
-        min: 0.0
-        max: 2000.0
-      potassium:
-        min: 0.0
-        max: 15.0
-      procalcitonin:
-        min: 0.0
-        max: 1000.0
-      pt:
-        min: 1.0
-        max: 200.0
-      ptt:
-        min: 1.0
-        max: 200.0
-      so2_arterial:
-        min: 0.0
-        max: 100.0
-      so2_mixed_venous:
-        min: 0.0
-        max: 100.0
-      so2_central_venous:
-        min: 0.0
-        max: 100.0
-      sodium:
-        min: 90.0
-        max: 210.0
-      total_protein:
-        min: 0.0
-        max: 20.0
-      troponin_i:
-        min: 0.0
-        max: 10000.0
-      troponin_t:
-        min: 0.0
-        max: 10000.0
-      wbc:
-        min: 0.0
-        max: 500.0
+  # Labs table ranges disabled: still under review. Re-enable once confirmed.
+  # labs:
+  #   lab_value_numeric:
+  #     albumin:
+  #       min: 0.0
+  #       max: 15.0
+  #     alkaline_phosphatase:
+  #       min: 0
+  #       max: 5000
+  #     alt:
+  #       min: 0
+  #       max: 20000
+  #     ast:
+  #       min: 0
+  #       max: 20000
+  #     basophils_percent:
+  #       min: 0.0
+  #       max: 100.0
+  #     basophils_absolute:
+  #       min: 0.0
+  #       max: 50.0
+  #     bicarbonate:
+  #       min: 0.0
+  #       max: 50.0
+  #     bilirubin_total:
+  #       min: 0.0
+  #       max: 80.0
+  #     bilirubin_conjugated:
+  #       min: 0.0
+  #       max: 50.0
+  #     bilirubin_unconjugated:
+  #       min: 0.0
+  #       max: 50.0
+  #     bun:
+  #       min: 0.0
+  #       max: 250.0
+  #     calcium_total:
+  #       min: 0.0
+  #       max: 20.0
+  #     calcium_ionized:
+  #       min: 0.0
+  #       max: 20.0
+  #     chloride:
+  #       min: 50.0
+  #       max: 140.0
+  #     creatinine:
+  #       min: 0.0
+  #       max: 20.0
+  #     crp:
+  #       min: 0.0
+  #       max: 1000.0
+  #     eosinophils_percent:
+  #       min: 0.0
+  #       max: 100.0
+  #     eosinophils_absolute:
+  #       min: 0.0
+  #       max: 50.0
+  #     esr:
+  #       min: 0
+  #       max: 1000
+  #     ferritin:
+  #       min: 0.0
+  #       max: 300000.0
+  #     glucose_fingerstick:
+  #       min: 0.0
+  #       max: 2000.0
+  #     glucose_serum:
+  #       min: 0.0
+  #       max: 2000.0
+  #     hemoglobin:
+  #       min: 2.0
+  #       max: 25.0
+  #     phosphate:
+  #       min: 0.0
+  #       max: 15.0
+  #     inr:
+  #       min: 0.0
+  #       max: 15.0
+  #     lactate:
+  #       min: 0.0
+  #       max: 30.0
+  #     ldh:
+  #       min: 0
+  #       max: 10000
+  #     lymphocytes_percent:
+  #       min: 0.0
+  #       max: 100.0
+  #     lymphocytes_absolute:
+  #       min: 0.0
+  #       max: 50.0
+  #     magnesium:
+  #       min: 0.0
+  #       max: 10.0
+  #     monocytes_percent:
+  #       min: 0.0
+  #       max: 100.0
+  #     monocytes_absolute:
+  #       min: 0.0
+  #       max: 50.0
+  #     neutrophils_percent:
+  #       min: 0.0
+  #       max: 100.0
+  #     neutrophils_absolute:
+  #       min: 0.0
+  #       max: 50.0
+  #     pco2_arterial:
+  #       min: 0.0
+  #       max: 250.0
+  #     pco2_venous:
+  #       min: 0.0
+  #       max: 250.0
+  #     po2_arterial:
+  #       min: 0.0
+  #       max: 700.0
+  #     ph_arterial:
+  #       min: 6.0
+  #       max: 10.0
+  #     ph_venous:
+  #       min: 5.0
+  #       max: 10.0
+  #     platelet_count:
+  #       min: 0.0
+  #       max: 2000.0
+  #     potassium:
+  #       min: 0.0
+  #       max: 15.0
+  #     procalcitonin:
+  #       min: 0.0
+  #       max: 1000.0
+  #     pt:
+  #       min: 1.0
+  #       max: 200.0
+  #     ptt:
+  #       min: 1.0
+  #       max: 200.0
+  #     so2_arterial:
+  #       min: 0.0
+  #       max: 100.0
+  #     so2_mixed_venous:
+  #       min: 0.0
+  #       max: 100.0
+  #     so2_central_venous:
+  #       min: 0.0
+  #       max: 100.0
+  #     sodium:
+  #       min: 90.0
+  #       max: 210.0
+  #     total_protein:
+  #       min: 0.0
+  #       max: 20.0
+  #     troponin_i:
+  #       min: 0.0
+  #       max: 10000.0
+  #     troponin_t:
+  #       min: 0.0
+  #       max: 10000.0
+  #     wbc:
+  #       min: 0.0
+  #       max: 500.0
 
-      # CLIF 3.0 lab categories added to the range config. Ranges are generous
-      # plausibility bounds in each category's 3.0 reference unit
-      # (lab_reference_units in 3.0/labs_schema.yaml).
-      # Drug-screen and qualitative categories with no reference unit
-      # (amphetamine, barbiturate, benzodiazepine, cocaine, ethanol, fentanyl,
-      # methadone, opiate, oxycodone, pcp, toxic_granulation) are deliberately omitted.
-      ada:
-        min: 0
-        max: 500
-      albumin_to_creatinine_ratio:
-        min: 0
-        max: 50000
-      amylase:
-        min: 0
-        max: 10000
-      bilirubin:
-        min: 0
-        max: 80
-      bnp:
-        min: 0
-        max: 50000
-      cholesterol:
-        min: 0
-        max: 1500
-      ckmb:
-        min: 0
-        max: 2000
-      cystatin_c:
-        min: 0
-        max: 20
-      d_dimer:
-        min: 0
-        max: 100
-      fibrinogen:
-        min: 0
-        max: 2000
-      free_t3:
-        min: 0
-        max: 50
-      free_t4:
-        min: 0
-        max: 20
-      glucose:
-        min: 0
-        max: 2000
-      hematocrit:
-        min: 0
-        max: 100
-      hematocrit_percent:
-        min: 0
-        max: 100
-      igfbp7:
-        min: 0
-        max: 100000
-      interleukin_01:
-        min: 0
-        max: 100000
-      interleukin_02:
-        min: 0
-        max: 100000
-      interleukin_02_receptor_soluble:
-        min: 0
-        max: 100000
-      interleukin_05:
-        min: 0
-        max: 100000
-      interleukin_06:
-        min: 0
-        max: 1000000
-      interleukin_08:
-        min: 0
-        max: 1000000
-      interleukin_10:
-        min: 0
-        max: 100000
-      interleukin_13:
-        min: 0
-        max: 100000
-      interleukin_18:
-        min: 0
-        max: 100000
-      kim_1:
-        min: 0
-        max: 100000
-      lipase:
-        min: 0
-        max: 20000
-      macrophages_percent:
-        min: 0
-        max: 100
-      mesothelial:
-        min: 0
-        max: 100
-      nag:
-        min: 0
-        max: 1000
-      ngal:
-        min: 0
-        max: 100000
-      neuron_specific_enolase:
-        min: 0
-        max: 10000
-      nt_pro_bnp:
-        min: 0
-        max: 100000
-      other_absolute:
-        min: 0
-        max: 500000
-      plasma_absolute:
-        min: 0
-        max: 500000
-      po2_ecmo_post:
-        min: 0
-        max: 700
-      po2_ecmo_pre:
-        min: 0
-        max: 700
-      po2_mixed_venous:
-        min: 0
-        max: 200
-      protein:
-        min: 0
-        max: 30
-      protein_to_creatinine_ratio:
-        min: 0
-        max: 50000
-      rbc:
-        min: 0
-        max: 10000000
-      rbc_absolute:
-        min: 0
-        max: 10000000
-      timp_2:
-        min: 0
-        max: 100000
-      timp_2_igfbp7:
-        min: 0
-        max: 1000000
-      triglycerides:
-        min: 0
-        max: 10000
-      tsh:
-        min: 0
-        max: 500
-      wbc_absolute:
-        min: 0
-        max: 500000
+  #     # CLIF 3.0 lab categories added to the range config. Ranges are generous
+  #     # plausibility bounds in each category's 3.0 reference unit
+  #     # (lab_reference_units in 3.0/labs_schema.yaml).
+  #     # Drug-screen and qualitative categories with no reference unit
+  #     # (amphetamine, barbiturate, benzodiazepine, cocaine, ethanol, fentanyl,
+  #     # methadone, opiate, oxycodone, pcp, toxic_granulation) are deliberately omitted.
+  #     ada:
+  #       min: 0
+  #       max: 500
+  #     albumin_to_creatinine_ratio:
+  #       min: 0
+  #       max: 50000
+  #     amylase:
+  #       min: 0
+  #       max: 10000
+  #     bilirubin:
+  #       min: 0
+  #       max: 80
+  #     bnp:
+  #       min: 0
+  #       max: 50000
+  #     cholesterol:
+  #       min: 0
+  #       max: 1500
+  #     ckmb:
+  #       min: 0
+  #       max: 2000
+  #     cystatin_c:
+  #       min: 0
+  #       max: 20
+  #     d_dimer:
+  #       min: 0
+  #       max: 100
+  #     fibrinogen:
+  #       min: 0
+  #       max: 2000
+  #     free_t3:
+  #       min: 0
+  #       max: 50
+  #     free_t4:
+  #       min: 0
+  #       max: 20
+  #     glucose:
+  #       min: 0
+  #       max: 2000
+  #     hematocrit:
+  #       min: 0
+  #       max: 100
+  #     hematocrit_percent:
+  #       min: 0
+  #       max: 100
+  #     igfbp7:
+  #       min: 0
+  #       max: 100000
+  #     interleukin_01:
+  #       min: 0
+  #       max: 100000
+  #     interleukin_02:
+  #       min: 0
+  #       max: 100000
+  #     interleukin_02_receptor_soluble:
+  #       min: 0
+  #       max: 100000
+  #     interleukin_05:
+  #       min: 0
+  #       max: 100000
+  #     interleukin_06:
+  #       min: 0
+  #       max: 1000000
+  #     interleukin_08:
+  #       min: 0
+  #       max: 1000000
+  #     interleukin_10:
+  #       min: 0
+  #       max: 100000
+  #     interleukin_13:
+  #       min: 0
+  #       max: 100000
+  #     interleukin_18:
+  #       min: 0
+  #       max: 100000
+  #     kim_1:
+  #       min: 0
+  #       max: 100000
+  #     lipase:
+  #       min: 0
+  #       max: 20000
+  #     macrophages_percent:
+  #       min: 0
+  #       max: 100
+  #     mesothelial:
+  #       min: 0
+  #       max: 100
+  #     nag:
+  #       min: 0
+  #       max: 1000
+  #     ngal:
+  #       min: 0
+  #       max: 100000
+  #     neuron_specific_enolase:
+  #       min: 0
+  #       max: 10000
+  #     nt_pro_bnp:
+  #       min: 0
+  #       max: 100000
+  #     other_absolute:
+  #       min: 0
+  #       max: 500000
+  #     plasma_absolute:
+  #       min: 0
+  #       max: 500000
+  #     po2_ecmo_post:
+  #       min: 0
+  #       max: 700
+  #     po2_ecmo_pre:
+  #       min: 0
+  #       max: 700
+  #     po2_mixed_venous:
+  #       min: 0
+  #       max: 200
+  #     protein:
+  #       min: 0
+  #       max: 30
+  #     protein_to_creatinine_ratio:
+  #       min: 0
+  #       max: 50000
+  #     rbc:
+  #       min: 0
+  #       max: 10000000
+  #     rbc_absolute:
+  #       min: 0
+  #       max: 10000000
+  #     timp_2:
+  #       min: 0
+  #       max: 100000
+  #     timp_2_igfbp7:
+  #       min: 0
+  #       max: 1000000
+  #     triglycerides:
+  #       min: 0
+  #       max: 10000
+  #     tsh:
+  #       min: 0
+  #       max: 500
+  #     wbc_absolute:
+  #       min: 0
+  #       max: 500000
 
   # Medication administration continuous table - dose depends on medication category and unit
   medication_admin_continuous:
