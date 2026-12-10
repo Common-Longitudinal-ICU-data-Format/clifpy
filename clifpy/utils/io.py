@@ -950,10 +950,16 @@ def load_data(
     Raises
     ------
     FileNotFoundError
-        If the resolved file does not exist.
+        If the resolved file does not exist, or if ``config_path`` is given and that
+        file does not exist.
     ValueError
         If ``return_format`` is unknown, or combined with ``return_rel``/``lazy``,
         or if the filetype is unsupported.
+    Exception
+        A config file that exists but does not load (``config_path``, or a
+        ``config.yaml``/``config.json`` found in the working directory) raises its own
+        error, e.g. ``yaml.YAMLError`` or ``json.JSONDecodeError``, instead of falling
+        back to UTC.
 
     Examples
     --------
