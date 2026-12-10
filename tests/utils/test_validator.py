@@ -2005,3 +2005,31 @@ class TestBooleanDtype:
 
     def test_other_integers_are_an_error(self):
         assert len(self._run([0, 2]).errors) == 1
+
+
+class TestLabsSpecimenRangePlausibility:
+    """numeric_range_plausibility for labs keys ranges by (lab_category, specimen)."""
+
+    @staticmethod
+    def _run(df):
+        return check_numeric_range_plausibility(pl.from_pandas(df), 'labs', error_threshold=10.0)
+
+    def test_specimen_specific_range(self):
+        # albumin: 2000 is fine in urine (0-3000) but out of range in blood (0-15)
+        df = pd.DataFrame({
+            'lab_category': ['albumin', 'albumin'],
+            'lab_specimen_category': ['urine', 'plasma_blood'],
+            'lab_value_numeric': [2000.0, 2000.0],
+        })
+        result = self._run(df)
+        assert any('albumin' in e['message'] and 'plasma_blood' in e['message'] for e in result.errors)
+        assert not any('urine' in e['message'] for e in result.errors + result.warnings)
+
+    def test_null_and_absent_specimen_checked_as_plasma_blood(self):
+        for df in (
+            pd.DataFrame({'lab_category': ['albumin'], 'lab_specimen_category': [None],
+                          'lab_value_numeric': [2000.0]}),
+            pd.DataFrame({'lab_category': ['albumin'], 'lab_value_numeric': [2000.0]}),
+        ):
+            result = self._run(df)
+            assert any('plasma_blood' in e['message'] for e in result.errors)

@@ -2658,8 +2658,12 @@ def _get_composite_keys(table_name: str, schema: Optional[Dict[str, Any]] = None
 
 
 # Category column mapping for numeric range checks
+# Specimen assumed for lab rows with a null/absent lab_specimen_category
+# (mirrors outlier_handler._DEFAULT_LAB_SPECIMEN).
+_DEFAULT_LAB_SPECIMEN = 'plasma_blood'
+
 _CATEGORY_COLUMN_MAP = {
-    'labs': {'lab_value_numeric': 'lab_category'},
+    'labs': {'lab_value_numeric': ('lab_category', 'lab_specimen_category')},
     'vitals': {'vital_value': 'vital_category'},
     'patient_assessments': {'numerical_value': 'assessment_category'},
     'medication_admin_continuous': {'med_dose': ('med_category', 'med_dose_unit')},
@@ -2976,14 +2980,23 @@ def check_numeric_range_plausibility_polars(
                 if isinstance(cat_col_info, tuple):
                     # 2-level: (category_col, unit_col) — batched single scan
                     cat_col, unit_col = cat_col_info
-                    if cat_col not in col_names or unit_col not in col_names:
+                    # Lab ranges are keyed by specimen; null/absent specimen is
+                    # checked as plasma_blood (same fallback as outlier handling).
+                    default_unit = _DEFAULT_LAB_SPECIMEN if unit_col == 'lab_specimen_category' else None
+                    if cat_col not in col_names or (unit_col not in col_names and default_unit is None):
                         continue
 
                     combo_keys = []  # (cat_val, unit_val, rmin, rmax)
                     range_exprs = []
+                    if unit_col in col_names:
+                        unit_expr = pl.col(unit_col).cast(pl.Utf8).str.to_lowercase().str.strip_chars()
+                    else:
+                        unit_expr = pl.lit(None, dtype=pl.Utf8)
+                    if default_unit is not None:
+                        unit_expr = unit_expr.fill_null(default_unit)
                     lf_cat = lf.with_columns([
                         pl.col(cat_col).cast(pl.Utf8).str.to_lowercase().str.strip_chars().alias('_cat_norm'),
-                        pl.col(unit_col).cast(pl.Utf8).str.to_lowercase().str.strip_chars().alias('_unit_norm'),
+                        unit_expr.alias('_unit_norm'),
                     ])
 
                     for cat_val, unit_ranges in col_ranges.items():
