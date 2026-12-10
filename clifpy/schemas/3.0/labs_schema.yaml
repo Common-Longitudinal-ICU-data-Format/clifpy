@@ -77,7 +77,6 @@ columns:
       - bicarbonate
       - bilirubin
       - bilirubin_conjugated
-      - bilirubin_total
       - bilirubin_unconjugated
       - bnp
       - bun
@@ -102,7 +101,6 @@ columns:
       - free_t4
       - glucose
       - hematocrit
-      - hematocrit_percent
       - hemoglobin
       - igfbp7
       - inr
@@ -155,7 +153,6 @@ columns:
       - pt
       - ptt
       - rbc
-      - rbc_absolute
       - so2_arterial
       - so2_central_venous
       - so2_mixed_venous
@@ -169,7 +166,6 @@ columns:
       - troponin_t
       - tsh
       - wbc
-      - wbc_absolute
   - name: lab_value
     data_type: VARCHAR
     required: true
@@ -251,7 +247,6 @@ lab_reference_units:
   bicarbonate: mmol/l
   bilirubin: mg/dl
   bilirubin_conjugated: mg/dl
-  bilirubin_total: mg/dl
   bilirubin_unconjugated: mg/dl
   bnp: pg/ml
   bun: mg/dl
@@ -276,7 +271,6 @@ lab_reference_units:
   free_t4: ng/dl
   glucose: mg/dl
   hematocrit: "%"
-  hematocrit_percent: "%"
   hemoglobin: g/dl
   igfbp7: ng/ml
   inr: (no units)
@@ -329,7 +323,6 @@ lab_reference_units:
   pt: sec
   ptt: sec
   rbc: cells/ul
-  rbc_absolute: cells/ul
   so2_arterial: "%"
   so2_central_venous: "%"
   so2_mixed_venous: "%"
@@ -343,7 +336,6 @@ lab_reference_units:
   troponin_t: ng/l
   tsh: miu/l
   wbc: [10^3/ul, cells/ul]
-  wbc_absolute: cells/ul
 
 # Per-category outlier bounds used for filtering implausible values before
 # downstream analysis. Labs-side parallel of vital_ranges in vitals_schema.yaml.
