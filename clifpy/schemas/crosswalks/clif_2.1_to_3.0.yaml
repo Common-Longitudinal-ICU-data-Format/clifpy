@@ -34,6 +34,7 @@ renames:
     lab_category:
       glucose_fingerstick: glucose        # 3.0 folds fingerstick/POC glucose into `glucose`
       glucose_serum: glucose              # 3.0 folds serum glucose into `glucose`
+      bilirubin_total: bilirubin          # 3.0 merges total bilirubin into `bilirubin` (specimen distinguishes blood vs body fluid)
     lab_specimen_category:
       "blood/plasma/serum": plasma_blood
 
