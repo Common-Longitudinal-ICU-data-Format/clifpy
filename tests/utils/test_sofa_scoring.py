@@ -12,6 +12,7 @@ from clifpy.utils.sofa import _compute_sofa_from_extremal_values
 from clifpy.utils.sofa_polars import DEVICE_RANK_DICT, _compute_sofa_scores
 
 ID = "hospitalization_id"
+NAN = float("nan")
 NUMERIC = ["norepinephrine_mcg_kg_min", "epinephrine_mcg_kg_min", "dopamine_mcg_kg_min", "dobutamine_mcg_kg_min",
            "platelet_count", "bilirubin_total", "creatinine", "po2_arterial", "pao2_imputed", "map", "spo2",
            "fio2_set", "gcs_total", "device_rank"]
@@ -40,6 +41,25 @@ CASES = [  # id, worst values, component, expected points
     ("norepi_0_dobutamine_null_dopamine_3", {"norepinephrine_mcg_kg_min": 0.0, "dopamine_mcg_kg_min": 3.0},
      "sofa_cv_97", 2),
     ("pressors_0_map_null", {"norepinephrine_mcg_kg_min": 0.0, "dopamine_mcg_kg_min": 0.0}, "sofa_cv_97", None),
+    ("dopamine_exactly_15", {"dopamine_mcg_kg_min": 15.0}, "sofa_cv_97", 3),
+    ("dopamine_15.01", {"dopamine_mcg_kg_min": 15.01}, "sofa_cv_97", 4),
+    ("epi_0.11", {"epinephrine_mcg_kg_min": 0.11}, "sofa_cv_97", 4),
+    ("norepi_0.11", {"norepinephrine_mcg_kg_min": 0.11}, "sofa_cv_97", 4),
+    ("map_exactly_70", {"map": 70.0}, "sofa_cv_97", 0),
+    ("map_69.9", {"map": 69.9}, "sofa_cv_97", 1),
+    # NaN (e.g. dose / weight_kg = 0/0) is missing, not the largest number
+    ("norepi_nan_map_75", {"norepinephrine_mcg_kg_min": NAN, "map": 75}, "sofa_cv_97", 0),
+    ("dopamine_nan_map_65", {"dopamine_mcg_kg_min": NAN, "map": 65}, "sofa_cv_97", 1),
+    ("map_nan", {"map": NAN}, "sofa_cv_97", None),
+    ("creatinine_nan", {"creatinine": NAN}, "sofa_renal", None),
+    ("bilirubin_nan", {"bilirubin_total": NAN}, "sofa_liver", None),
+    ("platelets_nan", {"platelet_count": NAN}, "sofa_coag", None),
+    ("gcs_nan", {"gcs_total": NAN}, "sofa_cns", None),
+    ("po2_nan_imv", {"po2_arterial": NAN, "fio2_set": 0.5, "device": "IMV"}, "sofa_resp", None),
+    ("fio2_nan_imv", {"po2_arterial": 75, "fio2_set": NAN, "device": "IMV"}, "sofa_resp", None),
+    ("pf_150_cpap", {"po2_arterial": 75, "fio2_set": 0.5, "device": "CPAP"}, "sofa_resp", 3),
+    ("pf_80_cpap", {"po2_arterial": 40, "fio2_set": 0.5, "device": "CPAP"}, "sofa_resp", 4),
+    ("pf_80_nippv", {"po2_arterial": 40, "fio2_set": 0.5, "device": "NIPPV"}, "sofa_resp", 4),
     ("pf_80_imv", {"po2_arterial": 40, "fio2_set": 0.5, "device": "IMV"}, "sofa_resp", 4),
     ("pf_150_imv", {"po2_arterial": 75, "fio2_set": 0.5, "device": "IMV"}, "sofa_resp", 3),
     ("pf_150_high_flow", {"po2_arterial": 75, "fio2_set": 0.5, "device": "High Flow NC"}, "sofa_resp", 2),

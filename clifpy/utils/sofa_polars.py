@@ -860,6 +860,10 @@ def _compute_sofa_scores(extremal_df: pl.DataFrame, id_name: str) -> pl.DataFram
             (pl.col('pao2_imputed') / pl.col('fio2_set')).alias('p_f_imputed')
         ])
 
+    # NaN (e.g. a 0/0 dose per kg) sorts above every number in polars, so it would score as the
+    # worst value; treat it as missing, as the DuckDB implementation does.
+    df = df.with_columns(pl.selectors.float().fill_nan(None))
+
     # Map device rank back to device category
     if 'device_category' not in df.columns:
         rank_to_device = {v: k for k, v in DEVICE_RANK_DICT.items()}
