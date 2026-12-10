@@ -42,7 +42,6 @@ class TestLoadOutlierConfig:
         assert config is not None
         assert 'tables' in config
         assert 'vitals' in config['tables']
-        assert 'labs' in config['tables']
         assert 'medication_admin_continuous' in config['tables']
     
     def test_load_custom_config(self, tmp_path):
@@ -256,6 +255,7 @@ class TestVitalsOutlierHandling:
         )
 
 
+@pytest.mark.skip(reason="Labs outlier ranges disabled in outlier_config.yaml while under review")
 class TestLabsOutlierHandling:
     """Tests for outlier handling in labs table."""
     
