@@ -11,6 +11,7 @@ limited DuckDB connection with its own spill folder.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import os
@@ -326,8 +327,10 @@ def _remove_folder(folder: str | Path) -> None:
         except OSError:
             if attempt < 2:
                 time.sleep(0.2)
-    logger.warning("Could not delete DuckDB spill folder %s; it may hold patient rows. Delete it by hand; "
-                   "the next session on this machine removes it once this process has ended.", folder)
+    # name only: the full path names the user and site
+    logger.warning("Could not delete DuckDB spill folder %s in the output directory; it may hold patient "
+                   "rows. Delete it by hand; the next session on this machine removes it once this "
+                   "process has ended.", Path(folder).name)
 
 
 def _remove_stale_spill_folders(parent: Path, host: str) -> None:
@@ -348,7 +351,7 @@ def duckdb_session(limits: SessionLimits | None = None,
 
     Never touches the global connection. Spill files hold patient rows.
     Without ``temp_directory`` it spills to a new private folder
-    ``duckdb_spill_<host>_<pid>_<random>`` under ``output_directory``
+    ``duckdb_spill_<hostname hash>_<pid>_<random>`` under ``output_directory``
     (default ``output/`` in the working directory), with a ``.gitignore``,
     and deletes it on exit, also when the body raises. Folders that killed
     runs on this host left there are deleted when a session starts. A
@@ -368,7 +371,8 @@ def duckdb_session(limits: SessionLimits | None = None,
     """
     if limits is None:
         limits = compute_limits(MachineInfo.detect())
-    host = re.sub(r'[^A-Za-z0-9.-]', '-', socket.gethostname())  # no '_', so names split cleanly
+    # a hash, not the hostname: it can name the institution, and sanitized names could clash
+    host = hashlib.sha256(socket.gethostname().encode()).hexdigest()[:8]
     created = None
     con = None
     try:

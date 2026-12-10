@@ -3,6 +3,7 @@
 Machines are faked; no real hardware is read except in one positivity check.
 Rounding assumed for memory: int(fraction * base_bytes); tests allow 1 byte slack.
 """
+import hashlib
 import logging
 import os
 import shutil
@@ -304,8 +305,22 @@ def test_session_spill_folder_named_and_gitignored(tmp_path, monkeypatch):
     monkeypatch.setattr(socket, "gethostname", lambda: "nodeA")
     with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)) as con:
         spill = Path(setting(con, "temp_directory"))
-        assert spill.name.startswith(f"duckdb_spill_nodeA_{os.getpid()}_")
+        assert spill.name.startswith(f"duckdb_spill_{host_hash('nodeA')}_{os.getpid()}_")
+        assert "nodeA" not in spill.name
         assert (spill / ".gitignore").read_text().strip() == "*"
+
+
+def host_hash(name):
+    return hashlib.sha256(name.encode()).hexdigest()[:8]
+
+
+def test_session_spill_names_differ_for_hostnames_that_sanitize_alike(tmp_path, monkeypatch):
+    names = []
+    for host in ("node_1", "node-1"):
+        monkeypatch.setattr(socket, "gethostname", lambda host=host: host)
+        with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)) as con:
+            names.append(Path(setting(con, "temp_directory")).name.rsplit("_", 2)[0])
+    assert names[0] != names[1]
 
 
 def dead_pid():
@@ -319,12 +334,13 @@ def dead_pid():
 def test_session_removes_only_this_hosts_dead_spill_folders(tmp_path, monkeypatch):
     monkeypatch.setattr(socket, "gethostname", lambda: "nodeA")
     dead, live = dead_pid(), os.getppid()
+    a, b = host_hash("nodeA"), host_hash("nodeB")
     assert psutil.pid_exists(live)
     folders = {
-        "stale": tmp_path / f"duckdb_spill_nodeA_{dead}_x1y2",
-        "live": tmp_path / f"duckdb_spill_nodeA_{live}_x1y2",
-        "other_host": tmp_path / f"duckdb_spill_nodeB_{dead}_x1y2",
-        "not_a_pid": tmp_path / "duckdb_spill_nodeA_abc_x1y2",
+        "stale": tmp_path / f"duckdb_spill_{a}_{dead}_x1y2",
+        "live": tmp_path / f"duckdb_spill_{a}_{live}_x1y2",
+        "other_host": tmp_path / f"duckdb_spill_{b}_{dead}_x1y2",
+        "not_a_pid": tmp_path / f"duckdb_spill_{a}_abc_x1y2",
         "unrelated": tmp_path / "logs",
     }
     for f in folders.values():
@@ -352,6 +368,7 @@ def test_session_warns_and_keeps_body_error_when_folder_cannot_be_removed(
     warnings = [r for r in caplog.records
                 if r.name == "clifpy.utils._duckdb_config" and r.levelno == logging.WARNING]
     assert len(warnings) == 1 and str(Path(spill).name) in warnings[0].getMessage()
+    assert str(tmp_path) not in warnings[0].getMessage()  # folder name only, not the user's path
 
 
 def test_session_retries_removal(tmp_path, monkeypatch, caplog):
