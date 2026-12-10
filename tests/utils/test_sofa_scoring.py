@@ -26,12 +26,34 @@ CASES = [  # id, worst values, component, expected points
     ("dopamine_3", {"dopamine_mcg_kg_min": 3.0}, "sofa_cv_97", 2),
     ("dopamine_10", {"dopamine_mcg_kg_min": 10.0}, "sofa_cv_97", 3),
     ("dopamine_charted_0_dobutamine_5", {"dopamine_mcg_kg_min": 0.0, "dobutamine_mcg_kg_min": 5.0}, "sofa_cv_97", 2),
+    ("norepi_just_above_0", {"norepinephrine_mcg_kg_min": 0.001, "map": 75}, "sofa_cv_97", 3),
+    ("epi_just_above_0", {"epinephrine_mcg_kg_min": 0.001, "map": 75}, "sofa_cv_97", 3),
+    ("dopamine_just_above_0", {"dopamine_mcg_kg_min": 0.001, "map": 75}, "sofa_cv_97", 2),
+    ("norepi_exactly_0.1", {"norepinephrine_mcg_kg_min": 0.1}, "sofa_cv_97", 3),
+    ("dopamine_exactly_5", {"dopamine_mcg_kg_min": 5.0}, "sofa_cv_97", 2),
+    # a null dose (never charted) must fall through to the MAP rule, alone or next to a dose of 0
+    ("all_pressors_null_map_65", {"map": 65}, "sofa_cv_97", 1),
+    ("all_pressors_null_map_75", {"map": 75}, "sofa_cv_97", 0),
+    ("norepi_null_epi_0_map_65", {"epinephrine_mcg_kg_min": 0.0, "map": 65}, "sofa_cv_97", 1),
+    ("norepi_null_dopamine_0_map_75", {"dopamine_mcg_kg_min": 0.0, "map": 75}, "sofa_cv_97", 0),
+    ("norepi_null_epi_0.05", {"epinephrine_mcg_kg_min": 0.05, "map": 75}, "sofa_cv_97", 3),
+    ("norepi_0_dobutamine_null_dopamine_3", {"norepinephrine_mcg_kg_min": 0.0, "dopamine_mcg_kg_min": 3.0},
+     "sofa_cv_97", 2),
+    ("pressors_0_map_null", {"norepinephrine_mcg_kg_min": 0.0, "dopamine_mcg_kg_min": 0.0}, "sofa_cv_97", None),
     ("pf_80_imv", {"po2_arterial": 40, "fio2_set": 0.5, "device": "IMV"}, "sofa_resp", 4),
     ("pf_150_imv", {"po2_arterial": 75, "fio2_set": 0.5, "device": "IMV"}, "sofa_resp", 3),
     ("pf_150_high_flow", {"po2_arterial": 75, "fio2_set": 0.5, "device": "High Flow NC"}, "sofa_resp", 2),
     ("pf_80_room_air", {"po2_arterial": 40, "fio2_set": 0.5, "device": "Room Air"}, "sofa_resp", 2),
     ("pf_250", {"po2_arterial": 125, "fio2_set": 0.5, "device": "Nasal Cannula"}, "sofa_resp", 2),
     ("pf_350", {"po2_arterial": 175, "fio2_set": 0.5, "device": "Room Air"}, "sofa_resp", 1),
+    ("pf_150_nippv", {"po2_arterial": 75, "fio2_set": 0.5, "device": "NIPPV"}, "sofa_resp", 3),
+    ("pf_150_device_null", {"po2_arterial": 75, "fio2_set": 0.5}, "sofa_resp", 2),
+    ("pf_exactly_100_imv", {"po2_arterial": 50, "fio2_set": 0.5, "device": "IMV"}, "sofa_resp", 3),
+    ("pf_exactly_200_imv", {"po2_arterial": 100, "fio2_set": 0.5, "device": "IMV"}, "sofa_resp", 2),
+    ("pf_exactly_200_room_air", {"po2_arterial": 100, "fio2_set": 0.5, "device": "Room Air"}, "sofa_resp", 2),
+    ("pf_exactly_300", {"po2_arterial": 150, "fio2_set": 0.5, "device": "IMV"}, "sofa_resp", 1),
+    ("pf_exactly_400", {"po2_arterial": 200, "fio2_set": 0.5, "device": "Room Air"}, "sofa_resp", 0),
+    ("pf_null_imv", {"device": "IMV"}, "sofa_resp", None),
 ]
 
 
@@ -52,4 +74,8 @@ def _score(impl: str, values: dict) -> pd.Series:
 @pytest.mark.parametrize("impl", ["polars", "duckdb"])
 @pytest.mark.parametrize("values, component, expected", [c[1:] for c in CASES], ids=[c[0] for c in CASES])
 def test_sofa_97_points(impl, values, component, expected):
-    assert _score(impl, values)[component] == expected
+    got = _score(impl, values)[component]
+    if expected is None:
+        assert pd.isna(got)
+    else:
+        assert got == expected

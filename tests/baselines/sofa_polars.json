@@ -373,7 +373,7 @@
    "sofa_resp": {
     "dtype": "Int32",
     "max": 4,
-    "mean": 0.47232472324723246,
+    "mean": 0.5682656826568265,
     "min": 0,
     "nulls": 0,
     "quantiles": {
@@ -384,23 +384,23 @@
      "p95": 4.0
     },
     "rows": 271,
-    "sum": 128
+    "sum": 154
    },
    "sofa_total": {
     "dtype": "Int32",
     "max": 22,
-    "mean": 3.885608856088561,
+    "mean": 3.981549815498155,
     "min": 0,
     "nulls": 0,
     "quantiles": {
      "p25": 1.0,
      "p5": 0.0,
-     "p50": 2.0,
+     "p50": 3.0,
      "p75": 5.0,
-     "p95": 13.0
+     "p95": 13.5
     },
     "rows": 271,
-    "sum": 1053
+    "sum": 1079
    },
    "spo2": {
     "dtype": "Float64",
@@ -437,7 +437,7 @@
     "sum": 10307.1
    }
   },
-  "digest": "d1f5d85be149c7823b399c2c96fec7583c6453c39d8ebdc9440d288dd77ed0af",
+  "digest": "cc8ee97b7516840df8565b9f81b761a2d437fd0a24d71e97e65647c6d774bcf9",
   "rows": 271
  }
 }
