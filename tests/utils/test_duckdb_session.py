@@ -3,7 +3,6 @@
 Machines are faked; no real hardware is read except in one positivity check.
 Rounding assumed for memory: int(fraction * base_bytes); tests allow 1 byte slack.
 """
-import hashlib
 import logging
 import os
 import shutil
@@ -21,6 +20,8 @@ import pytest
 
 from clifpy.utils._duckdb_config import (
     MachineInfo,
+    _host_hash,
+    _pid_namespace,
     compute_limits,
     duckdb_session,
     stays_per_batch,
@@ -30,11 +31,11 @@ GiB = 1024**3
 
 
 def machine(avail_gib=64, system="Linux", cpus=8, affinity=None, cg_mem=None,
-            cg_cpu=None, environ=None):
+            cg_cpu=None, environ=None, rss=0):
     return MachineInfo(
         available_memory_bytes=avail_gib * GiB, system=system, cpu_count=cpus,
         affinity_cpus=affinity, cgroup_memory_max_bytes=cg_mem,
-        cgroup_cpu_quota=cg_cpu, environ=environ or {},
+        cgroup_cpu_quota=cg_cpu, environ=environ or {}, process_rss_bytes=rss,
     )
 
 
@@ -43,6 +44,47 @@ def close_to(actual, expected):
 
 
 # --- 1. memory limits on faked machines (Q4 b) ---------------------------
+
+@pytest.mark.parametrize("m, expected", [
+    (machine(500, cg_mem=64 * GiB, rss=4 * GiB), 0.7 * 60 * GiB),  # cgroup cap minus what we hold
+    (machine(500, environ={"SLURM_MEM_PER_NODE": "65536"}, rss=4 * GiB), 0.7 * 60 * GiB),
+    (machine(32, rss=4 * GiB), 0.7 * 32 * GiB),  # available RAM already leaves it out
+    (machine(500, cg_mem=1 * GiB, rss=4 * GiB), 0.7 * 64 * 2**20),  # floor, never 0 or less
+])
+def test_memory_cap_counts_what_the_process_already_holds(m, expected):
+    close_to(compute_limits(m).memory_limit_bytes, expected)
+
+
+@pytest.mark.parametrize("environ", [
+    {"SLURM_MEM_PER_NODE": "64G"},
+    {"SLURM_MEM_PER_CPU": "4G", "SLURM_CPUS_PER_TASK": "four"},
+    {"SLURM_MEM_PER_NODE": "", "SLURM_CPUS_PER_TASK": "-2", "SLURM_CPUS_ON_NODE": "x"},
+])
+def test_malformed_slurm_values_mean_no_limit(environ):
+    limits = compute_limits(machine(32, cpus=8, environ=environ))
+    close_to(limits.memory_limit_bytes, 0.7 * 32 * GiB)
+    assert limits.threads == 8
+
+
+def test_malformed_slurm_cpus_still_uses_mem_per_cpu():
+    m = machine(500, environ={"SLURM_MEM_PER_CPU": "4096", "SLURM_CPUS_PER_TASK": "x", "SLURM_CPUS_ON_NODE": "4"})
+    close_to(compute_limits(m).memory_limit_bytes, 0.7 * 16 * GiB)
+
+
+@pytest.mark.parametrize("files", [
+    {"memory.max": "0", "cpu.max": "max 100000"},
+    {"memory.max": "64G", "cpu.max": "200000 0"},
+    {"memory.max": "junk\n", "cpu.max": "a b"},
+    {"memory.limit_in_bytes": "-1", "cpu.cfs_quota_us": "x", "cpu.cfs_period_us": "100000"},
+])
+def test_malformed_cgroup_files_mean_no_limit(tmp_path, files):
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    proc = tmp_path / "proc_cgroup"
+    proc.write_text("garbage\n0::/\n12:memory\n")
+    m = MachineInfo.detect(cgroup_root=str(tmp_path), environ={}, proc_cgroup=str(proc))
+    assert m.cgroup_memory_max_bytes is None and m.cgroup_cpu_quota is None
+    assert m.process_rss_bytes > 0
 
 @pytest.mark.parametrize("m, expected", [
     (machine(32, "Windows"), 0.5 * 32 * GiB),  # Windows takes half
@@ -305,13 +347,20 @@ def test_session_spill_folder_named_and_gitignored(tmp_path, monkeypatch):
     monkeypatch.setattr(socket, "gethostname", lambda: "nodeA")
     with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)) as con:
         spill = Path(setting(con, "temp_directory"))
-        assert spill.name.startswith(f"duckdb_spill_{host_hash('nodeA')}_{os.getpid()}_")
+        started = int(psutil.Process().create_time())
+        assert spill.name.startswith(f"duckdb_spill_{host_hash('nodeA')}_{os.getpid()}_{started}_")
         assert "nodeA" not in spill.name
         assert (spill / ".gitignore").read_text().strip() == "*"
 
 
 def host_hash(name):
-    return hashlib.sha256(name.encode()).hexdigest()[:8]
+    return _host_hash(name, _pid_namespace())
+
+
+def test_host_hash_differs_by_hostname_and_pid_namespace():
+    hashes = {_host_hash("node_1", ""), _host_hash("node-1", ""),
+              _host_hash("node-1", "pid:[4026531836]"), _host_hash("node-1", "pid:[4026532201]")}
+    assert len(hashes) == 4 and all(len(h) == 8 and h.isalnum() for h in hashes)
 
 
 def test_session_spill_names_differ_for_hostnames_that_sanitize_alike(tmp_path, monkeypatch):
@@ -319,7 +368,7 @@ def test_session_spill_names_differ_for_hostnames_that_sanitize_alike(tmp_path, 
     for host in ("node_1", "node-1"):
         monkeypatch.setattr(socket, "gethostname", lambda host=host: host)
         with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)) as con:
-            names.append(Path(setting(con, "temp_directory")).name.rsplit("_", 2)[0])
+            names.append(Path(setting(con, "temp_directory")).name.split("_")[2])
     assert names[0] != names[1]
 
 
@@ -331,25 +380,49 @@ def dead_pid():
     return p.pid
 
 
-def test_session_removes_only_this_hosts_dead_spill_folders(tmp_path, monkeypatch):
+def session_warnings(caplog):
+    return [r.getMessage() for r in caplog.records
+            if r.name == "clifpy.utils._duckdb_config" and r.levelno == logging.WARNING]
+
+
+def test_session_removes_only_this_hosts_dead_spill_folders(tmp_path, monkeypatch, caplog):
     monkeypatch.setattr(socket, "gethostname", lambda: "nodeA")
+    monkeypatch.setattr(logging.getLogger("clifpy"), "propagate", True)
+    caplog.set_level(logging.WARNING, logger="clifpy.utils._duckdb_config")
     dead, live = dead_pid(), os.getppid()
+    started = int(psutil.Process(live).create_time())
     a, b = host_hash("nodeA"), host_hash("nodeB")
-    assert psutil.pid_exists(live)
+    target = tmp_path / "elsewhere"
+    target.mkdir()
     folders = {
-        "stale": tmp_path / f"duckdb_spill_{a}_{dead}_x1y2",
-        "live": tmp_path / f"duckdb_spill_{a}_{live}_x1y2",
-        "other_host": tmp_path / f"duckdb_spill_{b}_{dead}_x1y2",
-        "not_a_pid": tmp_path / f"duckdb_spill_{a}_abc_x1y2",
+        "stale": tmp_path / f"duckdb_spill_{a}_{dead}_{started}_x1y2",
+        # a restarted container: same pid, but that process started at another time
+        "same_pid_other_start": tmp_path / f"duckdb_spill_{a}_{live}_{started - 3600}_x1y2",
+        "live": tmp_path / f"duckdb_spill_{a}_{live}_{started}_x1y2",
+        "other_host": tmp_path / f"duckdb_spill_{b}_{dead}_{started}_x1y2",
+        "not_a_pid": tmp_path / f"duckdb_spill_{a}_abc_{started}_x1y2",
+        "no_start_time": tmp_path / f"duckdb_spill_{a}_{dead}_x1y2",
         "unrelated": tmp_path / "logs",
     }
     for f in folders.values():
         f.mkdir()
         (f / "rows.tmp").write_text("x")
+    link = tmp_path / f"duckdb_spill_{a}_{dead}_{started}_link"
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except OSError:  # Windows without the symlink privilege
+        link = None
     with duckdb_session(compute_limits(machine()), output_directory=str(tmp_path)):
         pass
     assert not folders.pop("stale").exists()
+    assert not folders.pop("same_pid_other_start").exists()
     assert all(f.exists() for f in folders.values())
+    if link is not None:
+        assert link.is_symlink() and target.is_dir()
+    # one warning: the other host's folder as a count, no names or paths
+    (warning,) = session_warnings(caplog)
+    assert warning.startswith("1 DuckDB spill folder(s) from other machines")
+    assert b not in warning and str(tmp_path) not in warning
 
 
 def test_session_warns_and_keeps_body_error_when_folder_cannot_be_removed(

@@ -159,6 +159,10 @@ _SIZE_UNITS = {
 _SLURM_VARS = ('SLURM_MEM_PER_NODE', 'SLURM_MEM_PER_CPU', 'SLURM_CPUS_PER_TASK', 'SLURM_CPUS_ON_NODE')
 
 
+# floor for a job cap once this process's own memory is taken off it
+_MIN_MEMORY_BYTES = 64 * 2**20
+
+
 def _size_bytes(name: str, value: object) -> int:
     if not isinstance(value, str):
         return int(value)
@@ -176,17 +180,27 @@ def _read_text(path: Path) -> str | None:
         return None
 
 
+def _positive_int(text: str | None) -> int | None:
+    """A whole number above 0, else None: 'max', '0', '64G' and junk all mean no limit from this source."""
+    try:
+        value = int(text)
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else None
+
+
 def _cgroup_memory_max(folder: Path) -> int | None:
-    text = _read_text(folder / 'memory.max') or _read_text(folder / 'memory.limit_in_bytes')
-    return int(text) if text and text != 'max' else None
+    return _positive_int(_read_text(folder / 'memory.max') or _read_text(folder / 'memory.limit_in_bytes'))
 
 
 def _cgroup_cpu_quota(folder: Path) -> float | None:
     v2 = (_read_text(folder / 'cpu.max') or '').split()
     if len(v2) == 2:
-        return int(v2[0]) / int(v2[1]) if v2[0] != 'max' else None
-    quota, period = _read_text(folder / 'cpu.cfs_quota_us'), _read_text(folder / 'cpu.cfs_period_us')
-    return int(quota) / int(period) if quota and period and int(quota) > 0 else None
+        quota, period = _positive_int(v2[0]), _positive_int(v2[1])
+    else:
+        quota = _positive_int(_read_text(folder / 'cpu.cfs_quota_us'))
+        period = _positive_int(_read_text(folder / 'cpu.cfs_period_us'))
+    return quota / period if quota and period else None
 
 
 def _cgroup_folders(root: Path, proc_cgroup: str) -> tuple[list[Path], list[Path]]:
@@ -194,6 +208,8 @@ def _cgroup_folders(root: Path, proc_cgroup: str) -> tuple[list[Path], list[Path
     paths = {}
     # lines are 'id:controllers:path'; v2 has empty controllers, v1 e.g. 'memory' or 'cpu,cpuacct'
     for line in (_read_text(Path(proc_cgroup)) or '').splitlines():
+        if line.count(':') < 2:
+            continue
         _, controllers, path = line.split(':', 2)
         for name in controllers.split(','):
             paths[name] = path
@@ -220,6 +236,7 @@ class MachineInfo:
     cgroup_memory_max_bytes: int | None = None
     cgroup_cpu_quota: float | None = None
     environ: Mapping[str, str] = field(default_factory=dict)
+    process_rss_bytes: int = 0
 
     @classmethod
     def detect(cls, cgroup_root: str = '/sys/fs/cgroup',
@@ -247,6 +264,7 @@ class MachineInfo:
             cgroup_memory_max_bytes=min(memory_limits, default=None),
             cgroup_cpu_quota=min(cpu_quotas, default=None),
             environ={k: env[k] for k in _SLURM_VARS if k in env},
+            process_rss_bytes=psutil.Process().memory_info().rss,
         )
 
 
@@ -263,7 +281,10 @@ def compute_limits(machine: MachineInfo, override: Mapping[str, object] | None =
     """Pick memory and threads for a session on ``machine``.
 
     Memory is half (Windows) or 70 % (elsewhere) of the smallest of available
-    RAM, the cgroup limit and the Slurm limit. Threads are the fewest CPUs
+    RAM, the cgroup limit and the Slurm limit. The cgroup and Slurm limits
+    count what this process already holds (``process_rss_bytes``), so that is
+    subtracted from them first. A cgroup or Slurm value that is not a whole
+    number above 0 is no limit. Threads are the fewest CPUs
     allowed by the CPU count, affinity, ``SLURM_CPUS_PER_TASK`` and the cgroup
     quota. ``override`` wins over both: ``memory_limit`` and
     ``max_temp_directory_size`` as bytes or a DuckDB size string such as
@@ -276,21 +297,25 @@ def compute_limits(machine: MachineInfo, override: Mapping[str, object] | None =
                          "use memory_limit, threads, max_temp_directory_size")
     env = machine.environ
 
-    caps = [machine.available_memory_bytes, machine.cgroup_memory_max_bytes]
+    job_caps = [machine.cgroup_memory_max_bytes]
     # Slurm reports memory in MB, meaning MiB; 0 means the whole node, so no cap
-    mem_per_node = int(env.get('SLURM_MEM_PER_NODE') or 0)
-    mem_per_cpu = int(env.get('SLURM_MEM_PER_CPU') or 0)
+    mem_per_node = _positive_int(env.get('SLURM_MEM_PER_NODE'))
+    mem_per_cpu = _positive_int(env.get('SLURM_MEM_PER_CPU'))
+    slurm_cpus_per_task = _positive_int(env.get('SLURM_CPUS_PER_TASK'))
     if mem_per_node:
-        caps.append(mem_per_node * 2**20)
+        job_caps.append(mem_per_node * 2**20)
     elif mem_per_cpu:
-        slurm_cpus = env.get('SLURM_CPUS_PER_TASK') or env.get('SLURM_CPUS_ON_NODE') or 1
-        caps.append(mem_per_cpu * int(slurm_cpus) * 2**20)
+        slurm_cpus = slurm_cpus_per_task or _positive_int(env.get('SLURM_CPUS_ON_NODE')) or 1
+        job_caps.append(mem_per_cpu * slurm_cpus * 2**20)
+    # a job cap also counts what this process already holds; available RAM already leaves it out
+    caps = [machine.available_memory_bytes,
+            *(max(c - machine.process_rss_bytes, _MIN_MEMORY_BYTES) for c in job_caps if c is not None)]
     fraction = 0.5 if machine.system == 'Windows' else 0.7
-    memory = int(fraction * min(c for c in caps if c is not None))
+    memory = int(fraction * min(caps))
 
     cpus = [machine.cpu_count, machine.affinity_cpus]
-    if env.get('SLURM_CPUS_PER_TASK'):
-        cpus.append(int(env['SLURM_CPUS_PER_TASK']))
+    if slurm_cpus_per_task:
+        cpus.append(slurm_cpus_per_task)
     if machine.cgroup_cpu_quota is not None:
         cpus.append(math.ceil(machine.cgroup_cpu_quota))
     threads = max(1, min(c for c in cpus if c is not None))
@@ -333,13 +358,49 @@ def _remove_folder(folder: str | Path) -> None:
                    "process has ended.", Path(folder).name)
 
 
+def _pid_namespace() -> str:
+    try:
+        return os.readlink('/proc/self/ns/pid')
+    except (OSError, AttributeError):
+        return ''  # not Linux
+
+
+def _host_hash(hostname: str, pid_namespace: str) -> str:
+    # a hash, not the hostname: it can name the institution, and sanitized names could clash.
+    # The pid namespace is in it because two containers can share a hostname but not see each other's pids.
+    return hashlib.sha256(f'{hostname}\n{pid_namespace}'.encode()).hexdigest()[:8]
+
+
+def _process_is_gone(pid: int, started: int) -> bool:
+    """True when no process ``pid`` that started at ``started`` (epoch seconds) is running."""
+    try:
+        # 2 s slack: the start time is rebuilt from the boot time on Linux, which clock corrections move.
+        # A container restarts with the same pids, so the pid alone says nothing.
+        return abs(int(psutil.Process(pid).create_time()) - started) > 2
+    except psutil.NoSuchProcess:
+        return True
+    except psutil.Error:
+        return False  # cannot tell: keep the folder
+
+
 def _remove_stale_spill_folders(parent: Path, host: str) -> None:
-    """Delete spill folders that killed runs on this host left behind (their pid is gone)."""
+    """Delete spill folders that killed runs on this host left behind; count other hosts' folders."""
     prefix = f'duckdb_spill_{host}_'
-    for folder in parent.glob(prefix + '*'):
-        pid = folder.name[len(prefix):].split('_', 1)[0]
-        if folder.is_dir() and pid.isdigit() and not psutil.pid_exists(int(pid)):
+    others = 0
+    for folder in parent.glob('duckdb_spill_*'):
+        if folder.is_symlink() or not folder.is_dir():
+            continue
+        if not folder.name.startswith(prefix):
+            others += 1
+            continue
+        pid, started = (folder.name[len(prefix):].split('_', 2) + [''])[:2]
+        if pid.isdigit() and started.isdigit() and _process_is_gone(int(pid), int(started)):
             _remove_folder(folder)
+    if others:
+        # a count only: names and paths stay out of the log
+        logger.warning("%d DuckDB spill folder(s) from other machines or containers are in the output "
+                       "directory. They are not deleted here; if no run is using them they may hold "
+                       "patient rows and should be deleted by hand.", others)
 
 
 @contextmanager
@@ -351,10 +412,11 @@ def duckdb_session(limits: SessionLimits | None = None,
 
     Never touches the global connection. Spill files hold patient rows.
     Without ``temp_directory`` it spills to a new private folder
-    ``duckdb_spill_<hostname hash>_<pid>_<random>`` under ``output_directory``
+    ``duckdb_spill_<host hash>_<pid>_<start time>_<random>`` under ``output_directory``
     (default ``output/`` in the working directory), with a ``.gitignore``,
     and deletes it on exit, also when the body raises. Folders that killed
-    runs on this host left there are deleted when a session starts. A
+    runs on this host left there are deleted when a session starts; other
+    hosts' folders are only counted in a warning. A
     ``temp_directory`` the caller passes is used as given and never deleted.
     Spill may use half the free disk unless ``limits`` sets
     ``max_temp_directory_size_bytes``. ``time_zone`` (default UTC; pass the
@@ -371,8 +433,7 @@ def duckdb_session(limits: SessionLimits | None = None,
     """
     if limits is None:
         limits = compute_limits(MachineInfo.detect())
-    # a hash, not the hostname: it can name the institution, and sanitized names could clash
-    host = hashlib.sha256(socket.gethostname().encode()).hexdigest()[:8]
+    host = _host_hash(socket.gethostname(), _pid_namespace())
     created = None
     con = None
     try:
@@ -380,8 +441,8 @@ def duckdb_session(limits: SessionLimits | None = None,
             if temp_directory is None:
                 parent = Path(output_directory) if output_directory is not None else Path.cwd() / 'output'
                 parent.mkdir(parents=True, exist_ok=True)
-                created = temp_directory = tempfile.mkdtemp(prefix=f'duckdb_spill_{host}_{os.getpid()}_',
-                                                            dir=parent)
+                created = temp_directory = tempfile.mkdtemp(
+                    prefix=f'duckdb_spill_{host}_{os.getpid()}_{int(psutil.Process().create_time())}_', dir=parent)
             else:
                 Path(temp_directory).mkdir(parents=True, exist_ok=True)
         except OSError as err:
