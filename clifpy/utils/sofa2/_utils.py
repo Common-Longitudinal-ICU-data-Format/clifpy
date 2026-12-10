@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import duckdb
 from duckdb import DuckDBPyRelation
+from clifpy.utils._bilirubin import bilirubin_sql_predicate, SPECIMEN_COL
 
 
 RESP_EPISODE_BOUNDARIES = ('none', 'device_category', 'mode_category', 'mode_name')
@@ -399,6 +400,8 @@ def _agg_labs(
         Aggregated lab values per window with offset timestamps
     """
     # Offset = lab_collect_dttm - start_dttm (positive for in-window)
+    bili = bilirubin_sql_predicate(
+        'lab_category', SPECIMEN_COL if SPECIMEN_COL in labs_rel.columns else None)
     return duckdb.sql(f"""
         FROM labs_rel t
         JOIN cohort_rel c ON
@@ -416,8 +419,8 @@ def _agg_labs(
             -- MAX aggregations (worse = higher) with offsets
             , MAX(lab_value_numeric) FILTER(lab_category = 'creatinine') AS creatinine
             , ARG_MAX(lab_collect_dttm, lab_value_numeric) FILTER(lab_category = 'creatinine') - c.start_dttm AS creatinine_dttm_offset
-            , MAX(lab_value_numeric) FILTER(lab_category = 'bilirubin_total') AS bilirubin_total
-            , ARG_MAX(lab_collect_dttm, lab_value_numeric) FILTER(lab_category = 'bilirubin_total') - c.start_dttm AS bilirubin_dttm_offset
+            , MAX(lab_value_numeric) FILTER({bili}) AS bilirubin_total
+            , ARG_MAX(lab_collect_dttm, lab_value_numeric) FILTER({bili}) - c.start_dttm AS bilirubin_dttm_offset
             -- Footnote p: RRT criteria fallback labs with offsets
             , MAX(lab_value_numeric) FILTER(lab_category = 'potassium') AS potassium
             , ARG_MAX(lab_collect_dttm, lab_value_numeric) FILTER(lab_category = 'potassium') - c.start_dttm AS potassium_dttm_offset
@@ -426,7 +429,7 @@ def _agg_labs(
             , MIN(lab_value_numeric) FILTER(lab_category = 'bicarbonate') AS bicarbonate
             , ARG_MIN(lab_collect_dttm, lab_value_numeric) FILTER(lab_category = 'bicarbonate') - c.start_dttm AS bicarbonate_dttm_offset
         WHERE t.lab_category IN (
-            'platelet_count', 'creatinine', 'bilirubin_total', 'po2_arterial',
+            'platelet_count', 'creatinine', 'bilirubin_total', 'bilirubin', 'po2_arterial',
             'potassium', 'ph_arterial', 'ph_venous', 'bicarbonate'
         )
         GROUP BY t.{id_name}, c.start_dttm

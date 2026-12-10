@@ -17,6 +17,7 @@ import duckdb
 from duckdb import DuckDBPyRelation
 
 from ._utils import SOFA2Config
+from clifpy.utils._bilirubin import bilirubin_sql_predicate, SPECIMEN_COL
 from clifpy.utils.logging_config import get_logger
 
 logger = get_logger('utils.sofa2.liver')
@@ -62,6 +63,9 @@ def _calculate_liver_subscore(
     lookback_hours = cfg.liver_lookback_hours
     logger.info(f"liver_lookback_hours={lookback_hours}")
 
+    bili = bilirubin_sql_predicate(
+        't.lab_category', f't.{SPECIMEN_COL}' if SPECIMEN_COL in labs_rel.columns else None)
+
     # Step 1: Get in-window bilirubin values (MAX = worst) with offset from start_dttm
     # Offset = lab_collect_dttm - start_dttm (positive for in-window)
     logger.info("Collecting worst in-window bilirubin for liver dysfunction assessment...")
@@ -76,7 +80,7 @@ def _calculate_liver_subscore(
             , c.start_dttm
             , MAX(lab_value_numeric) AS bilirubin_total
             , ARG_MAX(lab_collect_dttm, lab_value_numeric) - c.start_dttm AS bilirubin_dttm_offset
-        WHERE t.lab_category = 'bilirubin_total'
+        WHERE {bili}
         GROUP BY t.{id_name}, c.start_dttm
     """)
 
@@ -94,7 +98,7 @@ def _calculate_liver_subscore(
             , c.start_dttm
             , t.lab_value_numeric AS bilirubin_total
             , bilirubin_dttm_offset: t.lab_collect_dttm - c.start_dttm
-        WHERE t.lab_category = 'bilirubin_total'
+        WHERE {bili}
             AND bilirubin_dttm_offset >= -INTERVAL '{lookback_hours} hours'
     """)
 
