@@ -205,9 +205,11 @@ hours, under a plausible-looking UTC label.
 *Fix.* Resolution is now uniform -- explicit argument, else config `timezone`, else UTC -- via
 `_resolve_site_tz_from_config`. Only "no config file found" resolves to nothing (then UTC): calling
 `get_config_or_params` unconditionally raises when no config exists and `timezone` is unset, which
-would break `load_data('vitals', DIR, 'parquet')`. A config that exists but does not load, or a
-`config_path` that does not exist, raises its error: falling back to UTC there would silently
-shift every timestamp.
+would break `load_data('vitals', DIR, 'parquet')`. A `config_path` that is missing or does not
+load (bad YAML/JSON, missing fields) raises its error: falling back to UTC there would silently
+shift every timestamp. A config found in the working directory is only parsed for its `timezone`
+key: it raises if it does not parse, but its other fields are not validated, so an unrelated
+`config.json` in the working directory does not break the call (no `timezone` key means UTC).
 
 Note the wording trap this exposed. "Relabel to `site_tz or 'UTC'`" reads as self-contradictory
 because it collapses two steps. They are distinct: **resolve** (argument -> config -> `None`),

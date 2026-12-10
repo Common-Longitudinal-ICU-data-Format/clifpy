@@ -142,7 +142,7 @@ def test_explicit_malformed_config_raises_when_paths_omitted(malformed_config):
 @pytest.mark.tz_conversion
 def test_missing_explicit_config_path_raises_when_paths_given(demo_dir, tmp_path):
     """An explicit config_path that does not exist must not fall back to UTC."""
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(FileNotFoundError, match="Configuration file not found"):
         load_data("vitals", demo_dir, "parquet", config_path=str(tmp_path / "nope.yaml"))
 
 
@@ -162,3 +162,32 @@ def test_valid_cwd_config_timezone_used_when_paths_given(eastern_site, monkeypat
     directory, cfg = eastern_site
     monkeypatch.chdir(directory)
     assert _tz(load_data("vitals", directory, "parquet")) == "US/Eastern"
+
+
+@pytest.mark.tz_conversion
+@pytest.mark.parametrize("name, text", [
+    ("config.json", '{"name": "some-other-tool", "version": 2}'),
+    ("config.yaml", ""),
+])
+def test_foreign_cwd_config_without_timezone_gives_utc(demo_dir, tmp_path, monkeypatch, name, text):
+    """A config in the working directory that is not a CLIF config must not break an explicit-path load."""
+    (tmp_path / name).write_text(text, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert _tz(load_data("vitals", demo_dir, "parquet")) == "UTC"
+
+
+@pytest.mark.tz_conversion
+def test_incomplete_cwd_config_timezone_still_used(demo_dir, tmp_path, monkeypatch):
+    """Only ``timezone`` is read from an auto-detected config; its missing fields are not an error."""
+    (tmp_path / "config.json").write_text('{"timezone": "US/Eastern"}', encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert _tz(load_data("vitals", demo_dir, "parquet")) == "US/Eastern"
+
+
+@pytest.mark.tz_conversion
+def test_explicit_incomplete_config_raises_when_paths_given(demo_dir, tmp_path):
+    """An explicit config_path keeps full validation."""
+    cfg = tmp_path / "partial.json"
+    cfg.write_text('{"timezone": "US/Eastern"}', encoding="utf-8")
+    with pytest.raises(ValueError, match="Missing required fields"):
+        load_data("vitals", demo_dir, "parquet", config_path=str(cfg))
