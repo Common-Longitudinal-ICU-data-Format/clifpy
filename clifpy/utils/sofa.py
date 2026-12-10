@@ -7,7 +7,7 @@ import logging
 logger = logging.getLogger('clifpy.utils.sofa')
 
 REQUIRED_SOFA_CATEGORIES_BY_TABLE = {
-    'labs': ['creatinine','platelet_count','po2_arterial','bilirubin_total'],
+    'labs': ['creatinine','platelet_count','po2_arterial','bilirubin_total','bilirubin'],  # 'bilirubin' = CLIF 3.0 spelling
     'vitals': [
         'map','spo2', # 'weight_kg'
         ],
@@ -264,6 +264,16 @@ def compute_sofa(
         """
         wide_df = duckdb.sql(q).df()
     
+    # CLIF 3.0 spells total bilirubin 'bilirubin'. The wide frame has no specimen
+    # column, so body-fluid rows cannot be excluded here (see wide-dataset caveat).
+    if 'bilirubin' in wide_df.columns:
+        wide_df = wide_df.copy()
+        if 'bilirubin_total' in wide_df.columns:
+            wide_df['bilirubin_total'] = wide_df['bilirubin_total'].fillna(wide_df['bilirubin'])
+        else:
+            wide_df['bilirubin_total'] = wide_df['bilirubin']
+        wide_df = wide_df.drop(columns=['bilirubin'])
+
     if remove_outliers:
         logger.info("Removing outliers from wide dataset")
         q = f"""

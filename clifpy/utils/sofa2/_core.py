@@ -14,6 +14,7 @@ import polars as pl
 import duckdb
 from duckdb import DuckDBPyRelation
 
+from clifpy.utils._bilirubin import SPECIMEN_COL
 from ._utils import (
     SOFA2Config,
     _expand_to_daily_windows,
@@ -438,13 +439,18 @@ def _calculate_sofa2_impl(
     # =========================================================================
     with timer.step("load_tables"):
         logger.info("Loading CLIF tables (vitals, labs, meds, respiratory_support, crrt_therapy)...")
-        labs_rel = load_data('labs', config_path=clif_config_path, return_format='duckdb',
-            columns=['hospitalization_id', 'lab_category', 'lab_collect_dttm', 'lab_value_numeric'],
-            filters={'lab_category': [
-                'platelet_count', 'bilirubin_total', 'creatinine',
-                'potassium', 'ph_arterial', 'ph_venous',
-                'bicarbonate', 'po2_arterial',
-            ]})
+        _labs_cols = ['hospitalization_id', 'lab_category', 'lab_collect_dttm', 'lab_value_numeric']
+        _labs_filters = {'lab_category': [
+            'platelet_count', 'bilirubin_total', 'bilirubin', 'creatinine',
+            'potassium', 'ph_arterial', 'ph_venous',
+            'bicarbonate', 'po2_arterial',
+        ]}
+        try:  # specimen (CLIF 3.0) separates blood bilirubin from body-fluid bilirubin
+            labs_rel = load_data('labs', config_path=clif_config_path, return_format='duckdb',
+                columns=_labs_cols + [SPECIMEN_COL], filters=_labs_filters)
+        except Exception:  # older data without lab_specimen_category
+            labs_rel = load_data('labs', config_path=clif_config_path, return_format='duckdb',
+                columns=_labs_cols, filters=_labs_filters)
         crrt_rel = _load_crrt_optional(clif_config_path)
         assessments_rel = load_data('patient_assessments', config_path=clif_config_path, return_format='duckdb',
             columns=['hospitalization_id', 'assessment_category', 'recorded_dttm', 'numerical_value'],

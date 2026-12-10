@@ -50,6 +50,7 @@ Memory-optimized implementation with staged data loading and immediate cleanup.
 import pandas as pd
 import numpy as np
 import duckdb
+from clifpy.utils._bilirubin import SPECIMEN_COL, normalize_bilirubin_pandas, labs_file_has_specimen
 import json
 import gc
 import sys
@@ -1008,6 +1009,9 @@ def calculate_lab_dysfunction(
         print("\n=== Calculating Lab Dysfunction ===")
 
     # Load labs
+    _has_specimen = labs_file_has_specimen(
+        config.get('tables_path') or config.get('data_directory'),
+        config.get('file_type') or config.get('filetype'))
     labs_df = load_and_register(
         Labs,
         config,
@@ -1021,9 +1025,13 @@ def calculate_lab_dysfunction(
             "lab_value_numeric",
             "lab_result_dttm",
             "lab_order_dttm",
-        ],
+        ] + ([SPECIMEN_COL] if _has_specimen else []),
         verbose=verbose
     )
+    # CLIF 3.0 'bilirubin' (blood only) -> 'bilirubin_total'; downstream SQL uses the 2.1 spelling.
+    # Re-register so the queries (which resolve the registered 'labs' view) see normalized rows.
+    labs_df = normalize_bilirubin_pandas(labs_df)
+    con.register('labs', labs_df)
 
     # Process labs with outlier filtering
     con.execute(f"""
