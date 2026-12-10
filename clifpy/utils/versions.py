@@ -84,6 +84,9 @@ def normalize_columns(source, table_name: str, columns: List[str]) -> Tuple[Any,
         ``"renal_replacement_therapy"``.
     columns : list of str
         Category columns to normalize; each needs a CLIF 3.0 permissible-value list.
+        For labs, pass ``lab_specimen_category`` together with ``lab_category``:
+        ``bilirubin_total`` becomes ``bilirubin``, which counts as total bilirubin
+        only with specimen ``plasma_blood`` (see ``_bilirubin.py``).
 
     Returns
     -------

@@ -378,3 +378,62 @@ def test_long_value_cut_to_60_chars_in_warning(clifpy_caplog):
     normalize_columns(_frame([long], "device_category"), "respiratory_support", ["device_category"])
     (msg,) = [w.getMessage() for w in _warnings(clifpy_caplog)]
     assert "Y" * 60 in msg and "Y" * 61 not in msg
+
+
+# --- total bilirubin: the helper and clifpy/utils/_bilirubin.py must agree ---
+
+_LABS_COLS = ["lab_category", "lab_specimen_category"]
+
+
+def _labs(rows):
+    return pl.DataFrame({"id": list(range(len(rows))), "lab_category": [r[0] for r in rows],
+                         "lab_specimen_category": [r[1] for r in rows]},
+                        schema_overrides={"lab_specimen_category": pl.String})
+
+
+def _scored_ids(df):
+    """ids that _bilirubin.py scores as blood total bilirubin."""
+    from clifpy.utils._bilirubin import normalize_bilirubin_polars
+    return normalize_bilirubin_polars(df).filter(pl.col("lab_category") == "bilirubin_total")["id"].to_list()
+
+
+def test_bilirubin_terms_match_the_bilirubin_module():
+    from clifpy.utils._bilirubin import BILIRUBIN_BLOOD_SPECIMEN, BILIRUBIN_INPUT_CATEGORIES
+    out, report = normalize_columns(_labs([("bilirubin_total", "blood/plasma/serum")]), "labs", _LABS_COLS)
+    row = out.row(0, named=True)
+    assert {"bilirubin_total", row["lab_category"]} == set(BILIRUBIN_INPUT_CATEGORIES)
+    assert row["lab_specimen_category"] == BILIRUBIN_BLOOD_SPECIMEN
+    labs_30 = _permissible_map(load_schema("labs", "3.0"))["lab_category"]
+    assert row["lab_category"] in labs_30 and "bilirubin_total" not in labs_30
+    assert not report["lab_category"]["ambiguous"] and not report["lab_category"]["unresolved"]
+
+
+def test_bilirubin_21_and_30_rows_are_scored_the_same_after_the_helper():
+    v21 = _labs([("bilirubin_total", "blood/plasma/serum"), ("bilirubin_total", None),
+                 ("bilirubin_conjugated", "blood/plasma/serum")])
+    v30 = _labs([("bilirubin", "plasma_blood"), ("bilirubin", None), ("bilirubin_conjugated", "plasma_blood")])
+    out21, _ = normalize_columns(v21, "labs", _LABS_COLS)
+    out30, _ = normalize_columns(v30, "labs", _LABS_COLS)
+    assert out21.equals(out30)
+    assert _scored_ids(out21) == _scored_ids(v21) == _scored_ids(v30) == [0, 1]
+
+
+def test_body_fluid_bilirubin_is_never_made_total_bilirubin(clifpy_caplog):
+    v30 = _labs([("bilirubin", "peritoneal"), ("bilirubin", "pleural"), ("bilirubin", "plasma_blood")])
+    out, _ = normalize_columns(v30, "labs", _LABS_COLS)
+    assert out.equals(v30)  # the helper leaves 3.0 rows alone; the specimen filter stays in _bilirubin.py
+    assert _scored_ids(out) == [2]
+    # 2.1 'other' has no 3.0 specimen: reported, not mapped to plasma_blood, so the row is not scored
+    v21 = _labs([("bilirubin_total", "other")])
+    clifpy_caplog.clear()
+    out, report = normalize_columns(v21, "labs", _LABS_COLS)
+    assert out["lab_specimen_category"].to_list() == ["other"]
+    assert [a["original"] for a in report["lab_specimen_category"]["ambiguous"]] == ["other"]
+    assert "lab_specimen_category" in clifpy_caplog.text
+    assert _scored_ids(out) == []
+
+
+def test_bilirubin_needs_the_specimen_column_normalized_too():
+    # lab_category alone gives 'bilirubin' next to a 2.1 specimen, which _bilirubin.py reads as body fluid
+    out, _ = normalize_columns(_labs([("bilirubin_total", "blood/plasma/serum")]), "labs", ["lab_category"])
+    assert _scored_ids(out) == []
