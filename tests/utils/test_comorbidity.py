@@ -906,3 +906,177 @@ class TestCalculateElix:
         assert result.iloc[0]['congestive_heart_failure'] == 1
         assert result.iloc[0]['paralysis'] == 1
         assert result.iloc[0]['other_neurological_disorders'] == 1
+
+def _quiet_cci(df, **kwargs):
+    """calculate_cci without its config banner and progress bar."""
+    import contextlib, io
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        return calculate_cci(df, **kwargs)
+
+
+def _one_hosp(codes, fmt='ICD10CM'):
+    return pd.DataFrame({
+        'hospitalization_id': ['H1'] * len(codes),
+        'diagnosis_code': codes,
+        'diagnosis_code_format': [fmt] * len(codes),
+    })
+
+
+def _dotted(prefix):
+    """Turn a YAML prefix into a real billable ICD-10-CM code as sites store it ('E119' -> 'E11.9')."""
+    return prefix if len(prefix) == 3 else f"{prefix[:3]}.{prefix[3:]}"
+
+
+class TestCCIRealWorldCodes:
+    """
+    Regression tests for codes written with dots, as hospital_diagnosis holds them.
+
+    clifpy < 0.4.0 cut codes at the dot ("E11.9" -> "E11"), so no 4-character
+    prefix (E119, K766, I252, ...) could match: diabetes and moderate/severe
+    liver disease were always 0, and MI, PVD, CHF and renal disease were undercounted.
+    The older tests above use dot-free codes ('E100'), which hid it.
+    """
+
+    @pytest.mark.parametrize('code,condition', [
+        ('E11.9', 'diabetes_uncomplicated'),
+        ('E11.65', 'diabetes_uncomplicated'),
+        ('E11.649', 'diabetes_uncomplicated'),
+        ('E10.10', 'diabetes_uncomplicated'),
+        ('E13.9', 'diabetes_uncomplicated'),
+        ('E11.22', 'diabetes_with_complications'),
+        ('E11.40', 'diabetes_with_complications'),
+        ('E11.3599', 'diabetes_with_complications'),
+        ('E11.51', 'diabetes_with_complications'),
+        ('E10.21', 'diabetes_with_complications'),
+        ('K76.6', 'moderate_severe_liver_disease'),
+        ('K72.90', 'moderate_severe_liver_disease'),
+        ('I85.00', 'moderate_severe_liver_disease'),
+        ('K70.30', 'mild_liver_disease'),
+        ('I25.2', 'myocardial_infarction'),
+        ('I73.9', 'peripheral_vascular_disease'),
+        ('I42.9', 'congestive_heart_failure'),
+        ('Z99.2', 'renal_disease'),
+        ('I12.0', 'renal_disease'),
+    ])
+    def test_dotted_code_maps(self, code, condition):
+        result = _quiet_cci(_one_hosp([code]), hierarchy=False)
+        assert result.iloc[0][condition] == 1, f"{code} should map to {condition}"
+
+    def test_every_yaml_prefix_matches_in_dotted_form(self):
+        """Each prefix in cci.yaml, written with a dot, flags its own condition."""
+        mappings = _load_cci_config()['diagnosis_code_mappings']['ICD10CM']
+        rows = []
+        for condition, info in mappings.items():
+            for prefix in info['codes']:
+                rows.append({'hospitalization_id': f'{condition}|{prefix}',
+                             'diagnosis_code': _dotted(prefix) + ('1' if len(prefix) == 3 else ''),
+                             'diagnosis_code_format': 'ICD10CM'})
+        result = _quiet_cci(pd.DataFrame(rows), hierarchy=False)
+        missed = [hid for hid, row in result.set_index('hospitalization_id').iterrows()
+                  if row[hid.split('|')[0]] != 1]
+        assert not missed, f"Prefixes that did not match in dotted form: {missed}"
+
+    def test_dotted_and_undotted_codes_agree(self):
+        mappings = _load_cci_config()['diagnosis_code_mappings']['ICD10CM']
+        prefixes = [p for info in mappings.values() for p in info['codes']]
+        dotted = pd.DataFrame({'hospitalization_id': prefixes,
+                               'diagnosis_code': [_dotted(p) for p in prefixes],
+                               'diagnosis_code_format': 'ICD10CM'})
+        undotted = dotted.assign(diagnosis_code=prefixes)
+        a = _quiet_cci(dotted).set_index('hospitalization_id').sort_index()
+        b = _quiet_cci(undotted).set_index('hospitalization_id').sort_index()
+        pd.testing.assert_frame_equal(a, b)
+
+    def test_diabetes_hierarchy_with_dotted_codes(self):
+        result = _quiet_cci(_one_hosp(['E11.9', 'E11.22']))
+        row = result.iloc[0]
+        assert row['diabetes_with_complications'] == 1
+        assert row['diabetes_uncomplicated'] == 0
+        assert row['cci_score'] == 1
+
+    def test_uncomplicated_diabetes_flagged_but_weight_zero(self):
+        """Quan 2011 gives uncomplicated diabetes weight 0: flag 1, score 0."""
+        row = _quiet_cci(_one_hosp(['E11.9'])).iloc[0]
+        assert row['diabetes_uncomplicated'] == 1
+        assert row['cci_score'] == 0
+
+    def test_liver_hierarchy_with_dotted_codes(self):
+        row = _quiet_cci(_one_hosp(['K70.30', 'K76.6'])).iloc[0]
+        assert row['moderate_severe_liver_disease'] == 1
+        assert row['mild_liver_disease'] == 0
+        assert row['cci_score'] == 4
+
+    def test_non_diabetes_e_codes_do_not_match(self):
+        """E10/E11 prefixes must not catch neighbouring endocrine codes."""
+        row = _quiet_cci(_one_hosp(['E16.2', 'E03.9', 'E87.1', 'E78.5'])).iloc[0]
+        assert row['diabetes_uncomplicated'] == 0
+        assert row['diabetes_with_complications'] == 0
+
+    @pytest.mark.parametrize('code', ['E08.65', 'E09.9', 'O24.410', 'Z79.4'])
+    def test_codes_outside_quan_mapping_are_not_diabetes(self, code):
+        """
+        Quan's list is built from WHO ICD-10, so ICD-10-CM-only codes (E08, E09),
+        gestational diabetes and insulin use are not diabetes here. This pins the
+        current mapping, so a change to it is a deliberate decision.
+        """
+        row = _quiet_cci(_one_hosp([code])).iloc[0]
+        assert row['diabetes_uncomplicated'] == 0
+        assert row['diabetes_with_complications'] == 0
+
+
+class TestCCIInputRobustness:
+    """Data-quality variations sites send that must not silently drop codes."""
+
+    @pytest.mark.parametrize('code', [' E11.9', 'E11.9 ', '\tE11.9\n', 'e11.9', 'E119', 'e119',
+                                      'E11. 9', 'E 11.9', 'E11 9', ' e 11 . 9 '])
+    def test_code_whitespace_and_case(self, code):
+        assert _quiet_cci(_one_hosp([code])).iloc[0]['diabetes_uncomplicated'] == 1
+
+    @pytest.mark.parametrize('fmt', ['ICD10CM', 'icd10cm', 'Icd10Cm', ' ICD10CM', 'ICD10CM '])
+    def test_format_whitespace_and_case(self, fmt):
+        result = _quiet_cci(_one_hosp(['E11.22'], fmt=fmt))
+        assert len(result) == 1
+        assert result.iloc[0]['diabetes_with_complications'] == 1
+
+    @pytest.mark.parametrize('fmt', ['ICD9CM', 'ICD-10-CM', 'ICD10', None])
+    def test_other_formats_are_dropped(self, fmt):
+        """Only the permissible value ICD10CM is scored; other spellings are a site mapping issue."""
+        assert len(_quiet_cci(_one_hosp(['E11.9'], fmt=fmt))) == 0
+
+    def test_pandas_categorical_columns(self):
+        df = _one_hosp(['E11.9', 'E11.22'])
+        df['diagnosis_code'] = df['diagnosis_code'].astype('category')
+        df['diagnosis_code_format'] = df['diagnosis_code_format'].astype('category')
+        row = _quiet_cci(df).iloc[0]
+        assert row['diabetes_with_complications'] == 1
+
+    def test_pyarrow_string_columns(self):
+        df = _one_hosp(['E11.9']).astype({'diagnosis_code': 'string[pyarrow]',
+                                          'diagnosis_code_format': 'string[pyarrow]'})
+        assert _quiet_cci(df).iloc[0]['diabetes_uncomplicated'] == 1
+
+    def test_null_codes_score_zero_not_nan(self):
+        df = pd.DataFrame({'hospitalization_id': ['H1', 'H2', 'H2'],
+                           'diagnosis_code': [None, None, 'E11.22'],
+                           'diagnosis_code_format': 'ICD10CM'})
+        result = _quiet_cci(df).set_index('hospitalization_id')
+        assert not result.isna().any().any()
+        assert result.loc['H1', 'cci_score'] == 0
+        assert result.loc['H2', 'diabetes_with_complications'] == 1
+        assert result['cci_score'].dtype in (np.int32, np.int64)
+
+    def test_integer_hospitalization_id_returned_as_string(self):
+        df = _one_hosp(['E11.9']).assign(hospitalization_id=[12345])
+        result = _quiet_cci(df)
+        assert result.iloc[0]['hospitalization_id'] == '12345'
+
+    def test_hospitalization_id_is_a_column_not_index(self):
+        result = _quiet_cci(_one_hosp(['E11.9']))
+        assert 'hospitalization_id' in result.columns
+
+    def test_elix_shares_dotted_code_handling(self):
+        import contextlib, io
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            result = calculate_elix(_one_hosp([' E11.22 ', None]))
+        assert not result.isna().any().any()
+        assert result.drop(columns=['hospitalization_id', 'elix_score']).to_numpy().sum() >= 1

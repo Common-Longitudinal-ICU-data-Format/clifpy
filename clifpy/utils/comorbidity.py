@@ -65,15 +65,7 @@ def calculate_elix(
     else:
         raise ValueError("hospital_diagnosis must be HospitalDiagnosis object, pandas DataFrame, or polars DataFrame")
 
-    # Filter to only ICD10CM codes (case-insensitive; discard other formats)
-    df_filtered = df.filter(
-        pl.col("diagnosis_code_format").str.to_lowercase() == "icd10cm"
-    )
-
-    # Preprocess diagnosis codes: lowercase and remove decimals (e.g., "I21.45" -> "i2145")
-    df_processed = df_filtered.with_columns([
-        pl.col("diagnosis_code").str.to_lowercase().str.replace_all(".", "", literal=True).alias("diagnosis_code_clean")
-    ])
+    df_processed = _prepare_icd10cm_codes(df)
 
     # Map diagnosis codes to Elixhauser conditions
     condition_mappings = elix_config['diagnosis_code_mappings']['ICD10CM']
@@ -90,7 +82,8 @@ def calculate_elix(
         for code in condition_codes:
             condition_expr = condition_expr | pl.col("diagnosis_code_clean").str.starts_with(code.lower())
 
-        condition_columns.append(condition_expr.alias(f"{condition_name}_present"))
+        # A null code matches nothing (not unknown), so max() never yields null
+        condition_columns.append(condition_expr.fill_null(False).alias(f"{condition_name}_present"))
 
     # Add condition indicators to dataframe
     df_with_conditions = df_processed.with_columns(condition_columns)
@@ -186,15 +179,7 @@ def calculate_cci(
     else:
         raise ValueError("hospital_diagnosis must be HospitalDiagnosis object, pandas DataFrame, or polars DataFrame")
 
-    # Filter to only ICD10CM codes (case-insensitive; discard other formats)
-    df_filtered = df.filter(
-        pl.col("diagnosis_code_format").str.to_lowercase() == "icd10cm"
-    )
-
-    # Preprocess diagnosis codes: lowercase and remove decimals (e.g., "I21.45" -> "i2145")
-    df_processed = df_filtered.with_columns([
-        pl.col("diagnosis_code").str.to_lowercase().str.replace_all(".", "", literal=True).alias("diagnosis_code_clean")
-    ])
+    df_processed = _prepare_icd10cm_codes(df)
 
     # Map diagnosis codes to CCI conditions
     condition_mappings = cci_config['diagnosis_code_mappings']['ICD10CM']
@@ -211,7 +196,8 @@ def calculate_cci(
         for code in condition_codes:
             condition_expr = condition_expr | pl.col("diagnosis_code_clean").str.starts_with(code.lower())
 
-        condition_columns.append(condition_expr.alias(f"{condition_name}_present"))
+        # A null code matches nothing (not unknown), so max() never yields null
+        condition_columns.append(condition_expr.fill_null(False).alias(f"{condition_name}_present"))
 
     # Add condition indicators to dataframe
     df_with_conditions = df_processed.with_columns(condition_columns)
@@ -254,6 +240,33 @@ def calculate_cci(
 
     # Convert to pandas DataFrame before returning
     return df_with_score.to_pandas()
+
+
+def _prepare_icd10cm_codes(df: pl.DataFrame) -> pl.DataFrame:
+    """
+    Keep ICD-10-CM rows and add a normalized ``diagnosis_code_clean`` column.
+
+    The format and the code are cast to string (pandas categoricals arrive as
+    polars Categorical) and lowercased. The format is stripped of surrounding
+    whitespace; the code loses all whitespace, inside it too, since ICD-10-CM
+    codes never contain any ("E11. 9" and "E11 9" both become "e119").
+    Every dot is removed rather than cutting the code at the dot, so
+    "E11.9" becomes "e119" and still matches 4-character prefixes such as E119.
+    """
+    df = df.with_columns([
+        pl.col("diagnosis_code_format").cast(pl.Utf8),
+        pl.col("diagnosis_code").cast(pl.Utf8),
+    ])
+    df = df.filter(
+        pl.col("diagnosis_code_format").str.strip_chars().str.to_lowercase() == "icd10cm"
+    )
+    return df.with_columns([
+        pl.col("diagnosis_code")
+        .str.replace_all(r"\s", "")
+        .str.to_lowercase()
+        .str.replace_all(".", "", literal=True)
+        .alias("diagnosis_code_clean")
+    ])
 
 
 def _load_elix_config() -> Dict[str, Any]:
