@@ -875,13 +875,15 @@ def _compute_sofa_scores(extremal_df: pl.DataFrame, id_name: str) -> pl.DataFram
             (pl.col('epinephrine_mcg_kg_min') > 0.1) |
             (pl.col('norepinephrine_mcg_kg_min') > 0.1)
         ).then(4)
+        # Doses above the 4-point cuts are already scored, so any positive dose left is in range.
+        # Compare with > 0, not <=: a dose charted as 0 is no vasopressor.
         .when(
             (pl.col('dopamine_mcg_kg_min') > 5) |
-            (pl.col('epinephrine_mcg_kg_min') <= 0.1) |
-            (pl.col('norepinephrine_mcg_kg_min') <= 0.1)
+            (pl.col('epinephrine_mcg_kg_min') > 0) |
+            (pl.col('norepinephrine_mcg_kg_min') > 0)
         ).then(3)
         .when(
-            (pl.col('dopamine_mcg_kg_min') <= 5) |
+            (pl.col('dopamine_mcg_kg_min') > 0) |
             (pl.col('dobutamine_mcg_kg_min') > 0)
         ).then(2)
         .when(pl.col('map') < 70).then(1)
@@ -916,7 +918,7 @@ def _compute_sofa_scores(extremal_df: pl.DataFrame, id_name: str) -> pl.DataFram
             (pl.col('p_f') >= 100) & (pl.col('p_f') < 200) &
             pl.col('device_category').is_in(['IMV', 'NIPPV', 'CPAP'])
         ).then(3)
-        .when((pl.col('p_f') >= 200) & (pl.col('p_f') < 300)).then(2)
+        .when(pl.col('p_f') < 300).then(2)  # includes P/F < 200 without ventilatory support
         .when((pl.col('p_f') >= 300) & (pl.col('p_f') < 400)).then(1)
         .when(pl.col('p_f') >= 400).then(0)
         .otherwise(None)

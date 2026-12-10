@@ -155,8 +155,8 @@ def _compute_sofa_from_extremal_values(
         , p_f_imputed: pao2_imputed / fio2_set
         , sofa_cv_97: CASE 
             WHEN dopamine_mcg_kg_min > 15 OR epinephrine_mcg_kg_min > 0.1 OR norepinephrine_mcg_kg_min > 0.1 THEN 4
-            WHEN dopamine_mcg_kg_min > 5 OR epinephrine_mcg_kg_min <= 0.1 OR norepinephrine_mcg_kg_min <= 0.1 THEN 3
-            WHEN dopamine_mcg_kg_min <= 5 OR dobutamine_mcg_kg_min > 0 THEN 2
+            WHEN dopamine_mcg_kg_min > 5 OR epinephrine_mcg_kg_min > 0 OR norepinephrine_mcg_kg_min > 0 THEN 3
+            WHEN dopamine_mcg_kg_min > 0 OR dobutamine_mcg_kg_min > 0 THEN 2
             WHEN map < 70 THEN 1
             WHEN map >= 70 THEN 0 END
         , sofa_coag: CASE WHEN platelet_count < 20 THEN 4
@@ -171,7 +171,7 @@ def _compute_sofa_from_extremal_values(
             WHEN bilirubin_total < 1.2 THEN 0 END
         , sofa_resp: CASE WHEN p_f < 100 AND m.device_category IN ('IMV', 'NIPPV', 'CPAP') THEN 4 
             WHEN p_f >= 100 and p_f < 200 AND m.device_category IN ('IMV', 'NIPPV', 'CPAP') THEN 3
-            WHEN p_f >= 200 AND p_f < 300 THEN 2
+            WHEN p_f < 300 THEN 2  -- includes P/F < 200 without ventilatory support
             WHEN p_f >= 300 AND p_f < 400 THEN 1
             WHEN p_f >= 400 THEN 0 END
         , sofa_cns: CASE WHEN gcs_total < 6 THEN 4

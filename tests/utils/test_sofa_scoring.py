@@ -1,0 +1,55 @@
+"""SOFA-97 cardiovascular and respiratory scoring edge cases, for both implementations.
+
+Each case is one patient's worst values; the scoring step is tested directly so the
+expected points can be read off the SOFA-97 table.
+"""
+
+import pandas as pd
+import polars as pl
+import pytest
+
+from clifpy.utils.sofa import _compute_sofa_from_extremal_values
+from clifpy.utils.sofa_polars import DEVICE_RANK_DICT, _compute_sofa_scores
+
+ID = "hospitalization_id"
+NUMERIC = ["norepinephrine_mcg_kg_min", "epinephrine_mcg_kg_min", "dopamine_mcg_kg_min", "dobutamine_mcg_kg_min",
+           "platelet_count", "bilirubin_total", "creatinine", "po2_arterial", "pao2_imputed", "map", "spo2",
+           "fio2_set", "gcs_total", "device_rank"]
+
+CASES = [  # id, worst values, component, expected points
+    ("norepi_charted_0_map_75", {"norepinephrine_mcg_kg_min": 0.0, "map": 75}, "sofa_cv_97", 0),
+    ("all_pressors_charted_0_map_65", {"norepinephrine_mcg_kg_min": 0.0, "epinephrine_mcg_kg_min": 0.0,
+                                       "dopamine_mcg_kg_min": 0.0, "map": 65}, "sofa_cv_97", 1),
+    ("norepi_0.05", {"norepinephrine_mcg_kg_min": 0.05}, "sofa_cv_97", 3),
+    ("norepi_0.2", {"norepinephrine_mcg_kg_min": 0.2}, "sofa_cv_97", 4),
+    ("dopamine_charted_0_map_75", {"dopamine_mcg_kg_min": 0.0, "map": 75}, "sofa_cv_97", 0),
+    ("dopamine_3", {"dopamine_mcg_kg_min": 3.0}, "sofa_cv_97", 2),
+    ("dopamine_10", {"dopamine_mcg_kg_min": 10.0}, "sofa_cv_97", 3),
+    ("dopamine_charted_0_dobutamine_5", {"dopamine_mcg_kg_min": 0.0, "dobutamine_mcg_kg_min": 5.0}, "sofa_cv_97", 2),
+    ("pf_80_imv", {"po2_arterial": 40, "fio2_set": 0.5, "device": "IMV"}, "sofa_resp", 4),
+    ("pf_150_imv", {"po2_arterial": 75, "fio2_set": 0.5, "device": "IMV"}, "sofa_resp", 3),
+    ("pf_150_high_flow", {"po2_arterial": 75, "fio2_set": 0.5, "device": "High Flow NC"}, "sofa_resp", 2),
+    ("pf_80_room_air", {"po2_arterial": 40, "fio2_set": 0.5, "device": "Room Air"}, "sofa_resp", 2),
+    ("pf_250", {"po2_arterial": 125, "fio2_set": 0.5, "device": "Nasal Cannula"}, "sofa_resp", 2),
+    ("pf_350", {"po2_arterial": 175, "fio2_set": 0.5, "device": "Room Air"}, "sofa_resp", 1),
+]
+
+
+def _score(impl: str, values: dict) -> pd.Series:
+    row = {c: values.get(c) for c in NUMERIC}
+    if "device" in values:
+        row["device_rank"] = DEVICE_RANK_DICT[values["device"]]
+    if impl == "polars":
+        df = pl.DataFrame({ID: ["H1"], **{c: [v] for c, v in row.items()}},
+                          schema_overrides={c: pl.Float64 for c in NUMERIC})
+        if "device" in values:
+            df = df.with_columns(pl.lit(values["device"]).alias("device_category"))
+        return _compute_sofa_scores(df, ID).to_pandas().iloc[0]
+    df = pd.DataFrame({ID: ["H1"], **{c: [v] for c, v in row.items()}}).astype({c: float for c in NUMERIC})
+    return _compute_sofa_from_extremal_values(df, ID).iloc[0]
+
+
+@pytest.mark.parametrize("impl", ["polars", "duckdb"])
+@pytest.mark.parametrize("values, component, expected", [c[1:] for c in CASES], ids=[c[0] for c in CASES])
+def test_sofa_97_points(impl, values, component, expected):
+    assert _score(impl, values)[component] == expected
