@@ -1,0 +1,2065 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Python Client for Common Longitudinal ICU data Format">
+      
+      
+        <meta name="author" content="CLIF Consortium">
+      
+      
+        <link rel="canonical" href="https://common-longitudinal-icu-data-format.github.io/clifpy/tz_dx/">
+      
+      
+      
+      
+      <link rel="icon" href="../images/clif_logo_red_no_text.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.6.17">
+    
+    
+      
+        <title>Timezone Diagnosis: issue #144 (admin_dttm mislabeled after dose conversion) - CLIFpy Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.7e37652d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="maroon" data-md-color-accent="red">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#timezone-diagnosis-issue-144-admin_dttm-mislabeled-after-dose-conversion" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="CLIFpy Documentation" class="md-header__button md-logo" aria-label="CLIFpy Documentation" data-md-component="logo">
+      
+  <img src="../images/clif_logo_no_text_white.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            CLIFpy Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Timezone Diagnosis: issue #144 (admin_dttm mislabeled after dose conversion)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="maroon" data-md-color-accent="red"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue-grey" data-md-color-accent="red"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Common-Longitudinal-ICU-data-Format/clifpy" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.0.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    clifpy
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../user-guide/" class="md-tabs__link">
+          
+  
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../logging/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Logging
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../contributing/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Contributing
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="CLIFpy Documentation" class="md-nav__button md-logo" aria-label="CLIFpy Documentation" data-md-component="logo">
+      
+  <img src="../images/clif_logo_no_text_white.png" alt="logo">
+
+    </a>
+    CLIFpy Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Common-Longitudinal-ICU-data-Format/clifpy" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.0.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    clifpy
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Home
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    User Guide
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            User Guide
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Overview
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Getting Started
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            Getting Started
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Installation
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Quickstart
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Core Features
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            Core Features
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Data Quality Assessment (DQA)
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/clif-2-1-to-3-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    CLIF 2.1 → 3.0 Migration
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/outlier-handling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Outlier Handling
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/encounter-stitching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Encounter Stitching
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/wide-dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Wide Dataset Creation
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/timezones/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Working with Timezones
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Advanced Features
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            Advanced Features
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/med-unit-conversion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Medication Unit Conversion
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/sofa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    SOFA Score Computation
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/ase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    CDC Adult Sepsis Event (ASE)
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/waterfall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Respiratory Support Waterfall
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/comorbidity-index/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Comorbidity Index
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/mdro-flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    MDRO Flags
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    API Reference
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            API Reference
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Overview
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/orchestrator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Orchestrator
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/base-table/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Base Table
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Tables
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/dqa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    DQA (Validation)
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/utilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Utilities
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Logging
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Contributing
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-tldr" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. TL;DR
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-the-duckdb-mechanism-the-crux" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. The DuckDB mechanism (the crux)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-the-two-code-paths-side-by-side-clifpyutilsiopy" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. The two code paths, side by side (clifpy/utils/io.py)
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. The two code paths, side by side (clifpy/utils/io.py)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#3a-load-correct-uses-isolated-connection-discipline" class="md-nav__link">
+    <span class="md-ellipsis">
+      3a. Load — correct, uses isolated-connection discipline
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3b-load-dev-eager-regression-tz-naive-via-timezone" class="md-nav__link">
+    <span class="md-ellipsis">
+      3b. Load — dev eager regression: tz-naive via timezone()
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3c-convert-the-bug-site-clifpyutilsunit_converterpy" class="md-nav__link">
+    <span class="md-ellipsis">
+      3c. Convert — the bug site (clifpy/utils/unit_converter.py)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-end-to-end-144-flow-orchestrator" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. End-to-end #144 flow (orchestrator)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-why-the-dev-guard-tests-currently-pass-and-why-the-fixes-are-coupled" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. Why the dev guard tests currently pass (and why the fixes are coupled)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-scenario-matrix-machine-target-storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      6. Scenario matrix (machine × target × storage)
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Scenario matrix (machine × target × storage)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#matrix-a-clif-compliant-storage-utc-timestamptz-the-norm" class="md-nav__link">
+    <span class="md-ellipsis">
+      Matrix A — CLIF-compliant storage = UTC TIMESTAMPTZ (the norm)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#matrix-b-non-compliant-storage-naive-local-wall-clock-a-minority-of-sites" class="md-nav__link">
+    <span class="md-ellipsis">
+      Matrix B — non-compliant storage = naive local wall-clock (a minority of sites)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-prevention-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      7. Prevention rules
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-provenance-why-the-seam-exists" class="md-nav__link">
+    <span class="md-ellipsis">
+      8. Provenance (why the seam exists)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-the-fix-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      9. The fix + tests
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-fix-scope-aware-vs-naive-per-path-and-why-the-tests-all-pass-under-batch-a" class="md-nav__link">
+    <span class="md-ellipsis">
+      10. Fix scope: aware vs naive per path, and why the tests all pass under Batch A
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10. Fix scope: aware vs naive per path, and why the tests all pass under Batch A">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-each-load-path-returns-after-batch-a" class="md-nav__link">
+    <span class="md-ellipsis">
+      What each load path returns after Batch A
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-every-timezone-test-passes-anyway-the-non-obvious-part" class="md-nav__link">
+    <span class="md-ellipsis">
+      Why every timezone test passes anyway (the non-obvious part)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-far-future-dates-the-pytz-dst-freeze-why-pandas-is-the-correct-decoder" class="md-nav__link">
+    <span class="md-ellipsis">
+      11. Far-future dates &amp; the pytz DST freeze — why pandas is the correct decoder
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. Far-future dates &amp; the pytz DST freeze — why pandas is the correct decoder">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-pytz-2037-cliff" class="md-nav__link">
+    <span class="md-ellipsis">
+      The pytz 2037 cliff
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-this-is-not-a-bug-to-fix" class="md-nav__link">
+    <span class="md-ellipsis">
+      Why this is NOT a bug to "fix"
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#robustness-across-populations" class="md-nav__link">
+    <span class="md-ellipsis">
+      Robustness across populations
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-is-isnt-affected-and-the-testing-rule-it-implies" class="md-nav__link">
+    <span class="md-ellipsis">
+      What is / isn't affected (and the testing rule it implies)
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-batch-b-return_rel-unified-to-tz-aware-all-paths-aware" class="md-nav__link">
+    <span class="md-ellipsis">
+      12. Batch B — return_rel unified to tz-aware (all paths aware)
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="timezone-diagnosis-issue-144-admin_dttm-mislabeled-after-dose-conversion">Timezone Diagnosis: issue #144 (<code>admin_dttm</code> mislabeled after dose conversion)<a class="headerlink" href="#timezone-diagnosis-issue-144-admin_dttm-mislabeled-after-dose-conversion" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Diagnosis reference for the <code>clifpy</code> timezone bug tracked as issue #144. All line numbers are on
+the <strong>dev branch</strong> (<code>merge-sofa2-medconverter-misc-fixes-jul2026</code>) and were verified against the
+tree at the time of writing — re-check if the files have since moved. This document diagnoses the
+bug and traces its data flow; the fix is summarized in the last section.</p>
+</blockquote>
+<h2 id="1-tldr">1. TL;DR<a class="headerlink" href="#1-tldr" title="Permanent link">&para;</a></h2>
+<p><code>ClifOrchestrator(timezone=X)</code> → dose-unit conversion returns <code>df_converted['admin_dttm']</code> in the
+<strong>machine / DuckDB default-connection zone</strong> instead of the configured <code>X</code>.</p>
+<ul>
+<li>
+<p><strong>Root cause (one sentence):</strong> the load path and the converter use <em>different DuckDB connections
+  with different <code>TimeZone</code> settings</em> — the load normalizes timestamps to the target zone (on an
+  isolated connection it then closes, or in pandas), but the converter re-renders the <code>TIMESTAMPTZ</code>
+  through the <strong>unpinned default connection</strong>, whose <code>TimeZone</code> silently defaults to the machine's OS
+  zone.</p>
+</li>
+<li>
+<p><strong>Label-only:</strong> the absolute (UTC) instant is <em>always</em> preserved. Only the timezone <strong>label</strong> is
+  wrong.</p>
+</li>
+<li>
+<p><strong>Conditional visibility:</strong> the bug is visible <strong>iff</strong> the target zone ≠ the default-connection
+  zone. On a developer's own machine, with <code>timezone</code> set to that machine's zone, it silently
+  <em>disappears</em> — which is why it evaded notice.</p>
+</li>
+</ul>
+<h2 id="2-the-duckdb-mechanism-the-crux">2. The DuckDB mechanism (the crux)<a class="headerlink" href="#2-the-duckdb-mechanism-the-crux" title="Permanent link">&para;</a></h2>
+<p>Two DuckDB facts fully explain the bug:</p>
+<ul>
+<li>
+<p><strong>Fact A — rendering is connection-relative.</strong> A <code>TIMESTAMP WITH TIME ZONE</code> value is stored as a UTC
+  instant. When DuckDB materializes it to pandas (<code>.to_df()</code> / <code>.fetchdf()</code>), it attaches the tz
+  <strong>label</strong> of the <em>rendering connection's</em> <code>TimeZone</code> setting. Same instant, different connection
+  zone → different pandas <code>.dt.tz</code> label.</p>
+</li>
+<li>
+<p><strong>Fact B — <code>timezone()</code> strips the zone.</strong> <code>timezone('X', ts_tz)</code> applied to a <code>TIMESTAMPTZ</code> returns
+  a <strong>naive</strong> <code>TIMESTAMP</code> (the wall-clock in zone X, no tzinfo). This is the operator the dev eager
+  path uses, which is why dev eager loads come back tz-<em>naive</em>.</p>
+</li>
+</ul>
+<p>The demo confirms the storage side — every <code>*_dttm</code> in the packaged demo parquet is stored as UTC
+<code>TIMESTAMPTZ</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>column_name              column_type
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a> admin_dttm  TIMESTAMP WITH TIME ZONE
+</code></pre></div>
+<h2 id="3-the-two-code-paths-side-by-side-clifpyutilsiopy">3. The two code paths, side by side (<code>clifpy/utils/io.py</code>)<a class="headerlink" href="#3-the-two-code-paths-side-by-side-clifpyutilsiopy" title="Permanent link">&para;</a></h2>
+<h3 id="3a-load-correct-uses-isolated-connection-discipline">3a. Load — correct, uses isolated-connection discipline<a class="headerlink" href="#3a-load-correct-uses-isolated-connection-discipline" title="Permanent link">&para;</a></h3>
+<p>The <strong>lazy</strong> load reads on a fresh isolated connection pinned to UTC, then applies the site timezone
+in pandas — never touching the process-wide default connection:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># load_parquet_with_tz, lazy branch — io.py:336-338</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">if</span> <span class="n">lazy</span><span class="p">:</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">con</span> <span class="o">=</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">con</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SET timezone = &#39;UTC&#39;;&quot;</span><span class="p">)</span>          <span class="c1"># read &amp; return in UTC</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># fetch_lazy_result — io.py:161-162</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="k">if</span> <span class="n">site_tz</span><span class="p">:</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">df</span> <span class="o">=</span> <span class="n">convert_datetime_columns_to_site_tz</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">site_tz</span><span class="p">,</span> <span class="n">verbose</span><span class="p">)</span>
+</code></pre></div>
+<p><code>convert_datetime_columns_to_site_tz</code> is the tz-<strong>aware</strong> pandas relabeler — <code>tz_convert</code> for already
+aware input, <code>tz_localize</code> for naive input:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1"># convert_datetime_columns_to_site_tz — io.py:699 (aware) / io.py:706 (naive)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">tz_convert</span><span class="p">(</span><span class="n">site_tz</span><span class="p">)</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="o">...</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">dt</span><span class="o">.</span><span class="n">tz_localize</span><span class="p">(</span><span class="n">site_tz</span><span class="p">,</span> <span class="n">ambiguous</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">nonexistent</span><span class="o">=</span><span class="s1">&#39;shift_forward&#39;</span><span class="p">)</span>
+</code></pre></div>
+<p>This is the behavior <code>main</code> exposes for <em>all</em> loads and is the contract existing users depend on
+(<code>df['x_dttm'].dt.tz_convert(...)</code> only works on an aware column).</p>
+<h3 id="3b-load-dev-eager-regression-tz-naive-via-timezone">3b. Load — dev eager regression: tz-naive via <code>timezone()</code><a class="headerlink" href="#3b-load-dev-eager-regression-tz-naive-via-timezone" title="Permanent link">&para;</a></h3>
+<p>The dev <strong>eager</strong> path instead builds a SELECT clause that wraps each dttm column in <code>timezone(...)</code>,
+producing <strong>naive</strong> wall-clock, and runs it on the <strong>default</strong> connection:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># _build_tz_converted_select — io.py:214-216</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">if</span> <span class="s1">&#39;dttm&#39;</span> <span class="ow">in</span> <span class="n">col</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">and</span> <span class="n">site_tz</span><span class="p">:</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="c1"># Convert UTC to site timezone for datetime columns</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">select_parts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;timezone(&#39;</span><span class="si">{</span><span class="n">site_tz</span><span class="si">}</span><span class="s2">&#39;, </span><span class="si">{</span><span class="n">col</span><span class="si">}</span><span class="s2">) AS </span><span class="si">{</span><span class="n">col</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>   <span class="c1"># -&gt; NAIVE</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># load_parquet_with_tz, eager/return_rel branch — io.py:364-391</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">duckdb</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SET timezone = &#39;UTC&#39;;&quot;</span><span class="p">)</span>          <span class="c1"># read &amp; return in UTC  (DEFAULT connection)</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="o">...</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">if</span> <span class="n">site_tz</span><span class="p">:</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">sel</span> <span class="o">=</span> <span class="n">_build_tz_converted_select</span><span class="p">(</span><span class="n">duckdb</span><span class="o">.</span><span class="n">default_connection</span><span class="p">(),</span> <span class="n">file_path</span><span class="p">,</span> <span class="n">columns</span><span class="p">,</span> <span class="n">site_tz</span><span class="p">,</span> <span class="n">source_type</span><span class="o">=</span><span class="s2">&quot;parquet&quot;</span><span class="p">)</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="o">...</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">df</span> <span class="o">=</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">df</span><span class="p">()</span>              <span class="c1"># pandas DataFrame  (io.py:391)</span>
+</code></pre></div>
+<p>The CSV eager path is the same shape: <code>duckdb.execute("SET timezone = 'UTC';")</code> (io.py:599),
+<code>_build_tz_converted_select(..., source_type="csv")</code> (io.py:604), <code>duckdb.sql(query).df()</code>
+(io.py:626).</p>
+<p>Net: dev eager <code>load_data(site_tz=X)</code> returns <strong>tz-naive</strong> columns, while the lazy path (§3a) stays
+<strong>tz-aware</strong> — an internal eager/lazy inconsistency, and a regression against <code>main</code>'s aware contract.</p>
+<h3 id="3c-convert-the-bug-site-clifpyutilsunit_converterpy">3c. Convert — the bug site (<code>clifpy/utils/unit_converter.py</code>)<a class="headerlink" href="#3c-convert-the-bug-site-clifpyutilsunit_converterpy" title="Permanent link">&para;</a></h3>
+<p>The converter registers the input DataFrame into a temp table <strong>on the default connection</strong>, does all
+its work there, and renders back with <code>.to_df()</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># convert_dose_units_by_med_category — unit_converter.py:1345</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">duckdb</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;CREATE OR REPLACE TEMP TABLE _med_unit_input AS SELECT * FROM med_df&quot;</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># final renders — unit_converter.py:1517 and :1548</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">return</span> <span class="n">med_df_converted</span><span class="o">.</span><span class="n">to_df</span><span class="p">(),</span> <span class="n">convert_counts_df</span><span class="o">.</span><span class="n">to_df</span><span class="p">()</span>      <span class="c1"># show_intermediate=True</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="o">...</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="k">return</span> <span class="n">result_rel</span><span class="o">.</span><span class="n">to_df</span><span class="p">(),</span> <span class="n">convert_counts_df</span><span class="o">.</span><span class="n">to_df</span><span class="p">()</span>           <span class="c1"># default</span>
+</code></pre></div>
+<p>An <strong>aware</strong> <code>admin_dttm</code> registers as <code>TIMESTAMPTZ</code> (UTC instant preserved), but the <code>.to_df()</code> label
+is whatever the <strong>default connection's</strong> <code>TimeZone</code> happens to be — which nothing pinned to the target
+zone. That is the entire bug (Fact A). For <code>return_rel=True</code> the render is <em>deferred</em> to the caller's
+later <code>.df()</code> on the returned relation (unit_converter.py:1516, 1547), so the mislabel would surface
+then instead.</p>
+<h2 id="4-end-to-end-144-flow-orchestrator">4. End-to-end #144 flow (orchestrator)<a class="headerlink" href="#4-end-to-end-144-flow-orchestrator" title="Permanent link">&para;</a></h2>
+<p>Setup: <code>ClifOrchestrator(timezone='UTC')</code> on a non-UTC machine (or with a hostile default-connection
+zone), then a continuous-med dose conversion.</p>
+<ol>
+<li>
+<p><code>__init__</code> stores the configured zone — <code>self.timezone = config['timezone']</code> (clif_orchestrator.py:176).</p>
+</li>
+<li>
+<p><code>convert_dose_units_for_continuous_meds</code> (clif_orchestrator.py:1038) loads the med table via
+   <code>load_data(site_tz=self.timezone)</code>. On <code>main</code> this yields <strong>aware</strong> <code>admin_dttm</code> in <code>self.timezone</code>;
+   <code>self.medication_admin_continuous.df['admin_dttm']</code> is correct here.</p>
+</li>
+<li>
+<p>It calls the converter (call site clif_orchestrator.py:1111) passing that DataFrame.</p>
+</li>
+<li>
+<p>The converter round-trips through the default connection and <code>.to_df()</code>s (§3c) → <code>admin_dttm</code> is
+   re-labeled to the <strong>default-connection zone</strong>, not <code>self.timezone</code>.</p>
+</li>
+<li>
+<p>The result is stored as <code>self.medication_admin_continuous.df_converted = converted_df</code>
+   (clif_orchestrator.py:1126).</p>
+</li>
+</ol>
+<p>Outcome: <code>df['admin_dttm']</code> (aware, target zone) ≠ <code>df_converted['admin_dttm']</code> (aware, wrong zone) —
+same instants, mismatched labels. That mismatch is issue #144.</p>
+<h2 id="5-why-the-dev-guard-tests-currently-pass-and-why-the-fixes-are-coupled">5. Why the dev guard tests currently pass (and why the fixes are coupled)<a class="headerlink" href="#5-why-the-dev-guard-tests-currently-pass-and-why-the-fixes-are-coupled" title="Permanent link">&para;</a></h2>
+<p>The dev regression-guard tests
+(<code>tests/utils/med_unit_converter/test_unit_converter.py::test_converter_preserves_admin_dttm_tz</code> and
+<code>tests/core/test_clif_orchestrator.py</code>) currently pass on dev — but only <em>accidentally</em>:</p>
+<ul>
+<li>
+<p>dev eager load is <strong>naive</strong> (§3b). A naive pandas datetime registers into DuckDB as a plain
+  <code>TIMESTAMP</code> (no zone), so <code>.to_df()</code> renders it back <strong>unchanged</strong> — there is no zone label to get
+  wrong (Fact A doesn't fire on a naive column).</p>
+</li>
+<li>
+<p>The moment aware eager is restored on the materialized load path (§3a behavior), the converter's
+  input becomes <code>TIMESTAMPTZ</code> again and the mislabel re-appears.</p>
+</li>
+</ul>
+<p><strong>Therefore the two fixes are coupled:</strong> restoring aware eager <em>without</em> fixing the converter would
+re-expose #144. Both must land together.</p>
+<h2 id="6-scenario-matrix-machine-target-storage">6. Scenario matrix (machine × target × storage)<a class="headerlink" href="#6-scenario-matrix-machine-target-storage" title="Permanent link">&para;</a></h2>
+<p>Three independent axes: <strong>storage zone</strong> (parquet encoding), <strong>target zone</strong>
+(<code>ClifOrchestrator(timezone=)</code>), <strong>machine zone</strong> (OS / default-connection render zone). Universal
+expectation: every <code>*_dttm</code> output (loaded <em>and</em> converted) is in the <strong>target</strong> zone with the correct
+absolute instant, regardless of machine and storage.</p>
+<h3 id="matrix-a-clif-compliant-storage-utc-timestamptz-the-norm">Matrix A — CLIF-compliant storage = UTC <code>TIMESTAMPTZ</code> (the norm)<a class="headerlink" href="#matrix-a-clif-compliant-storage-utc-timestamptz-the-norm" title="Permanent link">&para;</a></h3>
+<p>Load reads the UTC instant and converts to target correctly; the pre-fix converter mis-renders to the
+machine zone. Instant always preserved; label wrong iff <strong>target ≠ machine</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Target</th>
+<th>Machine</th>
+<th>Loaded <code>df</code></th>
+<th>Converter (pre-fix)</th>
+<th>Correct?</th>
+<th>#144 visible</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td>UTC</td>
+<td>UTC</td>
+<td>aware UTC</td>
+<td>aware UTC</td>
+<td>aware UTC</td>
+<td>hidden (match)</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>UTC</td>
+<td>CST</td>
+<td>aware UTC</td>
+<td>aware CST</td>
+<td>aware UTC</td>
+<td><strong>yes — 5–6h (the report)</strong></td>
+</tr>
+<tr>
+<td>A3</td>
+<td>US/Eastern</td>
+<td>CST</td>
+<td>aware EST</td>
+<td>aware CST</td>
+<td>aware EST</td>
+<td><strong>yes — 1h (subtle)</strong></td>
+</tr>
+<tr>
+<td>A4</td>
+<td>US/Central</td>
+<td>CST</td>
+<td>aware CST</td>
+<td>aware CST</td>
+<td>aware CST</td>
+<td>hidden (match)</td>
+</tr>
+<tr>
+<td>A5</td>
+<td>US/Central</td>
+<td>UTC</td>
+<td>aware CST</td>
+<td>aware UTC</td>
+<td>aware CST</td>
+<td><strong>yes</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The subtle A3 case (a 1-hour EST-vs-CST error) is why regression tests must force target ≠ machine and
+parametrize multiple target zones, rather than trusting a single developer machine.</p>
+<h3 id="matrix-b-non-compliant-storage-naive-local-wall-clock-a-minority-of-sites">Matrix B — non-compliant storage = naive local wall-clock (a minority of sites)<a class="headerlink" href="#matrix-b-non-compliant-storage-naive-local-wall-clock-a-minority-of-sites" title="Permanent link">&para;</a></h3>
+<p>Deeper problem: the <em>load itself</em> can mislabel the instant, because
+<code>convert_datetime_columns_to_site_tz</code> <code>tz_localize</code>s a naive column <strong>to the target</strong> (io.py:706),
+assuming naive == target. clifpy has no separate storage-zone input:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Storage (actual)</th>
+<th>Target</th>
+<th>Loaded <code>df</code></th>
+<th>Correct?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td>naive EST</td>
+<td>US/Eastern</td>
+<td>localize → aware EST</td>
+<td>✅ (target == storage)</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>naive EST</td>
+<td>UTC</td>
+<td>localize → aware UTC</td>
+<td>❌ instant wrong (off 5h)</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>naive EST</td>
+<td>US/Central</td>
+<td>localize → aware CST</td>
+<td>❌ instant wrong (off 1h)</td>
+</tr>
+</tbody>
+</table>
+<p>For naive storage the converter mis-render (Matrix A) stacks on top of B. Mitigation: non-compliant
+sites must set <code>timezone</code> = their actual storage zone; there is no storage-zone override. Matrix B is a
+<strong>load-path</strong> concern, distinct from the converter bug this document primarily traces.</p>
+<h2 id="7-prevention-rules">7. Prevention rules<a class="headerlink" href="#7-prevention-rules" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<p><strong>Never</strong> materialize a <code>TIMESTAMPTZ</code> to pandas (<code>.to_df()</code> / <code>.fetchdf()</code>) on the <strong>default</strong>
+  connection without first pinning that connection's <code>TimeZone</code> to the intended zone — or carry the
+  data tz-naive/UTC and attach the zone in pandas. Do not rely on the ambient default-connection zone.</p>
+</li>
+<li>
+<p>Prefer <strong>explicit connection discipline</strong> (a connection with a known <code>SET timezone</code>) over bare
+  <code>duckdb.sql()</code> / <code>duckdb.execute()</code> for any query that returns timestamps. The load path already
+  does this (§3a); the converter did not (§3c) — that is the gap.</p>
+</li>
+<li>
+<p>When writing tests for tz behavior, force <strong>target ≠ machine</strong> (e.g. pin the default connection to a
+  hostile zone) and parametrize several target zones, so the subtle 1-hour case (A3) can't hide behind
+  a matching developer-machine zone.</p>
+</li>
+</ul>
+<h2 id="8-provenance-why-the-seam-exists">8. Provenance (why the seam exists)<a class="headerlink" href="#8-provenance-why-the-seam-exists" title="Permanent link">&para;</a></h2>
+<p><code>git blame</code> on the dev branch traces the two sides of the seam to <em>different, chronologically
+separated</em> commits (all by the repo owner, so this is a layer/convention gap, not a cross-author
+miscommunication):</p>
+<ul>
+<li>
+<p><strong>Load-path tz discipline</strong> — the isolated-connection + <code>SET timezone='UTC'</code> + pandas-relabel
+  handling landed in the Jan 2026 <code>feat(tz)</code> commits (<code>0ce7b346</code>, <code>fbe6dcc4</code>, "extend/enhance
+  timezone handling in data loading"), with the isolated-con UTC read at io.py:337-338 later reconciled
+  via a merge from <code>origin/main</code> (<code>83f9bfc9</code>, 2026-04-27).</p>
+</li>
+<li>
+<p><strong>Converter default-connection render</strong> — the temp-table registration + <code>.to_df()</code> render
+  (unit_converter.py:1345 ff.) landed later, in the Apr 2026 converter upgrade (<code>ef1ed9fa</code>, "upgrade
+  med unit converter to handle missing patient weight_kg…").</p>
+</li>
+</ul>
+<p>The converter's render point postdates and is disconnected from the load path's connection discipline:
+the convention "pin the connection zone before rendering timestamps" existed in the loader but was not
+carried into the newer converter code. The fix is to extend that discipline into the converter.</p>
+<h2 id="9-the-fix-tests">9. The fix + tests<a class="headerlink" href="#9-the-fix-tests" title="Permanent link">&para;</a></h2>
+<p><strong>Chosen direction:</strong> restore aware output on the <strong>materialized</strong> load path (match <code>main</code>, zero
+regression for existing users) and fix the converter render. Shipped as <strong>Batch A</strong>; <strong>Batch B</strong> (now
+also done — see §12) extends aware-ness to the <code>return_rel</code> path and unifies SOFA2. As of Batch B
+<strong>all load paths are tz-aware</strong> (§10 describes the interim Batch-A split, since resolved).</p>
+<p><strong>Batch A — what actually changes:</strong></p>
+<ul>
+<li>
+<p><strong>Restore aware materialized eager</strong> (<code>io.py</code>): in <code>load_parquet_with_tz</code> (io.py:363-393) and the CSV
+  branch of <code>load_data</code> (io.py:596-626), the materialized (<code>return_rel=False</code>) branch selects raw
+  columns, <code>.df()</code>s (→ tz-aware UTC, default connection already at UTC), then relabels with
+  <code>convert_datetime_columns_to_site_tz</code> (io.py:648) → tz-aware <code>site_tz</code>, mirroring the lazy path (§3a)
+  and <code>main</code>. The <code>sel</code> guard becomes <code>if return_rel and site_tz:</code> so the naive <code>_build_tz_converted_
+  select</code> is used <em>only</em> for <code>return_rel</code>. No isolated connection and no default-connection zone change
+  are needed — the relabel is pure pandas. <code>site_tz=None</code> → tz-aware UTC. The <code>return_rel=True</code> branch
+  is left <strong>byte-identical</strong> (naive) — see §10.</p>
+</li>
+<li>
+<p><strong>Fix the converter render</strong> (<code>unit_converter.py</code>): capture the input's tz-aware column zones before
+  the temp-table rebind (unit_converter.py:1345), and on the materialized path relabel the output
+  columns back to those exact zones after <code>.to_df()</code> (unit_converter.py:1517/1548) — pure pandas,
+  instant-preserving, zero global state. (<code>return_rel=True</code> callers own their connection's zone; the
+  deferred-render pin only matters once return_rel loads go aware in Batch B.)</p>
+</li>
+<li>
+<p><code>_build_tz_converted_select</code> (io.py:170) — Batch A kept it for the <code>return_rel</code> path; <strong>Batch B
+  removed it</strong> (return_rel no longer converts in SQL). See §12.</p>
+</li>
+</ul>
+<p><strong>Regression guards (already landed):</strong></p>
+<ul>
+<li>
+<p><code>tests/utils/med_unit_converter/test_unit_converter.py::test_converter_preserves_admin_dttm_tz</code> —
+  bare-converter, parametrized over target zones, under a hostile default-connection zone.</p>
+</li>
+<li>
+<p><code>tests/core/test_clif_orchestrator.py::test_orchestrator_{continuous,intermittent}_conversion_respects_timezone</code>
+  — end-to-end #144 repro through <code>ClifOrchestrator</code>.</p>
+</li>
+<li>
+<p>A <code>main</code>-anchored load contract suite (<code>tests/utils/test_tz_contract.py</code>, in the <code>pyCLIF-tztest</code>
+  worktree) distinguishes aware (<code>main</code>) from naive (dev eager) and is the oracle for the aware-eager
+  restoration.</p>
+</li>
+</ul>
+<h2 id="10-fix-scope-aware-vs-naive-per-path-and-why-the-tests-all-pass-under-batch-a">10. Fix scope: aware vs naive per path, and why the tests all pass under Batch A<a class="headerlink" href="#10-fix-scope-aware-vs-naive-per-path-and-why-the-tests-all-pass-under-batch-a" title="Permanent link">&para;</a></h2>
+<blockquote>
+<p><strong>Superseded by Batch B (§12):</strong> the naive <code>return_rel</code> path described below is now aware-UTC — all
+load paths are tz-aware. This section is retained as the record of the interim Batch-A state.</p>
+</blockquote>
+<p>The user's sharp question: <em>are we making it aware or naive, and if Batch A is only a partial fix, why
+do </em><em>all</em><em> timezone tests pass?</em> This section answers both.</p>
+<h3 id="what-each-load-path-returns-after-batch-a">What each load path returns after Batch A<a class="headerlink" href="#what-each-load-path-returns-after-batch-a" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Load path</th>
+<th>Returns</th>
+<th>After Batch A</th>
+<th>Changed by A?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Eager materialized <code>load_data(site_tz=X)</code></td>
+<td><code>DataFrame</code></td>
+<td><strong>tz-AWARE</strong> in X</td>
+<td>✅ restored (matches <code>main</code>)</td>
+</tr>
+<tr>
+<td><code>load_data(..., return_rel=True)</code></td>
+<td><code>DuckDBPyRelation</code></td>
+<td><strong>tz-NAIVE</strong> wall-clock in X</td>
+<td>❌ unchanged</td>
+</tr>
+<tr>
+<td><code>load_data(..., lazy=True)</code> + <code>fetch_lazy_result(site_tz=X)</code></td>
+<td><code>DataFrame</code></td>
+<td><strong>tz-AWARE</strong> in X</td>
+<td>❌ already aware</td>
+</tr>
+</tbody>
+</table>
+<p>So the answer is: <strong>aware on the DataFrame (materialized) path; naive on the DuckDB-relation
+(<code>return_rel</code>) path.</strong> This is a deliberate, documented split. <code>return_rel</code> feeds SOFA2, whose fallback
+<code>EMPTY_*</code> sentinels declare dttm columns as naive <code>NULL::TIMESTAMP</code> (<code>_core.py:59/98/134/170/210</code>,
+<code>_kidney.py:514</code>) and whose <code>INTERVAL</code>/comparison arithmetic (<code>_kidney.py</code>) is built on naive
+timestamps. Flipping <code>return_rel</code> to aware would mismatch those sentinels and change DST-boundary
+interval semantics → it is deferred to <strong>Batch B</strong> together with the SOFA2 updates + clinical
+re-validation. The #144 flow is entirely on the materialized path, so Batch A closes #144 without
+touching <code>return_rel</code>.</p>
+<h3 id="why-every-timezone-test-passes-anyway-the-non-obvious-part">Why every timezone test passes anyway (the non-obvious part)<a class="headerlink" href="#why-every-timezone-test-passes-anyway-the-non-obvious-part" title="Permanent link">&para;</a></h3>
+<p>It looks paradoxical that a <em>partial</em> aware-restoration turns <strong>all</strong> tz tests green. The reason:
+<strong>no existing test asserts the one property Batch A leaves unchanged</strong> (<code>return_rel</code> = naive). Path by
+path:</p>
+<ul>
+<li>
+<p><strong>The aware-guard (<code>test_tz_contract.py</code>) only probes the path we ARE fixing.</strong> Its docstring states
+  the <code>return_rel</code> path "is intentionally not used"; it tests only materialized loads. Batch A makes
+  those aware → its 6 previously-failing eager assertions (<code>dt.tz is not None</code>, zone == X, <code>tz_convert</code>
+  round-trips) flip fail→pass. It never inspects <code>return_rel</code>, so the still-naive relation path is
+  invisible to it. <strong>These 6 flips are the actual proof the fix landed.</strong></p>
+</li>
+<li>
+<p><strong>The converter/orchestrator guards run entirely through the materialized path.</strong> Both the
+  bare-converter and orchestrator tests load the med table as a <em>materialized</em> DataFrame (aware after
+  A); the converter relabel (§9) preserves the zone. <code>return_rel</code> never enters these tests.</p>
+</li>
+<li>
+<p><strong><code>test_tz.py</code> never asserts the naive/aware distinction for materialized <code>site_tz=X</code>.</strong> Its only
+  tz-awareness assertions (<code>.dt.tz is not None</code>, lines 70/185/233) are on the <code>site_tz=None</code> UTC case,
+  which is aware on dev <em>already</em>. Its <code>site_tz=X</code> materialized tests check only hour-offsets and column
+  presence — satisfied by both naive and aware. Its <code>return_rel</code> tests check only hour-offsets —
+  satisfied by naive (which A preserves). So all 19 pass under A <strong>and</strong> would have passed before A;
+  <code>test_tz.py</code> is simply blind to the property #144 is about.</p>
+</li>
+</ul>
+<p><strong>Honest takeaway:</strong> "all tz tests pass" means <em>no test contradicts Batch A's partial scope</em> — <strong>not</strong>
+that everything is now aware. The only genuine fail→pass flips are the 6 materialized-eager assertions
+in <code>test_tz_contract.py</code>. Batch B is precisely the batch that would <em>add</em> tests asserting <code>return_rel</code>
+is aware (rewriting <code>test_tz.py</code>'s return_rel cases) — assertions that would fail under A today, which
+is exactly why B is scoped as a separate batch.</p>
+<h2 id="11-far-future-dates-the-pytz-dst-freeze-why-pandas-is-the-correct-decoder">11. Far-future dates &amp; the pytz DST freeze — why pandas is the <em>correct</em> decoder<a class="headerlink" href="#11-far-future-dates-the-pytz-dst-freeze-why-pandas-is-the-correct-decoder" title="Permanent link">&para;</a></h2>
+<p>A subtle correctness issue surfaced during Batch A verification. It affects timezone conversion of
+CLIF-MIMIC (and any de-identified far-future) data, and it is <em>why the materialized load path must keep
+using pandas/pytz</em> rather than "upgrading" to a rule-based engine.</p>
+<h3 id="the-pytz-2037-cliff">The pytz 2037 cliff<a class="headerlink" href="#the-pytz-2037-cliff" title="Permanent link">&para;</a></h3>
+<ul>
+<li>
+<p>pandas resolves string zones like <code>'US/Eastern'</code> via <strong>pytz</strong>, which carries a <strong>finite</strong> precomputed
+  DST-transition table that ends at <strong>2037</strong>. Past the last transition it applies the final offset
+  (<strong>EST, −5</strong>) <em>permanently</em> — it does not project the recurring rule.</p>
+</li>
+<li>
+<p><code>zoneinfo</code> (Python) and DuckDB's <strong>ICU</strong> are <strong>rule-based</strong>: they project the recurring rule
+  ("EDT 2nd-Sun-March → 1st-Sun-Nov") indefinitely.</p>
+</li>
+<li>
+<p>So for a <strong>summer date past 2037</strong>, pandas/pytz returns EST(−5) while zoneinfo/ICU return EDT(−4) — a
+  1-hour disagreement. Verified for <code>2180-07-15 17:00 UTC → US/Eastern</code>: pandas <code>12:00 EST</code>, zoneinfo
+  <code>13:00 EDT</code>, DuckDB <code>13:00</code>. (For <code>2030</code> dates all three agree — the split is strictly post-2037.)</p>
+</li>
+</ul>
+<h3 id="why-this-is-not-a-bug-to-fix">Why this is NOT a bug to "fix"<a class="headerlink" href="#why-this-is-not-a-bug-to-fix" title="Permanent link">&para;</a></h3>
+<ul>
+<li>
+<p>CLIF-MIMIC de-identifies by shifting dates ~150 years into the future (2100s–2200s), so <strong>every</strong> real
+  timestamp lands past the pytz cliff — this is not demo-only.</p>
+</li>
+<li>
+<p>For synthetic/de-identified dates there is <strong>no civil-correct answer</strong> ("what a New York wall clock
+  would read" is meaningless for a fabricated date). The only meaningful quantity is the <strong>intended
+  clinical local time-of-day</strong>, which you recover by <em>inverting the ETL's own encoding</em>.</p>
+</li>
+<li>
+<p>CLIF-MIMIC's ETL encoded <code>naive-Eastern → UTC</code> using <strong>pandas/pytz</strong>, which bakes the frozen-EST
+  offset into the stored UTC. To recover the intended local time-of-day you must <strong>decode with the same
+  engine (pytz)</strong> — the two frozen-EST applications cancel:</p>
+</li>
+</ul>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>intended 13:00 ET  --[pytz encode]--&gt;  18:00 UTC  --[pytz decode]--&gt;   13:00  ✅ recovered
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>                                                   --[zoneinfo decode]--&gt; 14:00  ❌ 1h off
+</code></pre></div>
+<ul>
+<li>Therefore <strong>pandas <code>convert_datetime_columns_to_site_tz</code> (§3a, §9) is the <em>correct</em> decoder</strong> — it is
+  the inverse of the encoder. Switching to zoneinfo/ICU (superficially "more correct") would silently
+  shift every DST-season MIMIC timestamp by 1 hour, <strong>corrupting</strong> time-of-day analyses. Two consistent
+  "wrongs" make a right.</li>
+</ul>
+<h3 id="robustness-across-populations">Robustness across populations<a class="headerlink" href="#robustness-across-populations" title="Permanent link">&para;</a></h3>
+<ul>
+<li>
+<p><strong>Present-day, non-MIMIC data:</strong> pytz and zoneinfo agree (pre-2037) → pandas is exactly correct.</p>
+</li>
+<li>
+<p><strong>Far-future data:</strong> only arises from MIMIC-style de-id, which is pytz-encoded → pandas round-trips
+  correctly. clifpy cannot know a per-site encoder anyway; pandas/pytz is correct for both populations
+  and matches <code>main</code>.</p>
+</li>
+</ul>
+<h3 id="what-is-isnt-affected-and-the-testing-rule-it-implies">What is / isn't affected (and the testing rule it implies)<a class="headerlink" href="#what-is-isnt-affected-and-the-testing-rule-it-implies" title="Permanent link">&para;</a></h3>
+<ul>
+<li>
+<p>The <strong>instant</strong> is always preserved — pandas returns the correct UTC instant with an EST <em>label</em>;
+  <code>.dt.tz_convert('UTC')</code> round-trips exactly.</p>
+</li>
+<li>
+<p><strong>Durations, rates, SOFA windows, dose-rate math</strong> — unaffected (offsets cancel).</p>
+</li>
+<li>
+<p><strong>Absolute time-of-day</strong> (<code>.dt.hour</code>, circadian/day-vs-night) — recovered correctly <em>only</em> by decoding
+  with the encoder (pytz); this is the concrete reason we keep pandas.</p>
+</li>
+<li>
+<p><strong>Testing rule:</strong> tz tests must assert <strong>instant-preservation</strong> + tz-awareness, <strong>not</strong> hardcoded
+  wall-clock hours (which are engine- and date-dependent). <code>test_tz.py::test_loads_with_timezone_
+  conversion</code> was re-anchored to this contract (its old hardcoded-hour assertion happened to encode the
+  zoneinfo/ICU value and so mis-fired against the correct pytz result).</p>
+</li>
+</ul>
+<h2 id="12-batch-b-return_rel-unified-to-tz-aware-all-paths-aware">12. Batch B — <code>return_rel</code> unified to tz-aware (all paths aware)<a class="headerlink" href="#12-batch-b-return_rel-unified-to-tz-aware-all-paths-aware" title="Permanent link">&para;</a></h2>
+<p>Batch B extends the aware contract to the last naive path (<code>return_rel=True</code>), so <strong>every</strong> load path
+now returns tz-aware <code>*_dttm</code>. Changes:</p>
+<ul>
+<li>
+<p><strong>io.py</strong> — the <code>return_rel</code> branch of <code>load_parquet_with_tz</code> now selects <strong>raw <code>TIMESTAMPTZ</code></strong>
+  columns (the <code>_build_tz_converted_select</code> naive wrapper is <strong>removed</strong>). A bare <code>DuckDBPyRelation</code>
+  renders <code>TIMESTAMPTZ</code> in the <em>connection's</em> zone at the caller's later <code>.df()</code>, so it returns
+  <strong>aware-UTC</strong> (the loader pins the default connection to UTC). <code>site_tz</code> is <strong>not</strong> applied to a
+  return_rel label — a persistent <code>SET timezone=site_tz</code> on the shared default connection is unreliable
+  (the next <code>load_data</code> re-pins UTC and clobbers it), and an isolated connection would break the
+  "default conn, no cleanup" contract. Consumers needing a non-UTC label relabel after <code>.df()</code> via
+  <code>convert_datetime_columns_to_site_tz</code>.</p>
+</li>
+<li>
+<p><strong>SOFA2</strong> — the six fallback <code>EMPTY_*</code> sentinels (<code>_core.py:59/98/134/170/210</code>, <code>_kidney.py:514</code>)
+  flip <code>NULL::TIMESTAMP</code> → <code>NULL::TIMESTAMPTZ</code> to match the now-aware real relations they substitute
+  for / <code>UNION</code> with; the subscore test fixtures (<code>tests/utils/sofa2/conftest.py::load_csv_fixture</code>)
+  <code>tz_localize('UTC')</code> their dttm columns so unit tests stay internally aware-consistent. (<code>_resp.py</code>'s
+  <code>NULL::INTERVAL</code> offset columns are unchanged — they are intervals, not timestamps.)</p>
+</li>
+<li>
+<p><strong>test_tz.py</strong> — the <code>return_rel</code> tests now assert <strong>aware-UTC + UTC-instant preservation</strong> (not the
+  old hour-offset); the <code>_build_tz_converted_select</code> tests are removed with the helper.</p>
+</li>
+</ul>
+<p><strong>End-to-end behavior note (untested path):</strong> SOFA2's real <code>load_data(return_rel=True, site_tz=config)</code>
+relations go from <strong>naive-config-tz → aware-UTC</strong>. SOFA2 computes with the default connection pinned to
+UTC, so numeric results should be unchanged (UTC wall-clock == the prior naive values interpreted at
+UTC). No automated test covers SOFA2 end-to-end, so a one-time end-to-end re-validation is advised.</p>
+<p><strong>Verification:</strong> tz suites + SOFA2 + converter + orchestrator = <strong>91 passed</strong>; full-suite failed-count
+<strong>unchanged vs Batch A</strong> (110 failed, all pre-existing tables/validator drift — out of scope).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Common-Longitudinal-ICU-data-Format/CLIFpy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.0.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path fill="currentColor" d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      <script id="__config" type="application/json">{"base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy"], "search": "../assets/javascripts/workers/search.973d3a69.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.92b07e13.min.js"></script>
+      
+        <script src="../js/dark-mode-default.js"></script>
+      
+    
+  </body>
+</html>

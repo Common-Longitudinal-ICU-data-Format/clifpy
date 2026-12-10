@@ -1,0 +1,1916 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Python Client for Common Longitudinal ICU data Format">
+      
+      
+        <meta name="author" content="CLIF Consortium">
+      
+      
+        <link rel="canonical" href="https://common-longitudinal-icu-data-format.github.io/clifpy/logging_integration_guide/">
+      
+      
+      
+      
+      <link rel="icon" href="../images/clif_logo_red_no_text.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.6.17">
+    
+    
+      
+        <title>clifpy Logging — Integration Guide - CLIFpy Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.7e37652d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="maroon" data-md-color-accent="red">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#clifpy-logging-integration-guide" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="CLIFpy Documentation" class="md-header__button md-logo" aria-label="CLIFpy Documentation" data-md-component="logo">
+      
+  <img src="../images/clif_logo_no_text_white.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            CLIFpy Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              clifpy Logging — Integration Guide
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="maroon" data-md-color-accent="red"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue-grey" data-md-color-accent="red"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Common-Longitudinal-ICU-data-Format/clifpy" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.0.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    clifpy
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../user-guide/" class="md-tabs__link">
+          
+  
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../logging/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Logging
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../contributing/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Contributing
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="CLIFpy Documentation" class="md-nav__button md-logo" aria-label="CLIFpy Documentation" data-md-component="logo">
+      
+  <img src="../images/clif_logo_no_text_white.png" alt="logo">
+
+    </a>
+    CLIFpy Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Common-Longitudinal-ICU-data-Format/clifpy" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.0.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    clifpy
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Home
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    User Guide
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            User Guide
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Overview
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Getting Started
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            Getting Started
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Installation
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Quickstart
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Core Features
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            Core Features
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Data Quality Assessment (DQA)
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/clif-2-1-to-3-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    CLIF 2.1 → 3.0 Migration
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/outlier-handling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Outlier Handling
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/encounter-stitching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Encounter Stitching
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/wide-dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Wide Dataset Creation
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/timezones/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Working with Timezones
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    Advanced Features
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            Advanced Features
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/med-unit-conversion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Medication Unit Conversion
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/sofa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    SOFA Score Computation
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/ase/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    CDC Adult Sepsis Event (ASE)
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/waterfall/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Respiratory Support Waterfall
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/comorbidity-index/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Comorbidity Index
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/mdro-flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    MDRO Flags
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    API Reference
+    
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            API Reference
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Overview
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/orchestrator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Orchestrator
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/base-table/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Base Table
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Tables
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/dqa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    DQA (Validation)
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/utilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Utilities
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Logging
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    Contributing
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#tldr-the-seven-rules" class="md-nav__link">
+    <span class="md-ellipsis">
+      TL;DR — the seven rules
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-set-up-logging-once-at-the-entry-point" class="md-nav__link">
+    <span class="md-ellipsis">
+      1. Set up logging once, at the entry point
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-get-a-logger-per-module-module-level-singleton" class="md-nav__link">
+    <span class="md-ellipsis">
+      2. Get a logger per module — module-level singleton
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-naming-convention-hardcoded-short-name-not-__name__" class="md-nav__link">
+    <span class="md-ellipsis">
+      3. Naming convention: hardcoded short name, not __name__
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-choose-the-right-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      4. Choose the right level
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-dont-embed-emojis-in-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      5. Don't embed emojis in messages
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-gate-expensive-log-payloads-on-isenabledfordebug" class="md-nav__link">
+    <span class="md-ellipsis">
+      6. Gate expensive log payloads on isEnabledFor(DEBUG)
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-never-call-print-or-configure-handlers-from-a-library-module" class="md-nav__link">
+    <span class="md-ellipsis">
+      7. Never call print() or configure handlers from a library module
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-anti-patterns-to-avoid" class="md-nav__link">
+    <span class="md-ellipsis">
+      8. Anti-patterns to avoid
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-quickstart-for-a-new-clifpy-based-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      9. Quickstart for a new clifpy-based project
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#appendix-a-public-api-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      Appendix A — Public API reference
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#appendix-b-sofa2-cite-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      Appendix B — sofa2 cite map
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#further-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      Further reading
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="clifpy-logging-integration-guide">clifpy Logging — Integration Guide<a class="headerlink" href="#clifpy-logging-integration-guide" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p>Internal contributor / AI-agent reference. Not registered in <code>mkdocs.yml</code>.
+Canonical implementation lives in <code>clifpy/utils/sofa2/</code>.</p>
+</blockquote>
+<p>This document is the <strong>integration playbook</strong> for downstream projects built on
+<code>clifpy</code>. It tells you the minimum-viable correct way to wire up the
+centralized logger, the per-module naming convention, and the patterns to copy
+from sofa2 — written in prescriptive <strong>CLAUDE.md style</strong>: terse imperatives
+with one paragraph of explanation, a small snippet, and a <code>file:line</code> cite
+into the canonical implementation.</p>
+<p><code>docs/logging.md</code> is the <strong>reference manual</strong> (what the logger does, how
+formatters work, troubleshooting). This doc is the <strong>how-to-use-it-correctly</strong>
+companion. If you only read one section, read <strong>TL;DR</strong>.</p>
+<hr />
+<h2 id="tldr-the-seven-rules">TL;DR — the seven rules<a class="headerlink" href="#tldr-the-seven-rules" title="Permanent link">&para;</a></h2>
+<ol>
+<li>
+<p><strong>Call <code>setup_logging()</code> exactly once, at the entry point.</strong> Never inside library code or per-cell in a notebook.</p>
+</li>
+<li>
+<p><strong>Get a per-module logger with <code>get_logger("&lt;area&gt;.&lt;module&gt;")</code></strong> as a module-level singleton at import time.</p>
+</li>
+<li>
+<p><strong>Use a hardcoded short name, not <code>__name__</code>.</strong> Mirrors <code>utils.sofa2.resp</code>. Survives renames; renders cleanly in the console formatter.</p>
+</li>
+<li>
+<p><strong>Pick the right level.</strong> INFO for pipeline milestones + config echo, DEBUG for row counts and other expensive payloads, WARNING for missing-but-optional inputs. Raise on errors — sofa2 doesn't use <code>logger.error</code>.</p>
+</li>
+<li>
+<p><strong>Don't embed emojis in messages.</strong> The <code>EmojiFormatter</code> injects them per-level automatically and falls back to ASCII on Windows.</p>
+</li>
+<li>
+<p><strong>Gate expensive log payloads on <code>logger.isEnabledFor(logging.DEBUG)</code>.</strong> Avoids paying for <code>count(*)</code> queries when DEBUG is off.</p>
+</li>
+<li>
+<p><strong>Never call <code>print()</code> or configure handlers from a library module.</strong> Only the entry point sets up handlers.</p>
+</li>
+</ol>
+<hr />
+<h2 id="1-set-up-logging-once-at-the-entry-point">1. Set up logging once, at the entry point<a class="headerlink" href="#1-set-up-logging-once-at-the-entry-point" title="Permanent link">&para;</a></h2>
+<p><code>setup_logging()</code> is <strong>idempotent but not free</strong> — it tears down and rebuilds
+all handlers each call (<code>clifpy/utils/logging_config.py:113-114</code>). Calling it
+from inside a library module would clobber whatever configuration the caller
+installed (different output directory, different level, custom handlers).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># main.py — your project&#39;s entry point</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">clifpy</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup_logging</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">setup_logging</span><span class="p">(</span><span class="n">output_directory</span><span class="o">=</span><span class="s2">&quot;./output&quot;</span><span class="p">)</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># → ./output/logs/clifpy_all.log</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># → ./output/logs/clifpy_errors.log (warnings + errors only)</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># → console mirror with emoji + short logger names</span>
+</code></pre></div>
+<p>If your project uses <code>ClifOrchestrator</code>, it already calls <code>setup_logging()</code>
+from its <code>__init__</code>. Don't call it again.</p>
+<p><strong>Cite (negative — the canonical reference is a pure consumer):</strong>
+<code>clifpy/utils/sofa2/</code> contains zero <code>setup_logging()</code> calls. Every sofa2
+module assumes the caller has already configured logging.</p>
+<hr />
+<h2 id="2-get-a-logger-per-module-module-level-singleton">2. Get a logger per module — module-level singleton<a class="headerlink" href="#2-get-a-logger-per-module-module-level-singleton" title="Permanent link">&para;</a></h2>
+<p>Each sofa2 submodule declares one logger at import time, top-of-file, right
+after the imports:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">clifpy.utils.logging_config</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_logger</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">logger</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">&quot;utils.sofa2.resp&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p><code>get_logger()</code> auto-prefixes <code>clifpy.</code> if missing
+(<code>clifpy/utils/logging_config.py:181-182</code>), so the resolved logger name is
+<code>clifpy.utils.sofa2.resp</code>. Module-level (not per-call) means the logger
+registry is hit once per import rather than once per function call.</p>
+<p><strong>Cite:</strong> <code>_core.py:35</code>, <code>_resp.py:32</code>, <code>_cv.py:28</code>, <code>_brain.py:31</code>,
+<code>_liver.py:22</code>, <code>_kidney.py:35</code>, <code>_hemo.py:22</code> — every sofa2 module follows
+this exact pattern.</p>
+<hr />
+<h2 id="3-naming-convention-hardcoded-short-name-not-__name__">3. Naming convention: hardcoded short name, not <code>__name__</code><a class="headerlink" href="#3-naming-convention-hardcoded-short-name-not-__name__" title="Permanent link">&para;</a></h2>
+<p>sofa2 deliberately uses <strong>hardcoded short names</strong> in <code>get_logger()</code> calls:</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Logger name passed</th>
+<th>Resolved full name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_core.py</code></td>
+<td><code>"utils.sofa2.core"</code></td>
+<td><code>clifpy.utils.sofa2.core</code></td>
+</tr>
+<tr>
+<td><code>_resp.py</code></td>
+<td><code>"utils.sofa2.resp"</code></td>
+<td><code>clifpy.utils.sofa2.resp</code></td>
+</tr>
+<tr>
+<td><code>_cv.py</code></td>
+<td><code>"utils.sofa2.cv"</code></td>
+<td><code>clifpy.utils.sofa2.cv</code></td>
+</tr>
+<tr>
+<td><code>_brain.py</code></td>
+<td><code>"utils.sofa2.brain"</code></td>
+<td><code>clifpy.utils.sofa2.brain</code></td>
+</tr>
+<tr>
+<td><code>_liver.py</code></td>
+<td><code>"utils.sofa2.liver"</code></td>
+<td><code>clifpy.utils.sofa2.liver</code></td>
+</tr>
+<tr>
+<td><code>_kidney.py</code></td>
+<td><code>"utils.sofa2.kidney"</code></td>
+<td><code>clifpy.utils.sofa2.kidney</code></td>
+</tr>
+<tr>
+<td><code>_hemo.py</code></td>
+<td><code>"utils.sofa2.hemo"</code></td>
+<td><code>clifpy.utils.sofa2.hemo</code></td>
+</tr>
+</tbody>
+</table>
+<p>Two reasons this is preferred over <code>get_logger(__name__)</code>:</p>
+<ul>
+<li>
+<p><strong>Cleaner display.</strong> The <code>EmojiFormatter</code> strips the <code>clifpy.</code> prefix for console output (<code>clifpy/utils/logging_config.py:48-49</code>), so the shortname is what users see. <code>__name__</code> would render as <code>utils.sofa2._resp</code> with a leading underscore — visually noisy and inconsistent with the other modules.</p>
+</li>
+<li>
+<p><strong>Rename-safe filtering.</strong> External tools that grep <code>output/logs/clifpy_all.log</code> for <code>utils.sofa2.cv</code> keep working when the file moves or is renamed; <code>__name__</code> couples log filters to the file path.</p>
+</li>
+</ul>
+<p>For a downstream project, mirror the pattern with your own top-level prefix:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># myproject/cohort/builder.py</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">logger</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">&quot;myproject.cohort.builder&quot;</span><span class="p">)</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># → resolves to clifpy.myproject.cohort.builder</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="c1"># → renders as &quot;myproject.cohort.builder&quot; in console</span>
+</code></pre></div>
+<p><strong>Cite:</strong> <code>_resp.py:32</code> (canonical declaration);
+<code>clifpy/utils/logging_config.py:48-49</code> (the prefix-stripping that makes the
+short name worth caring about).</p>
+<hr />
+<h2 id="4-choose-the-right-level">4. Choose the right level<a class="headerlink" href="#4-choose-the-right-level" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Use for</th>
+<th>sofa2 example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>INFO</td>
+<td>Pipeline milestones, configuration echo, cohort metrics</td>
+<td><code>_resp.py:163</code> <code>"Calculating respiratory subscore..."</code> + <code>:167</code> config echo</td>
+</tr>
+<tr>
+<td>DEBUG</td>
+<td>Row counts, intermediate shapes, expensive diagnostics</td>
+<td><code>_cv.py:208</code> (gated count of <code>pressor_events_raw</code>)</td>
+</tr>
+<tr>
+<td>WARNING</td>
+<td>Optional input missing, fallback path taken</td>
+<td><code>_core.py:68</code> <code>"ECMO/MCS table not available... will be skipped."</code></td>
+</tr>
+<tr>
+<td>ERROR / EXCEPTION</td>
+<td>sofa2 doesn't use these — failures raise</td>
+<td>(intentionally absent)</td>
+</tr>
+</tbody>
+</table>
+<p>The recurring sofa2 INFO pattern: announce-step, echo-config, then per-step
+sub-headers. This makes <code>clifpy_all.log</code> readable as a narrative of what the
+pipeline did and which knobs were active.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Calculating respiratory subscore...&quot;</span><span class="p">)</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;resp_lookback_hours=</span><span class="si">{</span><span class="n">lookback_hours</span><span class="si">}</span><span class="s2">, pf_sf_tolerance_minutes=</span><span class="si">{</span><span class="n">tolerance_minutes</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Applying device heuristic: inferring IMV from mode_category...&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p><strong>Cite:</strong> <code>_resp.py:163-172</code> (announce + config echo + step header);
+<code>_cv.py:89-96</code> (same shape for the cardiovascular subscore).</p>
+<p>For optional inputs that may or may not be present at the site, the canonical
+WARNING form names the table, the exception, and the consequence:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">rel</span> <span class="o">=</span> <span class="n">load_data</span><span class="p">(</span><span class="s1">&#39;ecmo_mcs&#39;</span><span class="p">,</span> <span class="n">config_path</span><span class="o">=</span><span class="n">clif_config_path</span><span class="p">,</span> <span class="n">return_rel</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;ECMO/MCS table not available (</span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">). ECMO scoring will be skipped.&quot;</span><span class="p">)</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="k">return</span> <span class="n">EMPTY_ECMO</span>
+</code></pre></div>
+<p><strong>Cite:</strong> <code>_core.py:68, 108, 145, 181, 218</code> — same template across five
+optional tables.</p>
+<hr />
+<h2 id="5-dont-embed-emojis-in-messages">5. Don't embed emojis in messages<a class="headerlink" href="#5-dont-embed-emojis-in-messages" title="Permanent link">&para;</a></h2>
+<p>The <code>EmojiFormatter</code> reads <code>record.levelname</code> and prefixes the appropriate
+emoji from <code>EMOJI_MAP</code> automatically (<code>clifpy/utils/logging_config.py:21-50</code>).
+On Windows, it falls back to ASCII tags (<code>[I]</code>, <code>[!]</code>, <code>[X]</code>, etc.) because
+the cp1252 console encoder cannot render <code>📢</code> or <code>⚠️</code> — embedded Unicode
+emojis would crash on Windows.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Good — formatter adds the emoji per-level</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Loading respiratory_support table...&quot;</span><span class="p">)</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># Bad — duplicates the formatter&#39;s emoji and blows up on Windows</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;📢 Loading respiratory_support table...&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p><code>docs/logging.md</code> shows emoji-prefixed lines in some example <strong>output</strong> blocks;
+those are illustrating the rendered console line, not the source string. The
+source strings in sofa2 contain zero emojis.</p>
+<p><strong>Cite:</strong> <code>clifpy/utils/logging_config.py:23-38</code> (Windows fallback); grep
+<code>clifpy/utils/sofa2/</code> for emoji characters in <code>logger.*</code> calls — there are
+none.</p>
+<hr />
+<h2 id="6-gate-expensive-log-payloads-on-isenabledfordebug">6. Gate expensive log payloads on <code>isEnabledFor(DEBUG)</code><a class="headerlink" href="#6-gate-expensive-log-payloads-on-isenabledfordebug" title="Permanent link">&para;</a></h2>
+<p>DuckDB row-count queries, Pandas <code>.shape</code> calls on freshly materialized
+relations, and <code>.describe()</code> summaries all force execution. If you log them
+unconditionally inside an <code>f"..."</code>, the cost is paid even when the log line
+will be discarded. Wrap them so the work only happens when DEBUG is enabled:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="k">if</span> <span class="n">logger</span><span class="o">.</span><span class="n">isEnabledFor</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">DEBUG</span><span class="p">):</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;pressor_events_raw materialized: </span><span class="si">{</span><span class="n">pressor_events_raw</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s1">&#39;*&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> rows&quot;</span><span class="p">)</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="k">else</span><span class="p">:</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;pressor_events_raw materialized&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>The <code>else</code> branch keeps an INFO-level breadcrumb so users running at the
+default verbosity still see that the step happened — they just don't pay for
+the row count. This is the pattern sofa2 uses at every materialization
+boundary in the cardiovascular subscore.</p>
+<p><strong>Cite:</strong> <code>_cv.py:207-210, 257-260, 282-285, 357-360</code> — four mirrored
+instances around <code>pressor_events_raw</code>, dedup output, agg output, and per-class
+splits.</p>
+<hr />
+<h2 id="7-never-call-print-or-configure-handlers-from-a-library-module">7. Never call <code>print()</code> or configure handlers from a library module<a class="headerlink" href="#7-never-call-print-or-configure-handlers-from-a-library-module" title="Permanent link">&para;</a></h2>
+<p>sofa2 has zero <code>print()</code> calls and zero direct handler manipulation across the
+entire package. All output flows through <code>logger.*</code>. This buys three things:</p>
+<ul>
+<li>
+<p><strong>Test capture works.</strong> <code>pytest</code>'s <code>caplog</code> fixture sees every message; nothing escapes to stdout via <code>print()</code>.</p>
+</li>
+<li>
+<p><strong>Quiet mode actually quiets.</strong> <code>setup_logging(level=logging.WARNING)</code> silences INFO; if <code>print()</code> calls existed they'd ignore the level and keep printing.</p>
+</li>
+<li>
+<p><strong>Console / file split stays consistent.</strong> Every line goes through the same <code>EmojiFormatter</code>, so log files and console show the same content modulo level filtering.</p>
+</li>
+</ul>
+<p>If you find yourself reaching for <code>print()</code> to "just see what's happening",
+that's a <code>logger.debug()</code> or <code>logger.info()</code> instead — same convenience, plays
+nicely with the rest of the system.</p>
+<p><strong>Cite (negative):</strong> grep <code>clifpy/utils/sofa2/</code> for <code>print(</code> — zero
+occurrences.</p>
+<hr />
+<h2 id="8-anti-patterns-to-avoid">8. Anti-patterns to avoid<a class="headerlink" href="#8-anti-patterns-to-avoid" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<p><strong><code>setup_logging()</code> inside a library function or per notebook cell.</strong> Tears down handlers the caller installed; in a notebook you re-pay setup cost on every run.</p>
+</li>
+<li>
+<p><strong><code>logger = get_logger(__name__)</code>.</strong> Works, but yields names like <code>utils.sofa2._resp</code> (leading underscore from the private-module convention) that render inconsistently in the console. Use a hardcoded short name instead.</p>
+</li>
+<li>
+<p><strong>Embedding emojis in messages.</strong> Crashes on Windows; duplicates formatter output everywhere else.</p>
+</li>
+<li>
+<p><strong><code>logger.info(f"... {expensive_count_query()}")</code>.</strong> Forces the query even when INFO is silenced. Gate on <code>isEnabledFor(DEBUG)</code> or move to plain <code>logger.debug</code> (which still evaluates the f-string but at least communicates intent).</p>
+</li>
+<li>
+<p><strong><code>logger.error(...)</code> followed by <code>raise</code>.</strong> Pick one. sofa2's convention is to raise — the entry-point handler logs the traceback once, instead of producing two log entries (the manual error log + the traceback) for a single failure.</p>
+</li>
+<li>
+<p><strong><code>logging.getLogger("my_module")</code> without the <code>clifpy.</code> prefix.</strong> Bypasses the centralized handlers entirely; messages disappear into the root Python logger with no formatter and no file output. See <code>docs/logging.md</code> "Why the prefix matters".</p>
+</li>
+<li>
+<p><strong>Reconfiguring logging per-cell in a Jupyter / marimo notebook.</strong> Call <code>setup_logging()</code> once in the first cell; every later cell just calls <code>get_logger(...)</code>.</p>
+</li>
+</ul>
+<hr />
+<h2 id="9-quickstart-for-a-new-clifpy-based-project">9. Quickstart for a new clifpy-based project<a class="headerlink" href="#9-quickstart-for-a-new-clifpy-based-project" title="Permanent link">&para;</a></h2>
+<p>The minimum-viable two-file setup:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># main.py — entry point</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">clifpy</span><span class="w"> </span><span class="kn">import</span> <span class="n">setup_logging</span><span class="p">,</span> <span class="n">get_logger</span><span class="p">,</span> <span class="n">ClifOrchestrator</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">setup_logging</span><span class="p">(</span><span class="n">output_directory</span><span class="o">=</span><span class="s2">&quot;./output&quot;</span><span class="p">)</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="c1"># Or, for verbose debug runs:</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="c1"># setup_logging(output_directory=&quot;./output&quot;, level=logging.DEBUG)</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">logger</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">&quot;myproject.main&quot;</span><span class="p">)</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Starting cohort build&quot;</span><span class="p">)</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="n">clif</span> <span class="o">=</span> <span class="n">ClifOrchestrator</span><span class="p">(</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>    <span class="n">data_directory</span><span class="o">=</span><span class="s2">&quot;./data&quot;</span><span class="p">,</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>    <span class="n">filetype</span><span class="o">=</span><span class="s2">&quot;parquet&quot;</span><span class="p">,</span>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a>    <span class="n">timezone</span><span class="o">=</span><span class="s2">&quot;US/Central&quot;</span><span class="p">,</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>    <span class="n">output_directory</span><span class="o">=</span><span class="s2">&quot;./output&quot;</span><span class="p">,</span>
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a><span class="p">)</span>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a><span class="n">clif</span><span class="o">.</span><span class="n">load_table</span><span class="p">(</span><span class="s2">&quot;labs&quot;</span><span class="p">)</span>
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Cohort build complete&quot;</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># myproject/cohort.py — library module</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">clifpy.utils.logging_config</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_logger</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="n">logger</span> <span class="o">=</span> <span class="n">get_logger</span><span class="p">(</span><span class="s2">&quot;myproject.cohort&quot;</span><span class="p">)</span>  <span class="c1"># → clifpy.myproject.cohort</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">build_cohort</span><span class="p">(</span><span class="n">input_df</span><span class="p">):</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Building cohort with </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">input_df</span><span class="p">)</span><span class="si">}</span><span class="s2"> candidates&quot;</span><span class="p">)</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="k">if</span> <span class="n">logger</span><span class="o">.</span><span class="n">isEnabledFor</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">DEBUG</span><span class="p">):</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Input columns: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">input_df</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>    <span class="k">if</span> <span class="s1">&#39;optional_table&#39;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">input_df</span><span class="o">.</span><span class="n">columns</span><span class="p">:</span>
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">&quot;optional_table column missing — falling back to defaults&quot;</span><span class="p">)</span>
+<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>
+<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>    <span class="c1"># ... build cohort ...</span>
+<a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>    <span class="k">return</span> <span class="n">result</span>
+</code></pre></div>
+<p>That's the whole integration. Three calls — <code>setup_logging</code> once at the top,
+<code>get_logger("&lt;your-namespace&gt;")</code> per module, and standard <code>logger.{info,
+debug, warning}</code> calls inside functions.</p>
+<hr />
+<h2 id="appendix-a-public-api-reference">Appendix A — Public API reference<a class="headerlink" href="#appendix-a-public-api-reference" title="Permanent link">&para;</a></h2>
+<p>Both functions are re-exported at the package root
+(<code>clifpy/__init__.py:34, 90-91</code>), so <code>from clifpy import setup_logging, get_logger</code>
+works directly.</p>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Signature</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setup_logging</code></td>
+<td><code>(output_directory=None, level=logging.INFO, console_output=True, separate_error_log=True) -&gt; Logger</code></td>
+<td>Configure the <code>clifpy</code> root logger and its handlers. Idempotent. Call once at entry point. (<code>clifpy/utils/logging_config.py:53-155</code>)</td>
+</tr>
+<tr>
+<td><code>get_logger</code></td>
+<td><code>(name: str) -&gt; Logger</code></td>
+<td>Return a logger named <code>clifpy.&lt;name&gt;</code> (auto-prefixes if missing). (<code>clifpy/utils/logging_config.py:158-183</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Defaults of note for <code>setup_logging</code>:</p>
+<ul>
+<li>
+<p><code>output_directory=None</code> → uses <code>os.getcwd() + "/output"</code>. Logs land in <code>./output/logs/</code>.</p>
+</li>
+<li>
+<p><code>level=logging.INFO</code> → captures INFO and above. Pass <code>logging.DEBUG</code> for row-count diagnostics.</p>
+</li>
+<li>
+<p><code>console_output=True</code> → mirrors everything to stdout with the short-name formatter.</p>
+</li>
+<li>
+<p><code>separate_error_log=True</code> → also writes warnings + errors to <code>clifpy_errors.log</code> for quick triage.</p>
+</li>
+</ul>
+<hr />
+<h2 id="appendix-b-sofa2-cite-map">Appendix B — sofa2 cite map<a class="headerlink" href="#appendix-b-sofa2-cite-map" title="Permanent link">&para;</a></h2>
+<p>One-line index from rule to canonical example. Use this when this doc says
+"follow the sofa2 pattern" and you want to read live code.</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>File</th>
+<th>Line(s)</th>
+<th>What's there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Module-level <code>get_logger</code> declaration</td>
+<td><code>_core.py</code></td>
+<td>35</td>
+<td><code>logger = get_logger("utils.sofa2.core")</code></td>
+</tr>
+<tr>
+<td>Module-level <code>get_logger</code> declaration</td>
+<td><code>_resp.py</code></td>
+<td>32</td>
+<td><code>logger = get_logger("utils.sofa2.resp")</code></td>
+</tr>
+<tr>
+<td>Module-level <code>get_logger</code> declaration</td>
+<td><code>_cv.py</code></td>
+<td>28</td>
+<td><code>logger = get_logger("utils.sofa2.cv")</code></td>
+</tr>
+<tr>
+<td>Module-level <code>get_logger</code> declaration</td>
+<td><code>_brain.py</code></td>
+<td>31</td>
+<td><code>logger = get_logger("utils.sofa2.brain")</code></td>
+</tr>
+<tr>
+<td>Module-level <code>get_logger</code> declaration</td>
+<td><code>_liver.py</code></td>
+<td>22</td>
+<td><code>logger = get_logger("utils.sofa2.liver")</code></td>
+</tr>
+<tr>
+<td>Module-level <code>get_logger</code> declaration</td>
+<td><code>_kidney.py</code></td>
+<td>35</td>
+<td><code>logger = get_logger("utils.sofa2.kidney")</code></td>
+</tr>
+<tr>
+<td>Module-level <code>get_logger</code> declaration</td>
+<td><code>_hemo.py</code></td>
+<td>22</td>
+<td><code>logger = get_logger("utils.sofa2.hemo")</code></td>
+</tr>
+<tr>
+<td>Subscore-entry INFO + config echo</td>
+<td><code>_resp.py</code></td>
+<td>163, 167, 172</td>
+<td>"Calculating ..." + config + step header</td>
+</tr>
+<tr>
+<td>Subscore-entry INFO + config echo</td>
+<td><code>_cv.py</code></td>
+<td>89–96</td>
+<td>Mirrored shape for CV</td>
+</tr>
+<tr>
+<td>WARNING for missing optional table</td>
+<td><code>_core.py</code></td>
+<td>68, 108, 145, 181, 218</td>
+<td>ECMO, intermittent meds, output, input, CRRT</td>
+</tr>
+<tr>
+<td>Conditional DEBUG row count</td>
+<td><code>_cv.py</code></td>
+<td>207–210, 257–260, 282–285, 357–360</td>
+<td><code>isEnabledFor(DEBUG)</code> gating around <code>count('*')</code></td>
+</tr>
+<tr>
+<td>Cohort row-count INFO metric</td>
+<td><code>_core.py</code></td>
+<td>347, 354</td>
+<td>Batching summary lines</td>
+</tr>
+<tr>
+<td>Multi-line config dump (Windows path)</td>
+<td><code>_core.py</code></td>
+<td>316–317</td>
+<td>Loop emitting <code>cfg.summary()</code> lines as INFO</td>
+</tr>
+<tr>
+<td>Top-level re-exports</td>
+<td><code>clifpy/__init__.py</code></td>
+<td>34, 90–91</td>
+<td><code>setup_logging</code>, <code>get_logger</code> available from <code>clifpy</code></td>
+</tr>
+<tr>
+<td><code>EmojiFormatter</code> + Windows fallback</td>
+<td><code>clifpy/utils/logging_config.py</code></td>
+<td>21–50</td>
+<td>EMOJI_MAP, format() override, shortname stripping</td>
+</tr>
+<tr>
+<td>Idempotent handler reset</td>
+<td><code>clifpy/utils/logging_config.py</code></td>
+<td>113–114</td>
+<td><code>root_logger.handlers = []</code> on re-entry</td>
+</tr>
+<tr>
+<td>Auto-prefix <code>clifpy.</code></td>
+<td><code>clifpy/utils/logging_config.py</code></td>
+<td>181–182</td>
+<td><code>if not name.startswith('clifpy.')</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="further-reading">Further reading<a class="headerlink" href="#further-reading" title="Permanent link">&para;</a></h2>
+<ul>
+<li>
+<p><code>docs/logging.md</code> — full reference manual (levels, namespaces, file layout, troubleshooting).</p>
+</li>
+<li>
+<p><code>clifpy/utils/logging_config.py</code> — implementation, ~180 lines, readable end-to-end.</p>
+</li>
+<li>
+<p><code>docs/duckdb_perf_guide.md</code> — sister contributor reference for the DuckDB patterns used by sofa2.</p>
+</li>
+<li>
+<p>Python <code>logging</code> HOWTO: <a href="https://docs.python.org/3/howto/logging.html">https://docs.python.org/3/howto/logging.html</a> — only if you're new to stdlib <code>logging</code>.</p>
+</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        <div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Common-Longitudinal-ICU-data-Format/CLIFpy" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.0.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path fill="currentColor" d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      <script id="__config" type="application/json">{"base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy"], "search": "../assets/javascripts/workers/search.973d3a69.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.92b07e13.min.js"></script>
+      
+        <script src="../js/dark-mode-default.js"></script>
+      
+    
+  </body>
+</html>
