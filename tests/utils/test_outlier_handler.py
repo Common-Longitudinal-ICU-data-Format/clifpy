@@ -17,6 +17,7 @@ from clifpy.utils.outlier_handler import (
     apply_outlier_handling,
     get_outlier_summary,
     _load_outlier_config,
+    _read_config_with_includes,
     _get_category_statistics_pandas,
     _get_medication_statistics_pandas,
     _process_category_dependent_column_pandas,
@@ -672,3 +673,67 @@ class TestProcessingFunctions:
 
 if __name__ == '__main__':
     pytest.main([__file__])
+
+class TestOutlierConfigIncludes:
+    """`includes:` merges the tables of other YAML files into the main config."""
+
+    @staticmethod
+    def _write(path, text):
+        path.write_text(text, encoding='utf-8')
+
+    def test_includes_merge_tables_relative_to_including_file(self, tmp_path):
+        sub = tmp_path / "sub"
+        sub.mkdir()
+        self._write(sub / "meds.yaml", "tables:\n  medication_admin_continuous:\n    med_dose:\n      x: {min: 0, max: 1}\n")
+        self._write(tmp_path / "main.yaml", "includes:\n  - sub/meds.yaml\ntables:\n  hospitalization:\n    age_at_admission: {min: 0, max: 120}\n")
+        config = _load_outlier_config(str(tmp_path / "main.yaml"))
+        assert set(config['tables']) == {'hospitalization', 'medication_admin_continuous'}
+        assert 'includes' not in config
+
+    def test_nested_includes(self, tmp_path):
+        self._write(tmp_path / "c.yaml", "tables:\n  vitals: {vital_value: {}}\n")
+        self._write(tmp_path / "b.yaml", "includes: [c.yaml]\ntables:\n  labs: {}\n")
+        self._write(tmp_path / "a.yaml", "includes: [b.yaml]\ntables:\n  adt: {}\n")
+        assert set(_load_outlier_config(str(tmp_path / "a.yaml"))['tables']) == {'adt', 'labs', 'vitals'}
+
+    def test_config_without_includes_unchanged(self, tmp_path):
+        self._write(tmp_path / "m.yaml", "tables:\n  adt: {}\n")
+        assert _load_outlier_config(str(tmp_path / "m.yaml")) == {'tables': {'adt': {}}}
+
+    def test_table_defined_twice_is_an_error(self, tmp_path):
+        self._write(tmp_path / "inc.yaml", "tables:\n  labs: {}\n")
+        self._write(tmp_path / "main.yaml", "includes: [inc.yaml]\ntables:\n  labs: {}\n")
+        with pytest.raises(ValueError, match="already defined"):
+            _read_config_with_includes(str(tmp_path / "main.yaml"))
+        assert _load_outlier_config(str(tmp_path / "main.yaml")) is None
+
+    def test_missing_include_is_an_error(self, tmp_path):
+        self._write(tmp_path / "main.yaml", "includes: [nope.yaml]\ntables: {}\n")
+        with pytest.raises(FileNotFoundError):
+            _read_config_with_includes(str(tmp_path / "main.yaml"))
+
+    def test_include_cycle_is_an_error(self, tmp_path):
+        self._write(tmp_path / "a.yaml", "includes: [b.yaml]\ntables: {}\n")
+        self._write(tmp_path / "b.yaml", "includes: [a.yaml]\ntables: {}\n")
+        with pytest.raises(ValueError, match="Circular"):
+            _read_config_with_includes(str(tmp_path / "a.yaml"))
+
+    def test_default_config_pulls_in_medication_ranges(self):
+        tables = _load_outlier_config()['tables']
+        assert 'med_dose' in tables['medication_admin_continuous']
+        assert 'med_dose' in tables['medication_admin_intermittent']
+
+
+class TestIntermittentMedOutlierHandling:
+    def test_handling_applies_unflagged_ranges_too(self):
+        """`important` only scopes the DQA check; outlier handling nulls every range."""
+        df = pd.DataFrame({
+            'med_category': ['fentanyl', 'lorazepam', 'lorazepam'],   # fentanyl flagged, lorazepam not
+            'med_dose_unit': ['mcg', 'mg', 'mg'],
+            'med_dose': [9999.0, 9999.0, 2.0],
+        })
+        table_obj = MockTableObj(df, 'medication_admin_intermittent')
+        apply_outlier_handling(table_obj)
+        result = table_obj.df['med_dose']
+        assert pd.isna(result.iloc[0]) and pd.isna(result.iloc[1])
+        assert result.iloc[2] == 2.0
