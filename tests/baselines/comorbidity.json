@@ -1,0 +1,826 @@
+{
+ "cci": {
+  "columns": {
+   "aids": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.0189873417721519,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 3
+   },
+   "cancer": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.2088607594936709,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 33
+   },
+   "cci_score": {
+    "dtype": "Int32",
+    "max": 10,
+    "mean": 2.9367088607594938,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 2.0,
+     "p5": 0.0,
+     "p50": 3.0,
+     "p75": 4.0,
+     "p95": 6.0
+    },
+    "rows": 158,
+    "sum": 464
+   },
+   "cerebrovascular_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.11392405063291139,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 18
+   },
+   "chronic_pulmonary_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.310126582278481,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 49
+   },
+   "congestive_heart_failure": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.26582278481012656,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 42
+   },
+   "connective_tissue_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.012658227848101266,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 2
+   },
+   "dementia": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.02531645569620253,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 4
+   },
+   "diabetes_uncomplicated": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.2088607594936709,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 33
+   },
+   "diabetes_with_complications": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.27848101265822783,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 44
+   },
+   "hemiplegia": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.012658227848101266,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 2
+   },
+   "hospitalization_id": {
+    "dtype": "String",
+    "n_unique": 158,
+    "nulls": 0,
+    "rows": 158
+   },
+   "metastatic_solid_tumor": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.012658227848101266,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 2
+   },
+   "mild_liver_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.0379746835443038,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 6
+   },
+   "moderate_severe_liver_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.16455696202531644,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 26
+   },
+   "myocardial_infarction": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.10759493670886076,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 17
+   },
+   "peptic_ulcer_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.056962025316455694,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 9
+   },
+   "peripheral_vascular_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.10126582278481013,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 16
+   },
+   "renal_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.4240506329113924,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 67
+   }
+  },
+  "digest": "f6a37864c2cf3b99ec009e245aad05cfcd5ae06d7a126e4c1bf2f3dfa841d484",
+  "rows": 158
+ },
+ "elixhauser": {
+  "columns": {
+   "aids_hiv": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.0189873417721519,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 3
+   },
+   "alcohol_abuse": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.27848101265822783,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 44
+   },
+   "blood_loss_anemia": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.006329113924050633,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 1
+   },
+   "cardiac_arrhythmias": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.36075949367088606,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 57
+   },
+   "chronic_pulmonary_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.310126582278481,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 49
+   },
+   "coagulopathy": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.24050632911392406,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 38
+   },
+   "congestive_heart_failure": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.26582278481012656,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 42
+   },
+   "deficiency_anemia": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.08227848101265822,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 13
+   },
+   "depression": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.2974683544303797,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 47
+   },
+   "diabetes_complicated": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.31645569620253167,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 50
+   },
+   "diabetes_uncomplicated": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.17088607594936708,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 27
+   },
+   "drug_abuse": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.05063291139240506,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.15000000000000568
+    },
+    "rows": 158,
+    "sum": 8
+   },
+   "elix_score": {
+    "dtype": "Int32",
+    "max": 49,
+    "mean": 11.443037974683545,
+    "min": -14,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 3.0,
+     "p5": -4.0,
+     "p50": 10.5,
+     "p75": 19.0,
+     "p95": 29.150000000000006
+    },
+    "rows": 158,
+    "sum": 1808
+   },
+   "fluid_and_electrolyte_disorders": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.31645569620253167,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 50
+   },
+   "hospitalization_id": {
+    "dtype": "String",
+    "n_unique": 158,
+    "nulls": 0,
+    "rows": 158
+   },
+   "hypertension_complicated": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.4810126582278481,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 76
+   },
+   "hypertension_uncomplicated": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.23417721518987342,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 37
+   },
+   "hypothyroidism": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.4177215189873418,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 66
+   },
+   "liver_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.21518987341772153,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 34
+   },
+   "lymphoma": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.012658227848101266,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 2
+   },
+   "metastatic_cancer": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.012658227848101266,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 2
+   },
+   "obesity": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.2088607594936709,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 33
+   },
+   "other_neurological_disorders": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.11392405063291139,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 18
+   },
+   "paralysis": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.012658227848101266,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 2
+   },
+   "peptic_ulcer_disease_excluding_bleeding": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.03164556962025317,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 5
+   },
+   "peripheral_vascular_disorders": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.10126582278481013,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 16
+   },
+   "psychoses": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.08860759493670886,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 14
+   },
+   "pulmonary_circulation_disorders": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.08227848101265822,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 13
+   },
+   "renal_failure": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.4240506329113924,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 1.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 67
+   },
+   "rheumatoid_arthritis_collagen_vascular_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.02531645569620253,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 0.0
+    },
+    "rows": 158,
+    "sum": 4
+   },
+   "solid_tumor_without_metastasis": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.056962025316455694,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 9
+   },
+   "valvular_disease": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.08860759493670886,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 14
+   },
+   "weight_loss": {
+    "dtype": "Int32",
+    "max": 1,
+    "mean": 0.10126582278481013,
+    "min": 0,
+    "nulls": 0,
+    "quantiles": {
+     "p25": 0.0,
+     "p5": 0.0,
+     "p50": 0.0,
+     "p75": 0.0,
+     "p95": 1.0
+    },
+    "rows": 158,
+    "sum": 16
+   }
+  },
+  "digest": "d11191478a4f4b8d1c8edd11ffc183e39998f3319301e59782b4c7fa1fc5ad30",
+  "rows": 158
+ }
+}
