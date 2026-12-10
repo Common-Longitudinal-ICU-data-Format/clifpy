@@ -71,6 +71,7 @@ PANDAS_FILES = {
     'clifpy/tables/treatment_team.py': 1,
     'clifpy/tables/validated_diagnosis.py': 1,
     'clifpy/tables/vitals.py': 11,
+    'clifpy/utils/_bilirubin.py': 3,
     'clifpy/utils/ase.py': 30,
     'clifpy/utils/comorbidity.py': 9,
     'clifpy/utils/crosswalk.py': 5,
