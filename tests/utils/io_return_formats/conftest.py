@@ -20,6 +20,12 @@ FORMATS = ("polars", "polars_lazy", "duckdb", "pandas")
 ZONES = ("UTC", "US/Eastern", "US/Central")
 
 
+@pytest.fixture(autouse=True)
+def _isolated_cwd(tmp_path, monkeypatch):
+    """Run in an empty directory so no test reads a config from where pytest started."""
+    monkeypatch.chdir(tmp_path)
+
+
 @pytest.fixture
 def demo_dir():
     """Packaged demo parquet: tz-aware UTC ``TIMESTAMPTZ``, the normal case."""
