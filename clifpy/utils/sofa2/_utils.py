@@ -362,6 +362,33 @@ def _dedup_cohort(cohort_rel: DuckDBPyRelation, id_name: str) -> DuckDBPyRelatio
 # Aggregation Queries (in-window only, no lookback)
 # =============================================================================
 
+# Lab specimens that are not blood, in either CLIF version's mCIDE: 3.0 urine, peritoneal,
+# pleural, bal; 2.1 urine, csf, other. Blood is plasma_blood (3.0) or blood/plasma/serum (2.1).
+NON_BLOOD_SPECIMENS = ('urine', 'peritoneal', 'pleural', 'bal', 'csf', 'other')
+
+
+def _blood_labs(labs_rel: DuckDBPyRelation) -> DuckDBPyRelation:
+    """Keep the lab rows SOFA-2 can score: blood samples that carry a numeric value.
+
+    CLIF records the sample type in ``lab_specimen_category``, so one ``lab_category``
+    (e.g. ``creatinine``, ``potassium``, ``bilirubin``) can also hold urine or body-fluid
+    samples. A row is dropped when its specimen (any case, trimmed) is one of
+    ``NON_BLOOD_SPECIMENS``; every other row is kept, including either version's blood
+    spelling and rows with no specimen recorded. A row whose ``lab_value_numeric`` is NULL
+    (a canceled or text-only result) is dropped too, so it cannot stand in for a real value
+    in a window or a lookback. A check is skipped when its column is absent. Columns are
+    never changed, and applying it twice gives the same rows as once.
+    """
+    conditions = []
+    if SPECIMEN_COL in labs_rel.columns:
+        non_blood = ', '.join(f"'{s}'" for s in NON_BLOOD_SPECIMENS)
+        conditions.append(
+            f"COALESCE(lower(trim(CAST({SPECIMEN_COL} AS VARCHAR))), '') NOT IN ({non_blood})")
+    if 'lab_value_numeric' in labs_rel.columns:
+        conditions.append('lab_value_numeric IS NOT NULL')
+    return labs_rel.filter(' AND '.join(conditions)) if conditions else labs_rel
+
+
 def _agg_labs(
     cohort_rel: DuckDBPyRelation,
     labs_rel: DuckDBPyRelation,
@@ -399,9 +426,10 @@ def _agg_labs(
     DuckDBPyRelation
         Aggregated lab values per window with offset timestamps
     """
+    labs_rel = _blood_labs(labs_rel)  # SOFA-2 scores blood samples only
     # Offset = lab_collect_dttm - start_dttm (positive for in-window)
-    bili = bilirubin_sql_predicate(
-        'lab_category', SPECIMEN_COL if SPECIMEN_COL in labs_rel.columns else None)
+    # _blood_labs has already dropped non-blood rows, so either bilirubin name counts here
+    bili = bilirubin_sql_predicate('lab_category')
     return duckdb.sql(f"""
         FROM labs_rel t
         JOIN cohort_rel c ON

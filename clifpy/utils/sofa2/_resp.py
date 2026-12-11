@@ -26,7 +26,7 @@ from __future__ import annotations
 import duckdb
 from duckdb import DuckDBPyRelation
 
-from ._utils import SOFA2Config, normalize_category_sql
+from ._utils import SOFA2Config, _blood_labs, normalize_category_sql
 from clifpy.utils.logging_config import get_logger
 
 logger = get_logger('utils.sofa2.resp')
@@ -1057,6 +1057,7 @@ def _calculate_resp_subscore(
         from start_dttm (negative = pre-window); ``fio2_dttm_offset`` is the FiO2's
         charting time, so ``pf_sf_dttm_offset`` is the real gas-to-FiO2 gap.
     """
+    labs_rel = _blood_labs(labs_rel)  # SOFA-2 scores blood samples only
     logger.info("Calculating respiratory subscore...")
     logger.info(
         "resp_lookback_hours=%s, pf_sf_expiry_hours=%s, resp_episode_boundary=%s, "

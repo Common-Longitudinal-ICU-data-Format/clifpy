@@ -16,7 +16,7 @@ from __future__ import annotations
 import duckdb
 from duckdb import DuckDBPyRelation
 
-from ._utils import SOFA2Config
+from ._utils import SOFA2Config, _blood_labs
 from clifpy.utils.logging_config import get_logger
 
 logger = get_logger('utils.sofa2.hemo')
@@ -57,6 +57,7 @@ def _calculate_hemo_subscore(
         Where sofa2_hemo is the subscore (0-4) or NULL if no platelet data.
         Offset is interval from start_dttm (negative = pre-window, positive = in-window)
     """
+    labs_rel = _blood_labs(labs_rel)  # SOFA-2 scores blood samples only
     logger.info("Calculating hemostasis subscore...")
 
     lookback_hours = cfg.hemo_lookback_hours

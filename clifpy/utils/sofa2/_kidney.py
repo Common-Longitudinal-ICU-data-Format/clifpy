@@ -29,7 +29,7 @@ from __future__ import annotations
 import duckdb
 from duckdb import DuckDBPyRelation
 
-from ._utils import SOFA2Config, _flag_rrt
+from ._utils import SOFA2Config, _blood_labs, _flag_rrt
 from clifpy.utils.logging_config import get_logger
 
 logger = get_logger('utils.sofa2.kidney')
@@ -410,6 +410,7 @@ def _calculate_kidney_subscore(
                   has_uo_oliguria, weight_at_uo, sofa2_kidney]
         Where sofa2_kidney = MAX(creatinine_score, uo_score) with RRT override.
     """
+    labs_rel = _blood_labs(labs_rel)  # SOFA-2 scores blood samples only
     logger.info("Calculating kidney subscore...")
 
     lookback_hours = cfg.kidney_lookback_hours

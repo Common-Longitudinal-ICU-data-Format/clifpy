@@ -16,8 +16,8 @@ from __future__ import annotations
 import duckdb
 from duckdb import DuckDBPyRelation
 
-from ._utils import SOFA2Config
-from clifpy.utils._bilirubin import bilirubin_sql_predicate, SPECIMEN_COL
+from ._utils import SOFA2Config, _blood_labs
+from clifpy.utils._bilirubin import bilirubin_sql_predicate
 from clifpy.utils.logging_config import get_logger
 
 logger = get_logger('utils.sofa2.liver')
@@ -58,13 +58,14 @@ def _calculate_liver_subscore(
         Where sofa2_liver is the subscore (0-4) or NULL if no bilirubin data.
         Offset is interval from start_dttm (negative = pre-window, positive = in-window)
     """
+    labs_rel = _blood_labs(labs_rel)  # SOFA-2 scores blood samples only
     logger.info("Calculating liver subscore...")
 
     lookback_hours = cfg.liver_lookback_hours
     logger.info(f"liver_lookback_hours={lookback_hours}")
 
-    bili = bilirubin_sql_predicate(
-        't.lab_category', f't.{SPECIMEN_COL}' if SPECIMEN_COL in labs_rel.columns else None)
+    # _blood_labs has already dropped non-blood rows, so either bilirubin name counts here
+    bili = bilirubin_sql_predicate('t.lab_category')
 
     # Step 1: Get in-window bilirubin values (MAX = worst) with offset from start_dttm
     # Offset = lab_collect_dttm - start_dttm (positive for in-window)
