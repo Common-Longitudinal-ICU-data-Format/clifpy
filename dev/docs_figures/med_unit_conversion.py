@@ -94,6 +94,11 @@ STRATEGY = {         # fixed categorical order = the chain order
 }
 
 
+def _day_label(d, k):
+    # "%-d" is not valid on Windows
+    return f"{d:%b} {d.day}" if k == 0 else str(d.day)
+
+
 def apply_theme() -> None:
     plt.rcParams.update({
         "font.family": "sans-serif",
@@ -443,7 +448,7 @@ def fig1_broken_axis():
     # Jan segment
     ax_l.set_xlim(mdates.date2num(_t("2023-12-31 12:00")), mdates.date2num(_t("2024-01-06 00:00")))
     ax_l.xaxis.set_major_locator(FixedLocator([mdates.date2num(_t(f"2024-01-0{d}")) for d in (1, 3, 5)]))
-    ax_l.xaxis.set_major_formatter(lambda v, k: mdates.num2date(v).strftime("%b %-d" if k == 0 else "%-d"))
+    ax_l.xaxis.set_major_formatter(lambda v, k: _day_label(mdates.num2date(v), k))
     # dose-day segment, hours
     ax_c.set_xlim(7, 14)
     ax_c.xaxis.set_major_locator(FixedLocator([8, 10, 12]))   # 14:00 would touch "May 1"
@@ -453,7 +458,7 @@ def fig1_broken_axis():
     # May segment
     ax_r.set_xlim(mdates.date2num(_t("2024-04-30 12:00")), mdates.date2num(_t("2024-05-06 18:00")))
     ax_r.xaxis.set_major_locator(FixedLocator([mdates.date2num(_t(f"2024-05-0{d}")) for d in (1, 3, 5)]))
-    ax_r.xaxis.set_major_formatter(lambda v, k: mdates.num2date(v).strftime("%b %-d" if k == 0 else "%-d"))
+    ax_r.xaxis.set_major_formatter(lambda v, k: _day_label(mdates.num2date(v), k))
     break_marks(ax_l, ax_c)
     break_marks(ax_c, ax_r)
 
