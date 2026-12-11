@@ -18,12 +18,12 @@ Then: `rate = total_volume / weight_kg / observation_hours`
 ## Pipeline overview
 
 ```
-Step A   Collect UO events (output − irrigation) with 24h pre-window lookback
-Step B   Aggregate net volume per timestamp
+Step A   Collect UO events (output − irrigation) with 24h pre-window lookback; carry the unmeasured flag
+Step B   Aggregate net volume per timestamp (unmeasured if any row at that timestamp is)
 Step C   LAG-based observation intervals (tm_since_last_uo)
-Step D   Self-join trailing accumulation → 6h/12h/24h volumes + obs times
-Step E   ASOF JOIN to weight → mL/kg/h rates (with validity gate)
-Step F   Per-window MIN(rate) → UO score 0–3
+Step D   Self-join trailing accumulation → 6h/12h/24h volumes + obs times + unmeasured flags
+Step E   ASOF JOIN to weight → mL/kg/h rates (with validity gate; no rate for a bucket holding an unmeasured event)
+Step F   Per-window MIN(rate) → UO score 0–3 (anuria rule skips buckets holding an unmeasured event)
 ```
 
 ## Worked example
@@ -187,7 +187,7 @@ All three rows pass the DATEDIFF ≤ 5 filter, but the total observation time is
 
 Weight is matched via `ASOF LEFT JOIN` — the most recent `weight_kg` measurement at or before each UO timestamp. This patient's weight = 70 kg throughout.
 
-Rates are computed only when **obs_hr ≥ threshold AND weight > 0** (the validity gate):
+Rates are computed only when **obs_hr ≥ threshold AND weight > 0 AND the bucket holds no unmeasured event** (the validity gate; see [Unmeasured urine events](#unmeasured-urine-events)):
 
 | recorded_dttm (anchor) | uo_vol_6hr | uo_tm_6hr | **uo_rate_6hr** | uo_vol_12hr | uo_tm_12hr | **uo_rate_12hr** |
 |----|----|----|----|----|----|----|
@@ -252,6 +252,31 @@ Concrete example from the trace above (6h bucket, anchor = 17:00):
 
 The rate formula uses observation time. This means rates are computed over a slightly broader period than the nominal 6h — but every hour in the denominator corresponds to real elapsed collection time.
 
+### Unmeasured urine events
+
+An `output` row may carry an optional BOOLEAN `output_unmeasured` (absent means false). It marks urine that was passed but not measured, such as a counted void: the row has volume 0 and says nothing about how much urine was produced.
+
+- **Step A–B:** the flag is carried with each row; a timestamp holding any unmeasured row is unmeasured. Irrigation rows are never unmeasured.
+
+- **Step D:** `uo_unmeasured_6hr`, `uo_unmeasured_12hr` and `uo_unmeasured_24hr` are true when any row in the matching trailing bucket (same `DATEDIFF` cut-offs as the volumes) is unmeasured. They are never NULL.
+
+- **Step E:** a rate is produced only when the bucket's flag is false, in addition to the validity gate.
+
+- **Step F:** the anuria rule (`min_uo_vol_12hr`) considers only 12h buckets whose flag is false.
+
+**Example.** One 70 kg patient, `first_measurement` baseline: 08:00 100 mL, 10:00 void (volume 0, unmeasured), 14:00 150 mL, 20:00 420 mL.
+
+| anchor | bucket contents (6h) | 6h obs | unmeasured 6h | 6h rate |
+|----|----|----|----|----|
+| 14:00 | 10:00 void, 14:00 | 6h | true | none |
+| 20:00 | 20:00 | 6h | false | 420/70/6 = **1.0** |
+
+At 20:00 the 12h bucket still reaches the 10:00 void, so there is no 12h rate.
+
+**Why the row stays in the LAG chain.** The void is a real contact with the patient, so the next measurement's observation interval still starts at the void. Dropping the row would stretch the following interval over time already covered by the void and misattribute its volume.
+
+**Why the anuria rule skips these buckets.** A bucket of voids alone sums to 0 mL, which would read as anuria; the volume is unknown rather than zero, so such a bucket is excluded. A bucket of measured zeros still triggers the rule. A void before the window start still marks every bucket that reaches back to it.
+
 ### Why no proportional splitting at the boundary
 
 When a measurement enters a trailing bucket, its **entire** volume and observation interval are included — no fractional splitting, even if part of the observation interval extends beyond the bucket boundary.
@@ -272,7 +297,7 @@ SQL window functions like `SUM(...) OVER (RANGE BETWEEN INTERVAL '6 hours' PRECE
 
 ### Validity gate
 
-A rate is only computed when observation time meets the threshold (`uo_tm_6hr >= 6`, etc.) AND weight is positive. This prevents premature scoring early in the window and handles missing weight data.
+A rate is only computed when observation time meets the threshold (`uo_tm_6hr >= 6`, etc.) AND weight is positive AND the bucket holds no unmeasured urine event (`NOT uo_unmeasured_6hr`, etc.; see [Unmeasured urine events](#unmeasured-urine-events)). This prevents premature scoring early in the window and handles missing weight data.
 
 ### First measurement baseline and volume handling
 

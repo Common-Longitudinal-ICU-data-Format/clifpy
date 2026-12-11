@@ -63,7 +63,9 @@ def _calculate_uo_score(
     cohort_rel : DuckDBPyRelation
         Cohort with [id_name, start_dttm, end_dttm]
     output_rel : DuckDBPyRelation
-        CLIF output table filtered to output_group='urine'
+        CLIF output table filtered to output_group='urine'. May carry an optional
+        BOOLEAN `output_unmeasured` (rows that passed urine without a measured
+        volume, e.g. counted voids); absent means false.
     input_rel : DuckDBPyRelation
         CLIF input table filtered to input_category='flush_irrigation_urine'
     weight_rel : DuckDBPyRelation
@@ -75,7 +77,10 @@ def _calculate_uo_score(
     dev : bool, default False
         If True, return (uo_scored, intermediates_dict) for inspecting per-anchor
         intermediate relations (net_uo, with_tm, per_window_events, trailing_uo,
-        with_weight).
+        with_weight). `net_uo`, `with_tm` and `per_window_events` carry
+        `unmeasured`; `trailing_uo` and `with_weight` carry `uo_unmeasured_6hr`,
+        `uo_unmeasured_12hr` and `uo_unmeasured_24hr` (never NULL). A bucket with
+        an unmeasured event gets no rate and is excluded from the anuria rule.
 
     Returns
     -------
@@ -120,6 +125,13 @@ def _calculate_uo_score(
     # Step A (refactored): Collect per-patient UO events from the loading window.
     # NO cohort join yet — we operate on patient-level data to compute LAG globally.
     # Net = output_volume - input_volume (irrigation flushes negate UO).
+    # Rows flagged output_unmeasured (e.g. counted voids) carry no measured volume;
+    # an absent column means every row is measured.
+    unmeasured_expr = (
+        "COALESCE(t.output_unmeasured, false)"
+        if 'output_unmeasured' in output_rel.columns
+        else "false"
+    )
     logger.info("Collecting per-patient UO events (output - irrigation) ...")
     uo_events = duckdb.sql(f"""
         FROM output_rel t
@@ -129,6 +141,7 @@ def _calculate_uo_score(
             , p.earliest_start_dttm
             , t.recorded_dttm
             , t.output_volume AS volume
+            , {unmeasured_expr} AS unmeasured
         WHERE t.recorded_dttm >= p.load_lower_bound
             AND t.recorded_dttm <= p.latest_end_dttm
 
@@ -141,6 +154,7 @@ def _calculate_uo_score(
             , p.earliest_start_dttm
             , t.recorded_dttm
             , -t.input_volume AS volume
+            , false AS unmeasured
         WHERE t.recorded_dttm >= p.load_lower_bound
             AND t.recorded_dttm <= p.latest_end_dttm
     """)
@@ -155,6 +169,8 @@ def _calculate_uo_score(
             , earliest_start_dttm
             , recorded_dttm
             , SUM(volume) AS net_output
+            -- A timestamp holding any unmeasured row is unmeasured
+            , bool_or(unmeasured) AS unmeasured
         GROUP BY {id_name}, earliest_start_dttm, recorded_dttm
     """)
 
@@ -190,6 +206,8 @@ def _calculate_uo_score(
                     THEN 0
                 ELSE net_output
             END
+            -- Unmeasured rows stay in the LAG chain (their volume is 0)
+            , unmeasured
         WINDOW w AS (PARTITION BY {id_name} ORDER BY recorded_dttm)
     """)
 
@@ -213,6 +231,7 @@ def _calculate_uo_score(
             , t.recorded_dttm
             , t.net_output
             , t.tm_since_last_uo_min
+            , t.unmeasured
     """)
 
     # Step D: Self-join trailing accumulation (MIMIC pattern)
@@ -250,6 +269,12 @@ def _calculate_uo_score(
             -- 24h trailing
             , SUM(iosum.net_output) AS uo_vol_24hr
             , SUM(iosum.tm_since_last_uo_min) / 60.0 AS uo_tm_24hr
+            -- Unmeasured flags: any unmeasured event in the trailing bucket
+            , COALESCE(bool_or(CASE WHEN DATEDIFF('hour', iosum.recorded_dttm, io.recorded_dttm) <= 5
+                THEN iosum.unmeasured END), false) AS uo_unmeasured_6hr
+            , COALESCE(bool_or(CASE WHEN DATEDIFF('hour', iosum.recorded_dttm, io.recorded_dttm) <= 11
+                THEN iosum.unmeasured END), false) AS uo_unmeasured_12hr
+            , COALESCE(bool_or(iosum.unmeasured), false) AS uo_unmeasured_24hr
         WHERE io.recorded_dttm >= io.start_dttm
             AND io.recorded_dttm <= io.end_dttm
         GROUP BY io.{id_name}, io.start_dttm, io.end_dttm, io.recorded_dttm,
@@ -267,11 +292,12 @@ def _calculate_uo_score(
             tr.*
             , w.vital_value AS weight_kg
             -- Rates: only valid when observation_hours >= threshold AND weight > 0
-            , CASE WHEN uo_tm_6hr >= 6 AND w.vital_value > 0
+            -- AND the bucket holds no unmeasured event
+            , CASE WHEN uo_tm_6hr >= 6 AND w.vital_value > 0 AND NOT uo_unmeasured_6hr
                 THEN uo_vol_6hr / w.vital_value / uo_tm_6hr END AS uo_rate_6hr
-            , CASE WHEN uo_tm_12hr >= 12 AND w.vital_value > 0
+            , CASE WHEN uo_tm_12hr >= 12 AND w.vital_value > 0 AND NOT uo_unmeasured_12hr
                 THEN uo_vol_12hr / w.vital_value / uo_tm_12hr END AS uo_rate_12hr
-            , CASE WHEN uo_tm_24hr >= 24 AND w.vital_value > 0
+            , CASE WHEN uo_tm_24hr >= 24 AND w.vital_value > 0 AND NOT uo_unmeasured_24hr
                 THEN uo_vol_24hr / w.vital_value / uo_tm_24hr END AS uo_rate_24hr
     """)
 
@@ -288,7 +314,7 @@ def _calculate_uo_score(
                 , MIN(uo_rate_12hr) AS min_rate_12hr
                 , MIN(uo_rate_24hr) AS min_rate_24hr
                 -- Anuria check: minimum 12h trailing volume (valid observations only)
-                , MIN(uo_vol_12hr) FILTER (uo_tm_12hr >= 12) AS min_uo_vol_12hr
+                , MIN(uo_vol_12hr) FILTER (uo_tm_12hr >= 12 AND NOT uo_unmeasured_12hr) AS min_uo_vol_12hr
                 -- Weight at the measurement with worst 6h rate (for output)
                 , ARG_MIN(weight_kg, COALESCE(uo_rate_6hr, 999)) AS weight_at_uo
             GROUP BY {id_name}, start_dttm
