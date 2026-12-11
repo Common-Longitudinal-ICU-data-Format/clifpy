@@ -89,9 +89,11 @@ def _calculate_liver_subscore(
     # ASOF returns single closest record, so offset is directly available
     # Offset = lab_collect_dttm - start_dttm (negative for pre-window)
     logger.info("Looking back for pre-window bilirubin to handle missing data...")
+    # Filter to bilirubin before the ASOF: it keeps one row per window, so on all labs a
+    # more recent creatinine or blood gas would be picked and the bilirubin lost.
     bilirubin_pre_window = duckdb.sql(f"""
         FROM cohort_rel c
-        ASOF LEFT JOIN labs_rel t
+        ASOF LEFT JOIN (FROM labs_rel t SELECT t.* WHERE {bili}) t
             ON c.{id_name} = t.{id_name}
             AND c.start_dttm > t.lab_collect_dttm
         SELECT

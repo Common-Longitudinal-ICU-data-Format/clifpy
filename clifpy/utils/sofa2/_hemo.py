@@ -85,9 +85,11 @@ def _calculate_hemo_subscore(
     # ASOF returns single closest record, so offset is directly available
     # Offset = lab_collect_dttm - start_dttm (negative for pre-window)
     logger.info("Looking back for pre-window platelet to handle missing data...")
+    # Filter to platelets before the ASOF: it keeps one row per window, so on all labs a
+    # more recent lab of another category would be picked and the platelet count lost.
     platelet_pre_window = duckdb.sql(f"""
         FROM cohort_rel c
-        ASOF LEFT JOIN labs_rel t
+        ASOF LEFT JOIN (FROM labs_rel WHERE lab_category = 'platelet_count') t
             ON c.{id_name} = t.{id_name}
             AND c.start_dttm > t.lab_collect_dttm
         SELECT
