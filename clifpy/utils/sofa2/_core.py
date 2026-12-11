@@ -61,6 +61,80 @@ def _resp_load_columns(cfg: SOFA2Config) -> list[str]:
     return cols
 
 
+def _normalize_ecmo(rel: DuckDBPyRelation) -> DuckDBPyRelation:
+    """Map CLIF 2.1 ECMO/MCS vocabularies to the codes the SOFA-2 subscores read.
+
+    Accepts the 2.1 mCIDE spellings (``ecmo_configuration_category`` v_v, v_a, v_av,
+    vv_v; ``mcs_group`` rvad) and the older device-only layout (``device_category``
+    VA_ECMO, Impella_CP, ...). Values already in clifpy's codes pass through, so the
+    function is idempotent. All comparisons use ``NULLIF(lower(trim(x)), '')``.
+
+    The group is the mapped ``mcs_group`` when present, else the group implied by
+    ``device_category``; the configuration likewise. A missing column counts as NULL.
+
+    Returns exactly [hospitalization_id, recorded_dttm, mcs_group,
+    ecmo_configuration_category]. A relation with neither ``mcs_group`` nor
+    ``device_category`` (or without the id / time columns) is returned unchanged,
+    so the caller's column check still skips it with a warning.
+
+    NOTE: device names are matched with starts_with() / ends_with() and equality,
+    never LIKE, because '_' is a single-character wildcard in LIKE.
+    """
+    cols = set(rel.columns)
+    if not {'hospitalization_id', 'recorded_dttm'} <= cols:
+        return rel
+    if not ({'mcs_group', 'device_category'} & cols):
+        return rel
+
+    def _col(name: str) -> str:
+        return f"NULLIF(lower(trim({name}::VARCHAR)), '')" if name in cols else "NULL::VARCHAR"
+
+    return duckdb.sql(f"""
+        FROM (
+            FROM rel
+            SELECT
+                hospitalization_id
+                , recorded_dttm
+                , g: {_col('mcs_group')}
+                , c: {_col('ecmo_configuration_category')}
+                , d: {_col('device_category')}
+        )
+        SELECT
+            hospitalization_id
+            , recorded_dttm
+            , mcs_group: COALESCE(
+                CASE WHEN g = 'rvad' THEN 'temporary_rvad' ELSE g END
+                , CASE
+                    WHEN starts_with(d, 'impella_rp') OR starts_with(d, 'impella_rv')
+                        OR d IN ('centrimag_rv', 'tandemheart_rv', 'rvad_other_unspec')
+                        THEN 'temporary_rvad'
+                    WHEN starts_with(d, 'impella') THEN 'impella_lvad'
+                    WHEN ends_with(d, '_ecmo') OR d = 'ecmo_other_unspec' THEN 'ecmo'
+                    WHEN d = 'iabp' THEN 'iabp'
+                    WHEN d IN ('centrimag_lv', 'tandemheart_lv', 'temp_lvad_other_unspec')
+                        OR starts_with(d, 'ivac')
+                        THEN 'temporary_lvad'
+                    WHEN d IN ('heartware', 'hmii', 'hmiii', 'dur_lvad_other_unspec')
+                        OR starts_with(d, 'heartmate')
+                        THEN 'durable_lvad'
+                  END
+            )
+            , ecmo_configuration_category: COALESCE(
+                CASE
+                    WHEN c IN ('v_v', 'vv_v') THEN 'vv'
+                    WHEN c = 'v_a' THEN 'va'
+                    WHEN c = 'v_av' THEN 'va_v'
+                    ELSE c
+                END
+                , CASE
+                    WHEN d IN ('va_ecmo', 'lava_ecmo') THEN 'va'
+                    WHEN d = 'vv_ecmo' THEN 'vv'
+                    WHEN d = 'vav_ecmo' THEN 'va_v'
+                  END
+            )
+    """)
+
+
 def _load_ecmo_optional(clif_config_path: str | None) -> DuckDBPyRelation:
     """Try to load ecmo_mcs table; return empty sentinel if unavailable.
 
@@ -69,16 +143,21 @@ def _load_ecmo_optional(clif_config_path: str | None) -> DuckDBPyRelation:
     the pipeline should gracefully skip ECMO scoring when the table is
     unavailable rather than crashing.
 
+    The table is first normalized by `_normalize_ecmo` (CLIF 2.1 mCIDE spellings and
+    the older device-only layout become clifpy's codes) and then projected to exactly
+    the four columns the subscores read.
+
     Returns an empty DuckDB relation with the correct schema when:
     1. The file doesn't exist (FileNotFoundError)
-    2. The file exists but is missing required columns
+    2. The file exists but is missing required columns (after normalization)
 
     The empty relation flows harmlessly through the downstream LEFT JOIN +
     COALESCE pattern, resulting in all ECMO-related flags defaulting to 0.
     """
     from clifpy import load_data
 
-    REQUIRED_COLS = {'hospitalization_id', 'recorded_dttm', 'mcs_group', 'ecmo_configuration_category'}
+    OUT_ORDER = ['hospitalization_id', 'recorded_dttm', 'mcs_group', 'ecmo_configuration_category']
+    REQUIRED_COLS = set(OUT_ORDER)
     EMPTY_ECMO = duckdb.sql("""
         SELECT
             NULL::VARCHAR AS hospitalization_id
@@ -94,6 +173,8 @@ def _load_ecmo_optional(clif_config_path: str | None) -> DuckDBPyRelation:
         logger.warning(f"ECMO/MCS table not available ({e}). ECMO scoring will be skipped.")
         return EMPTY_ECMO
 
+    rel = _normalize_ecmo(rel)
+
     # Validate required columns exist
     missing = REQUIRED_COLS - set(rel.columns)
     if missing:
@@ -102,7 +183,7 @@ def _load_ecmo_optional(clif_config_path: str | None) -> DuckDBPyRelation:
         )
         return EMPTY_ECMO
 
-    return rel
+    return rel.project(', '.join(OUT_ORDER))
 
 
 def _load_intm_meds_optional(clif_config_path: str | None) -> DuckDBPyRelation:
