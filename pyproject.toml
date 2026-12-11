@@ -23,7 +23,7 @@ classifiers = [
 requires-python = ">=3.10"
 dependencies = [
   "pandas==2.3.3",
-  "duckdb>=1.0.0",
+  "duckdb>=1.0.0,<2",  # 2.x removed relation.fetchone(); unit converter and SOFA-2 break
   "pyarrow",
   "matplotlib",
   "seaborn",
