@@ -35,6 +35,7 @@ import logging
 import gc
 
 from .datetime_polars import standardize_datetime_columns
+from ._bilirubin import SPECIMEN_COL, normalize_bilirubin_polars
 
 # Set up logging
 logger = logging.getLogger('clifpy.utils.sofa_polars')
@@ -46,6 +47,8 @@ logger = logging.getLogger('clifpy.utils.sofa_polars')
 
 # SOFA required categories by table
 REQUIRED_LABS = ['creatinine', 'platelet_count', 'po2_arterial', 'bilirubin_total']
+# CLIF 3.0 spells total bilirubin 'bilirubin'; accepted as input, normalized to bilirubin_total
+_LAB_INPUT_CATEGORIES = REQUIRED_LABS + ['bilirubin']
 REQUIRED_VITALS = ['map', 'spo2', 'weight_kg']
 REQUIRED_ASSESSMENTS = ['gcs_total']
 REQUIRED_MEDS = ['norepinephrine', 'epinephrine', 'dopamine', 'dobutamine']
@@ -263,10 +266,11 @@ def _load_labs(
 
     load_columns = ['hospitalization_id', 'lab_result_dttm', 'lab_category', 'lab_value', 'lab_value_numeric']
 
-    if filetype == 'parquet':
-        labs = pl.scan_parquet(str(file_path)).select(load_columns)
-    else:
-        labs = pl.scan_csv(str(file_path)).select(load_columns)
+    scan = pl.scan_parquet if filetype == 'parquet' else pl.scan_csv
+    labs = scan(str(file_path))
+    if SPECIMEN_COL in labs.collect_schema().names():
+        load_columns.append(SPECIMEN_COL)
+    labs = labs.select(load_columns)
 
     # Normalize hospitalization_id to Utf8
     labs = labs.with_columns([
@@ -275,9 +279,10 @@ def _load_labs(
 
     # Filter for required categories and hospitalization_ids
     labs = labs.filter(
-        pl.col('lab_category').is_in(REQUIRED_LABS) &
+        pl.col('lab_category').is_in(_LAB_INPUT_CATEGORIES) &
         pl.col('hospitalization_id').is_in(hospitalization_ids)
     )
+    labs = normalize_bilirubin_polars(labs)
 
     # Standardize datetime columns
     if timezone:

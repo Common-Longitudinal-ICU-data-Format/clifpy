@@ -34,6 +34,7 @@ from pathlib import Path
 import gc
 
 from ..schemas import DEFAULT_CLIF_VERSION, load_schema
+from .outlier_handler import _read_config_with_includes
 
 # Logger for this module
 _logger = logging.getLogger(__name__)
@@ -167,6 +168,26 @@ def _strip_sidecars(col_names: List[str]) -> List[str]:
     return [c for c in col_names if not c.startswith(_ORIG_PREFIX)]
 
 
+def _table_uses_important_flags(table_config: Dict[str, Any]) -> bool:
+    """True if any range leaf in an outlier table config carries ``important``.
+
+    When a table flags its important ranges, the DQA range check evaluates only
+    those (see outlier_config_medications.yaml); handling still uses all ranges.
+    """
+    def walk(node: Any) -> bool:
+        if not isinstance(node, dict):
+            return False
+        if 'min' in node and 'max' in node:
+            return 'important' in node
+        return any(walk(child) for child in node.values())
+    return walk(table_config)
+
+
+def _range_in_dqa_scope(ranges: Dict[str, Any], important_only: bool) -> bool:
+    """Whether a {min, max[, important]} leaf is evaluated by the DQA range check."""
+    return not important_only or bool(ranges.get('important'))
+
+
 def _count_numeric_range_leaves(table_name: str) -> int:
     """Count atomic (col, [cat], [unit]) range leaves in outlier_config.yaml.
 
@@ -179,6 +200,7 @@ def _count_numeric_range_leaves(table_name: str) -> int:
     if not table_config:
         return 0
 
+    important_only = _table_uses_important_flags(table_config)
     leaves = 0
     for _col_name, col_ranges in table_config.items():
         if not isinstance(col_ranges, dict):
@@ -192,11 +214,12 @@ def _count_numeric_range_leaves(table_name: str) -> int:
                 continue
             if 'min' in inner:
                 # 1-level: inner is {min, max}
-                leaves += 1
+                if _range_in_dqa_scope(inner, important_only):
+                    leaves += 1
             else:
                 # 2-level: inner is {unit: {min, max}}
                 for _unit_val, ranges in inner.items():
-                    if isinstance(ranges, dict) and 'min' in ranges:
+                    if isinstance(ranges, dict) and 'min' in ranges and _range_in_dqa_scope(ranges, important_only):
                         leaves += 1
     return leaves
 
@@ -2632,8 +2655,8 @@ def _load_outlier_config() -> Dict[str, Any]:
     if not os.path.exists(config_path):
         _logger.warning("Outlier config file not found: %s", config_path)
         return {}
-    with open(config_path, 'r', encoding='utf-8') as f:
-        return yaml.safe_load(f) or {}
+    # Shared reader so `includes:` (e.g. the medication ranges file) is honoured
+    return _read_config_with_includes(config_path)
 
 
 def _get_chronological_order_rules(table_name: str) -> List[Dict[str, str]]:
@@ -2658,8 +2681,12 @@ def _get_composite_keys(table_name: str, schema: Optional[Dict[str, Any]] = None
 
 
 # Category column mapping for numeric range checks
+# Specimen assumed for lab rows with a null/absent lab_specimen_category
+# (mirrors outlier_handler._DEFAULT_LAB_SPECIMEN).
+_DEFAULT_LAB_SPECIMEN = 'plasma_blood'
+
 _CATEGORY_COLUMN_MAP = {
-    'labs': {'lab_value_numeric': 'lab_category'},
+    'labs': {'lab_value_numeric': ('lab_category', 'lab_specimen_category')},
     'vitals': {'vital_value': 'vital_category'},
     'patient_assessments': {'numerical_value': 'assessment_category'},
     'medication_admin_continuous': {'med_dose': ('med_category', 'med_dose_unit')},
@@ -2896,6 +2923,7 @@ def check_numeric_range_plausibility_polars(
         col_names = lf.collect_schema().names()
         oor_summary = {}
         cat_map = _CATEGORY_COLUMN_MAP.get(table_name, {})
+        important_only = _table_uses_important_flags(table_config)
         # Atomic counting: one atomic check per leaf (col, [cat], [unit])
         # range tuple the check actually evaluates. Silent passes (no warning
         # or error emitted) count as passed.
@@ -2976,14 +3004,23 @@ def check_numeric_range_plausibility_polars(
                 if isinstance(cat_col_info, tuple):
                     # 2-level: (category_col, unit_col) — batched single scan
                     cat_col, unit_col = cat_col_info
-                    if cat_col not in col_names or unit_col not in col_names:
+                    # Lab ranges are keyed by specimen; null/absent specimen is
+                    # checked as plasma_blood (same fallback as outlier handling).
+                    default_unit = _DEFAULT_LAB_SPECIMEN if unit_col == 'lab_specimen_category' else None
+                    if cat_col not in col_names or (unit_col not in col_names and default_unit is None):
                         continue
 
                     combo_keys = []  # (cat_val, unit_val, rmin, rmax)
                     range_exprs = []
+                    if unit_col in col_names:
+                        unit_expr = pl.col(unit_col).cast(pl.Utf8).str.to_lowercase().str.strip_chars()
+                    else:
+                        unit_expr = pl.lit(None, dtype=pl.Utf8)
+                    if default_unit is not None:
+                        unit_expr = unit_expr.fill_null(default_unit)
                     lf_cat = lf.with_columns([
                         pl.col(cat_col).cast(pl.Utf8).str.to_lowercase().str.strip_chars().alias('_cat_norm'),
-                        pl.col(unit_col).cast(pl.Utf8).str.to_lowercase().str.strip_chars().alias('_unit_norm'),
+                        unit_expr.alias('_unit_norm'),
                     ])
 
                     for cat_val, unit_ranges in col_ranges.items():
@@ -2991,6 +3028,8 @@ def check_numeric_range_plausibility_polars(
                             continue
                         for unit_val, ranges in unit_ranges.items():
                             if not isinstance(ranges, dict) or 'min' not in ranges:
+                                continue
+                            if not _range_in_dqa_scope(ranges, important_only):
                                 continue
                             rmin, rmax = ranges['min'], ranges['max']
                             idx = len(combo_keys)
@@ -3053,6 +3092,8 @@ def check_numeric_range_plausibility_polars(
 
                     for cat_val, ranges in col_ranges.items():
                         if not isinstance(ranges, dict) or 'min' not in ranges:
+                            continue
+                        if not _range_in_dqa_scope(ranges, important_only):
                             continue
                         rmin, rmax = ranges['min'], ranges['max']
                         idx = len(combo_keys)

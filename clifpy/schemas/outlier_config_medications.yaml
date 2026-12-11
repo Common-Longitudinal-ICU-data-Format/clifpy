@@ -1,0 +1,2104 @@
+# Outlier ranges for medication administration tables.
+#
+# Split out of outlier_config.yaml because medication ranges are per
+# (med_category, dose unit) and grow to hundreds of entries. outlier_config.yaml
+# pulls this file in through its top-level `includes:` list, so everything is
+# still read as one configuration. A table may be defined in only one file.
+#
+# Shape: tables -> <table> -> med_dose -> med_category -> "<unit>" -> {min, max[, important]}
+#
+# `important: true` limits what the DQA range check evaluates: if any range in a table
+# carries the flag, DQA checks only the flagged ranges for that table. Outlier handling
+# (apply_outlier_handling) is unaffected and uses every range.
+
+tables:
+  # Medication administration continuous table - dose depends on medication category and unit
+  medication_admin_continuous:
+    med_dose:
+      # Vasoactive medications
+      norepinephrine:
+        "mcg/kg/min":
+          min: 0.0
+          max: 3.0
+        "mcg/min":
+          min: 0.0
+          max: 200.0
+        "mg/hr":
+          min: 0.0
+          max: 10.0
+      epinephrine:
+        "mcg/kg/min":
+          min: 0.0
+          max: 2.0
+        "mcg/min":
+          min: 0.0
+          max: 100.0
+        "mg/hr":
+          min: 0.0
+          max: 5.0
+      phenylephrine:
+        "mcg/kg/min":
+          min: 0.0
+          max: 10.0
+        "mcg/min":
+          min: 0.0
+          max: 500.0
+        "mg/hr":
+          min: 0.0
+          max: 20.0
+      vasopressin:
+        "units/min":
+          min: 0.0
+          max: 0.1
+        "units/hr":
+          min: 0.0
+          max: 6.0
+      dopamine:
+        "mcg/kg/min":
+          min: 0.0
+          max: 50.0
+        "mg/hr":
+          min: 0.0
+          max: 100.0
+      dobutamine:
+        "mcg/kg/min":
+          min: 0.0
+          max: 20.0
+        "mg/hr":
+          min: 0.0
+          max: 50.0
+      milrinone:
+        "mcg/kg/min":
+          min: 0.0
+          max: 1.0
+        "mg/hr":
+          min: 0.0
+          max: 2.0
+      
+      # Sedation medications
+      propofol:
+        "mcg/kg/min":
+          min: 0.0
+          max: 200.0
+        "mg/hr":
+          min: 0.0
+          max: 400.0
+        "mg/kg/hr":
+          min: 0.0
+          max: 10.0
+      dexmedetomidine:
+        "mcg/kg/hr":
+          min: 0.0
+          max: 2.4
+        "mcg/hr":
+          min: 0.0
+          max: 200.0
+      ketamine:
+        "mcg/kg/min":
+          min: 0.0
+          max: 50.0
+        "mg/hr":
+          min: 0.0
+          max: 20.0
+        "mg/kg/hr":
+          min: 0.0
+          max: 5.0
+      midazolam:
+        "mcg/kg/min":
+          min: 0.0
+          max: 10.0
+        "mg/hr":
+          min: 0.0
+          max: 20.0
+      fentanyl:
+        "mcg/kg/hr":
+          min: 0.0
+          max: 10.0
+        "mcg/hr":
+          min: 0.0
+          max: 500.0
+        "mg/hr":
+          min: 0.0
+          max: 1.0
+      remifentanil:
+        "mcg/kg/min":
+          min: 0.0
+          max: 2.0
+        "mcg/hr":
+          min: 0.0
+          max: 100.0
+      pentobarbital:
+        "mg/kg/hr":
+          min: 0.0
+          max: 10.0
+        "mg/hr":
+          min: 0.0
+          max: 50.0
+      lorazepam:
+        "mg/hr":
+          min: 0.0
+          max: 10.0
+        "mcg/kg/min":
+          min: 0.0
+          max: 5.0
+      
+      # Paralytic medications
+      cisatracurium:
+        "mcg/kg/min":
+          min: 0.0
+          max: 10.0
+        "mg/hr":
+          min: 0.0
+          max: 20.0
+      vecuronium:
+        "mcg/kg/min":
+          min: 0.0
+          max: 5.0
+        "mg/hr":
+          min: 0.0
+          max: 10.0
+      rocuronium:
+        "mcg/kg/min":
+          min: 0.0
+          max: 20.0
+        "mg/hr":
+          min: 0.0
+          max: 50.0
+
+  # Intermittent medications. Finalized clinician ranges (issue #177), one dose unit per
+  # med_category. `important: true` marks the meds the DQA range check evaluates; when a
+  # table has any `important` flag, the DQA check skips ranges without it. Outlier
+  # handling (nulling values) still applies every range.
+  medication_admin_intermittent:
+    med_dose:
+      fentanyl:
+        "mcg":
+          min: 0
+          max: 500
+          important: true
+      hydromorphone:
+        "mg":
+          min: 0
+          max: 20
+          important: true
+      lorazepam:
+        "mg":
+          min: 0
+          max: 10
+      midazolam:
+        "mg":
+          min: 0
+          max: 20
+          important: true
+      propofol:
+        "mg":
+          min: 0
+          max: 500
+          important: true
+      abatacept:
+        "mg":
+          min: 0
+          max: 2000
+      acetaminophen:
+        "mg":
+          min: 0
+          max: 5000
+      acetazolamide:
+        "mg":
+          min: 0
+          max: 1000
+      aclidinium:
+        "mcg":
+          min: 0
+          max: 1000
+      acyclovir:
+        "mg":
+          min: 0
+          max: 5000
+          important: true
+      adalimumab:
+        "mg":
+          min: 0
+          max: 1000
+      adenosine:
+        "mg":
+          min: 0
+          max: 50
+          important: true
+      albumin_25:
+        "g":
+          min: 0
+          max: 500
+          important: true
+      albumin_5:
+        "ml":
+          min: 0
+          max: 10000
+          important: true
+      albuterol:
+        "mg":
+          min: 0
+          max: 50
+          important: true
+      alefacept:
+        "mg":
+          min: 0
+          max: 50
+      alprostadil:
+        "mcg":
+          min: 0
+          max: 100
+      alteplase:
+        "mg":
+          min: 0
+          max: 200
+      amikacin:
+        "mg":
+          min: 0
+          max: 10000
+      aminocaproic_acid:
+        "g":
+          min: 0
+          max: 50
+      aminophylline:
+        "mg":
+          min: 0
+          max: 10000
+      amiodarone:
+        "mg":
+          min: 0
+          max: 5000
+          important: true
+      amlodipine:
+        "mg":
+          min: 0
+          max: 20
+      amoxicillin:
+        "mg":
+          min: 0
+          max: 4000
+      amoxicillin_clavulanate:
+        "mg":
+          min: 0
+          max: 4000
+      amphotericin_b:
+        "mg":
+          min: 0
+          max: 3000
+      ampicillin:
+        "g":
+          min: 0
+          max: 15
+      ampicillin_sulbactam:
+        "g":
+          min: 0
+          max: 30
+      anakinra:
+        "mg":
+          min: 0
+          max: 2000
+      andexanet_alfa:
+        "mg":
+          min: 0
+          max: 2000
+      # angiotensin_ii: really should never have boluses
+      angiotensin_ii:
+        "mcg":
+          min: 0
+          max: 100
+          important: true
+      anidulafungin:
+        "mg":
+          min: 0
+          max: 1000
+      apixaban:
+        "mg":
+          min: 0
+          max: 50
+      arformoterol:
+        "mcg":
+          min: 0
+          max: 50
+      # argatroban: accounts for boluses given in the cath lab at 350 mcg/kg
+      argatroban:
+        "mcg":
+          min: 0
+          max: 150000
+      aspirin:
+        "mg":
+          min: 0
+          max: 2000
+      atenolol:
+        "mg":
+          min: 0
+          max: 500
+      atracurium:
+        "mg":
+          min: 0
+          max: 150
+      atropine:
+        "mg":
+          min: 0
+          max: 100
+      auranofin:
+        "mg":
+          min: 0
+          max: 20
+      aurothioglucose:
+        "mg":
+          min: 0
+          max: 100
+      axicabtagene_ciloleucel:
+        "cells":
+          min: 0
+          max: 500000000
+      azathioprine:
+        "mg":
+          min: 0
+          max: 1000
+      azilsartan:
+        "mg":
+          min: 0
+          max: 200
+      azithromycin:
+        "mg":
+          min: 0
+          max: 4000
+      aztreonam:
+        "g":
+          min: 0
+          max: 8
+      baclofen:
+        "mg":
+          min: 0
+          max: 100
+      balanced_crystalloid_other:
+        "ml":
+          min: 0
+          max: 10000
+      baloxavir:
+        "mg":
+          min: 0
+          max: 200
+      baricitinib:
+        "mg":
+          min: 0
+          max: 10
+      basiliximab:
+        "mg":
+          min: 0
+          max: 40
+      beclomethasone:
+        "mcg":
+          min: 0
+          max: 800
+      belatacept:
+        "mg":
+          min: 0
+          max: 3000
+      belimumab:
+        "mg":
+          min: 0
+          max: 3000
+      benazepril:
+        "mg":
+          min: 0
+          max: 200
+      betamethasone:
+        "mg":
+          min: 0
+          max: 25
+      betrixaban:
+        "mg":
+          min: 0
+          max: 400
+      bevacizumab:
+        "mg":
+          min: 0
+          max: 5000
+      bisoprolol:
+        "mg":
+          min: 0
+          max: 40
+      bivalirudin:
+        "mg":
+          min: 0
+          max: 300
+      blinatumomab:
+        "mcg":
+          min: 0
+          max: 250
+      brentuximab_vedotin:
+        "mg":
+          min: 0
+          max: 400
+      brexucabtagene_autoleucel:
+        "cells":
+          min: 0
+          max: 500000000
+      budesonide:
+        "mcg":
+          min: 0
+          max: 40000
+      bumetanide:
+        "mg":
+          min: 0
+          max: 20
+          important: true
+      bupivacaine:
+        "mg":
+          min: 0
+          max: 600
+      buprenorphine:
+        "mg":
+          min: 0
+          max: 600
+      buprenorphine_naloxone:
+        "mg":
+          min: 0
+          max: 80
+      calcium_chloride:
+        "g":
+          min: 0
+          max: 5
+      calcium_gluconate:
+        "g":
+          min: 0
+          max: 10
+          important: true
+      canagliflozin:
+        "mg":
+          min: 0
+          max: 600
+      candesartan:
+        "mg":
+          min: 0
+          max: 80
+      cangrelor:
+        "mcg":
+          min: 0
+          max: 10000
+      captopril:
+        "mg":
+          min: 0
+          max: 300
+      carvedilol:
+        "mg":
+          min: 0
+          max: 100
+      carvedilol_cr:
+        "mg":
+          min: 0
+          max: 200
+      caspofungin:
+        "mg":
+          min: 0
+          max: 300
+      cefaclor:
+        "mg":
+          min: 0
+          max: 1000
+      cefadroxil:
+        "mg":
+          min: 0
+          max: 4000
+      cefamandole:
+        "g":
+          min: 0
+          max: 15
+      cefazolin:
+        "g":
+          min: 0
+          max: 15
+      cefdinir:
+        "mg":
+          min: 0
+          max: 1500
+      cefepime:
+        "g":
+          min: 0
+          max: 6
+          important: true
+      cefiderocol:
+        "g":
+          min: 0
+          max: 8
+      cefixime:
+        "mg":
+          min: 0
+          max: 2000
+      cefmetazole:
+        "g":
+          min: 0
+          max: 8
+      cefonicid:
+        "g":
+          min: 0
+          max: 4
+      cefoperazone:
+        "g":
+          min: 0
+          max: 20
+      cefotaxime:
+        "g":
+          min: 0
+          max: 15
+      cefotetan:
+        "g":
+          min: 0
+          max: 6
+      cefoxitin:
+        "g":
+          min: 0
+          max: 15
+      cefpodoxime:
+        "mg":
+          min: 0
+          max: 800
+      cefprozil:
+        "mg":
+          min: 0
+          max: 1000
+      ceftaroline:
+        "mg":
+          min: 0
+          max: 1500
+      ceftazidime:
+        "g":
+          min: 0
+          max: 10
+      ceftazidime_avibactam:
+        "g":
+          min: 0
+          max: 8
+      ceftazidime_clavulanate:
+        "g":
+          min: 0
+          max: 10
+      ceftibuten:
+        "mg":
+          min: 0
+          max: 800
+      ceftizoxime:
+        "g":
+          min: 0
+          max: 15
+      ceftolozane_tazobactam:
+        "g":
+          min: 0
+          max: 10
+      ceftriaxone:
+        "g":
+          min: 0
+          max: 4
+          important: true
+      cefuroxime:
+        "mg":
+          min: 0
+          max: 6000
+      cephalexin:
+        "mg":
+          min: 0
+          max: 2000
+      cephalothin:
+        "g":
+          min: 0
+          max: 15
+      cephapirin:
+        "mg":
+          min: 0
+          max: 4000
+      cephradine:
+        "mg":
+          min: 0
+          max: 4000
+      certolizumab_pegol:
+        "mg":
+          min: 0
+          max: 800
+      chloramphenicol:
+        "mg":
+          min: 0
+          max: 3000
+      chlordiazepoxide:
+        "mg":
+          min: 0
+          max: 200
+      chlorothiazide:
+        "mg":
+          min: 0
+          max: 2000
+      chlorthalidone:
+        "mg":
+          min: 0
+          max: 400
+      ciclesonide:
+        "mcg":
+          min: 0
+          max: 800
+      cidofovir:
+        "mg":
+          min: 0
+          max: 1500
+      ciltacabtagene_autoleucel:
+        "cells":
+          min: 0
+          max: 500000000
+      cinoxacin:
+        "mg":
+          min: 0
+          max: 1000
+      ciprofloxacin:
+        "mg":
+          min: 0
+          max: 1500
+      cisatracurium:
+        "mg":
+          min: 0
+          max: 150
+          important: true
+      clarithromycin:
+        "mg":
+          min: 0
+          max: 2000
+      clevidipine:
+        "mg":
+          min: 0
+          max: 150
+      clindamycin:
+        "mg":
+          min: 0
+          max: 2500
+      clonidine:
+        "mg":
+          min: 0
+          max: 2
+      clopidogrel:
+        "mg":
+          min: 0
+          max: 1500
+      clotrimazole:
+        "mg":
+          min: 0
+          max: 1000
+      cloxacillin:
+        "mg":
+          min: 0
+          max: 4000
+      colistin:
+        "mg":
+          min: 0
+          max: 1500
+      cyclophosphamide:
+        "mg":
+          min: 0
+          max: 20000
+      cyclosporine:
+        "mg":
+          min: 0
+          max: 6000
+      dabigatran:
+        "mg":
+          min: 0
+          max: 300
+      daclizumab:
+        "mg":
+          min: 0
+          max: 500
+      dalbavancin:
+        "mg":
+          min: 0
+          max: 3000
+      dapagliflozin:
+        "mg":
+          min: 0
+          max: 20
+      daptomycin:
+        "mg":
+          min: 0
+          max: 4000
+      delafloxacin:
+        "mg":
+          min: 0
+          max: 1000
+      denosumab:
+        "mg":
+          min: 0
+          max: 250
+      desmopressin:
+        "mcg":
+          min: 0
+          max: 1500
+      dexamethasone:
+        "mg":
+          min: 0
+          max: 2000
+      dexmedetomidine:
+        "mcg":
+          min: 0
+          max: 300
+          important: true
+      dextrose_10_lactated_ringers:
+        "ml":
+          min: 0
+          max: 10000
+      dextrose_10_sodium_chloride_0_45_pct:
+        "ml":
+          min: 0
+          max: 10000
+      dextrose_10_sodium_chloride_0_9_pct:
+        "ml":
+          min: 0
+          max: 10000
+      dextrose_10_water:
+        "ml":
+          min: 0
+          max: 10000
+      dextrose_50:
+        "ml":
+          min: 0
+          max: 500
+          important: true
+      dextrose_5_balanced_crystalloid_other:
+        "ml":
+          min: 0
+          max: 10000
+      dextrose_5_lactated_ringers:
+        "ml":
+          min: 0
+          max: 10000
+          important: true
+      dextrose_5_sodium_chloride_0_45_pct:
+        "ml":
+          min: 0
+          max: 10000
+          important: true
+      dextrose_5_sodium_chloride_0_9_pct:
+        "ml":
+          min: 0
+          max: 10000
+          important: true
+      dextrose_5_water:
+        "ml":
+          min: 0
+          max: 10000
+      dextrose_other:
+        "ml":
+          min: 0
+          max: 10000
+      diatrizoate:
+        "ml":
+          min: 0
+          max: 2000
+      diazepam:
+        "mg":
+          min: 0
+          max: 100
+      dicloxacillin:
+        "mg":
+          min: 0
+          max: 2000
+      digoxin:
+        "mg":
+          min: 0
+          max: 2
+      diltiazem:
+        "mg":
+          min: 0
+          max: 1500
+      diphenhydramine:
+        "mg":
+          min: 0
+          max: 200
+      dipyridamole:
+        "mg":
+          min: 0
+          max: 400
+      dobutamine:
+        "mcg":
+          min: 0
+          max: 5000
+          important: true
+      # dopamine: unit is mg here; ideally mcg to match dobutamine (confirm against the continuous med list)
+      dopamine:
+        "mg":
+          min: 0
+          max: 5000
+      doripenem:
+        "mg":
+          min: 0
+          max: 4000
+      dornase_alfa:
+        "mg":
+          min: 0
+          max: 20
+      doxycycline:
+        "mg":
+          min: 0
+          max: 400
+      econazole:
+        "mg":
+          min: 0
+          max: 1000
+      eculizumab:
+        "mg":
+          min: 0
+          max: 2500
+      edoxaban:
+        "mg":
+          min: 0
+          max: 150
+      efalizumab:
+        "mg":
+          min: 0
+          max: 400
+      elranatamab:
+        "mg":
+          min: 0
+          max: 200
+      empagliflozin:
+        "mg":
+          min: 0
+          max: 50
+      enalapril:
+        "mg":
+          min: 0
+          max: 80
+      enoxaparin:
+        "mg":
+          min: 0
+          max: 500
+          important: true
+      epcoritamab:
+        "mg":
+          min: 0
+          max: 100
+      epinephrine:
+        "mg":
+          min: 0
+          max: 60
+          important: true
+      eplerenone:
+        "mg":
+          min: 0
+          max: 200
+      epoprostenol:
+        "mcg":
+          min: 0
+          max: 6000
+      eprosartan:
+        "mg":
+          min: 0
+          max: 2000
+      eptifibatide:
+        "mg":
+          min: 0
+          max: 60
+      eravacycline:
+        "mg":
+          min: 0
+          max: 500
+      ertapenem:
+        "g":
+          min: 0
+          max: 4
+      ertugliflozin:
+        "mg":
+          min: 0
+          max: 30
+      erythromycin:
+        "mg":
+          min: 0
+          max: 2000
+      esmolol:
+        "mg":
+          min: 0
+          max: 300
+      esomeprazole:
+        "mg":
+          min: 0
+          max: 200
+      etanercept:
+        "mg":
+          min: 0
+          max: 200
+      etomidate:
+        "mg":
+          min: 0
+          max: 200
+      etoposide:
+        "mg":
+          min: 0
+          max: 25000
+      everolimus:
+        "mg":
+          min: 0
+          max: 20
+      famotidine:
+        "mg":
+          min: 0
+          max: 400
+      fidaxomicin:
+        "mg":
+          min: 0
+          max: 400
+      fluconazole:
+        "mg":
+          min: 0
+          max: 4000
+      fludrocortisone:
+        "mg":
+          min: 0
+          max: 1
+      flumazenil:
+        "mg":
+          min: 0
+          max: 5
+      fluticasone_furoate:
+        "mcg":
+          min: 0
+          max: 400
+      fluticasone_propionate:
+        "mcg":
+          min: 0
+          max: 2000
+      formoterol:
+        "mcg":
+          min: 0
+          max: 40
+      foscarnet:
+        "mg":
+          min: 0
+          max: 40000
+      fosfomycin:
+        "g":
+          min: 0
+          max: 20
+      fosinopril:
+        "mg":
+          min: 0
+          max: 200
+      fosphenytoin:
+        "mg":
+          min: 0
+          max: 6000
+      furosemide:
+        "mg":
+          min: 0
+          max: 2000
+          important: true
+      gadobenate:
+        "mmol":
+          min: 0
+          max: 30
+      gadobutrol:
+        "mmol":
+          min: 0
+          max: 100
+      gadodiamide:
+        "mmol":
+          min: 0
+          max: 100
+      gadopentetate:
+        "mmol":
+          min: 0
+          max: 100
+      gadoterate:
+        "mmol":
+          min: 0
+          max: 30
+      gadoteridol:
+        "mmol":
+          min: 0
+          max: 100
+      gadoxetate:
+        "mmol":
+          min: 0
+          max: 8
+      ganciclovir:
+        "mg":
+          min: 0
+          max: 2000
+      gatifloxacin:
+        "mg":
+          min: 0
+          max: 800
+      gentamicin:
+        "mg":
+          min: 0
+          max: 2500
+      glofitamab:
+        "mg":
+          min: 0
+          max: 60
+      glucagon:
+        "mg":
+          min: 0
+          max: 20
+      glycopyrrolate:
+        "mg":
+          min: 0
+          max: 5
+      gold_sodium_thiomalate:
+        "mg":
+          min: 0
+          max: 100
+      golimumab:
+        "mg":
+          min: 0
+          max: 600
+      haloperidol:
+        "mg":
+          min: 0
+          max: 1000
+      # heparin: sites may have higher doses when counting pre-organ-transplant donors; ok to ignore for now
+      heparin:
+        "units":
+          min: 0
+          max: 150000
+          important: true
+      hydralazine:
+        "mg":
+          min: 0
+          max: 200
+      hydrochlorothiazide:
+        "mg":
+          min: 0
+          max: 400
+      hydrocortisone:
+        "mg":
+          min: 0
+          max: 4000
+      hydroxocobalamin:
+        "g":
+          min: 0
+          max: 15
+      hydroxychloroquine:
+        "mg":
+          min: 0
+          max: 2000
+      idarucizumab:
+        "g":
+          min: 0
+          max: 10
+      idecabtagene_vicleucel:
+        "cells":
+          min: 0
+          max: 500000000
+      imipenem:
+        "mg":
+          min: 0
+          max: 3000
+      imipenem_relebactam:
+        "mg":
+          min: 0
+          max: 4000
+      indapamide:
+        "mg":
+          min: 0
+          max: 10
+      infliximab:
+        "mg":
+          min: 0
+          max: 3000
+      insulin_aspart:
+        "units":
+          min: 0
+          max: 1000
+      insulin_degludec:
+        "units":
+          min: 0
+          max: 1000
+      insulin_detemir:
+        "units":
+          min: 0
+          max: 1000
+      insulin_glargine:
+        "units":
+          min: 0
+          max: 1000
+          important: true
+      insulin_glulisine:
+        "units":
+          min: 0
+          max: 1000
+      insulin_lispro:
+        "units":
+          min: 0
+          max: 1000
+          important: true
+      insulin_nph:
+        "units":
+          min: 0
+          max: 1000
+      insulin_other:
+        "units":
+          min: 0
+          max: 1000
+      insulin_regular:
+        "units":
+          min: 0
+          max: 1000
+          important: true
+      interferon_alfacon_1:
+        "mcg":
+          min: 0
+          max: 50
+      iobitridol:
+        "ml":
+          min: 0
+          max: 2000
+      iodixanol:
+        "ml":
+          min: 0
+          max: 2000
+      iohexol:
+        "ml":
+          min: 0
+          max: 2000
+      iomeprol:
+        "ml":
+          min: 0
+          max: 2000
+      iopamidol:
+        "ml":
+          min: 0
+          max: 2000
+      ioversol:
+        "ml":
+          min: 0
+          max: 2000
+      ioxaglate:
+        "ml":
+          min: 0
+          max: 2000
+      ipilimumab:
+        "mg":
+          min: 0
+          max: 3000
+      ipratropium:
+        "mg":
+          min: 0
+          max: 5
+          important: true
+      irbesartan:
+        "mg":
+          min: 0
+          max: 600
+      isavuconazole:
+        "mg":
+          min: 0
+          max: 800
+      isoproterenol:
+        "mcg":
+          min: 0
+          max: 400
+      isosorbide_dinitrate:
+        "mg":
+          min: 0
+          max: 200
+      isosorbide_mononitrate:
+        "mg":
+          min: 0
+          max: 500
+      itraconazole:
+        "mg":
+          min: 0
+          max: 800
+      ivabradine:
+        "mg":
+          min: 0
+          max: 15
+      kanamycin:
+        "mg":
+          min: 0
+          max: 3000
+      ketamine:
+        "mg":
+          min: 0
+          max: 4000
+          important: true
+      ketoconazole:
+        "mg":
+          min: 0
+          max: 800
+      labetalol:
+        "mg":
+          min: 0
+          max: 2500
+      lacosamide:
+        "mg":
+          min: 0
+          max: 800
+      lactated_ringers_solution:
+        "ml":
+          min: 0
+          max: 10000
+          important: true
+      lactulose:
+        "g":
+          min: 0
+          max: 400
+      lefamulin:
+        "mg":
+          min: 0
+          max: 1500
+      leflunomide:
+        "mg":
+          min: 0
+          max: 200
+      levalbuterol:
+        "mg":
+          min: 0
+          max: 25
+      levetiracetam:
+        "mg":
+          min: 0
+          max: 10000
+      levofloxacin:
+        "mg":
+          min: 0
+          max: 1500
+      levothyroxine:
+        "mcg":
+          min: 0
+          max: 1000
+      # lidocaine: patches have much higher doses than other routes, hence the high cap
+      lidocaine:
+        "mg":
+          min: 0
+          max: 5000
+          important: true
+      linagliptin:
+        "mg":
+          min: 0
+          max: 10
+      lincomycin:
+        "mg":
+          min: 0
+          max: 4000
+      linezolid:
+        "mg":
+          min: 0
+          max: 1500
+      linvoseltamab:
+        "mg":
+          min: 0
+          max: 400
+      liothyronine:
+        "mcg":
+          min: 0
+          max: 200
+      lisinopril:
+        "mg":
+          min: 0
+          max: 200
+      lisocabtagene_maraleucel:
+        "cells":
+          min: 0
+          max: 500000000
+      losartan:
+        "mg":
+          min: 0
+          max: 300
+      magnesium_chloride:
+        "mg":
+          min: 0
+          max: 8000
+      magnesium_gluconate:
+        "mg":
+          min: 0
+          max: 3000
+      magnesium_lactate:
+        "mg":
+          min: 0
+          max: 4000
+      magnesium_oxide:
+        "mg":
+          min: 0
+          max: 4000
+      magnesium_sulfate:
+        "g":
+          min: 0
+          max: 20
+          important: true
+      mannitol:
+        "ml":
+          min: 0
+          max: 3000
+      maribavir:
+        "mg":
+          min: 0
+          max: 2500
+      meropenem:
+        "g":
+          min: 0
+          max: 20
+          important: true
+      meropenem_vaborbactam:
+        "g":
+          min: 0
+          max: 20
+      metformin:
+        "mg":
+          min: 0
+          max: 4000
+      methadone:
+        "mg":
+          min: 0
+          max: 1000
+      methicillin:
+        "g":
+          min: 0
+          max: 15
+      methotrexate:
+        "mg":
+          min: 0
+          max: 50000
+      methylene_blue:
+        "mg":
+          min: 0
+          max: 600
+      methylprednisolone:
+        "mg":
+          min: 0
+          max: 10000
+          important: true
+      metoclopramide:
+        "mg":
+          min: 0
+          max: 600
+      metolazone:
+        "mg":
+          min: 0
+          max: 40
+      metoprolol_succinate:
+        "mg":
+          min: 0
+          max: 800
+      metoprolol_tartrate:
+        "mg":
+          min: 0
+          max: 500
+          important: true
+      metrizamide:
+        "ml":
+          min: 0
+          max: 2000
+      metronidazole:
+        "mg":
+          min: 0
+          max: 5000
+      mezlocillin:
+        "g":
+          min: 0
+          max: 25
+      micafungin:
+        "mg":
+          min: 0
+          max: 600
+      miconazole:
+        "mg":
+          min: 0
+          max: 2500
+      milrinone:
+        "mcg":
+          min: 0
+          max: 15000
+      minocycline:
+        "mg":
+          min: 0
+          max: 400
+      moexipril:
+        "mg":
+          min: 0
+          max: 60
+      molnupiravir:
+        "mg":
+          min: 0
+          max: 2000
+      mometasone:
+        "mcg":
+          min: 0
+          max: 1000
+      montelukast:
+        "mg":
+          min: 0
+          max: 20
+      morphine:
+        "mg":
+          min: 0
+          max: 400
+      morphine_er:
+        "mg":
+          min: 0
+          max: 400
+      morphine_ir:
+        "mg":
+          min: 0
+          max: 200
+      mosunetuzumab:
+        "mg":
+          min: 0
+          max: 150
+      moxifloxacin:
+        "mg":
+          min: 0
+          max: 800
+      mycophenolate_mofetil:
+        "mg":
+          min: 0
+          max: 3000
+      mycophenolate_sodium:
+        "mg":
+          min: 0
+          max: 2500
+      n_acetylcysteine:
+        "mg":
+          min: 0
+          max: 50000
+      nafcillin:
+        "g":
+          min: 0
+          max: 15
+      naloxone:
+        "mg":
+          min: 0
+          max: 20
+      natalizumab:
+        "mg":
+          min: 0
+          max: 600
+      neostigmine:
+        "mg":
+          min: 0
+          max: 100
+      nicardipine:
+        "mg":
+          min: 0
+          max: 150
+      nifedipine_er:
+        "mg":
+          min: 0
+          max: 250
+      nifedipine_ir:
+        "mg":
+          min: 0
+          max: 60
+      nimodipine:
+        "mg":
+          min: 0
+          max: 150
+      nirmatrelvir_ritonavir:
+        "mg":
+          min: 0
+          max: 800
+      nitrofurantoin:
+        "mg":
+          min: 0
+          max: 200
+      nitroglycerin:
+        "mg":
+          min: 0
+          max: 100
+      nitroprusside:
+        "mcg":
+          min: 0
+          max: 100000
+      norepinephrine:
+        "mcg":
+          min: 0
+          max: 40000
+          important: true
+      norfloxacin:
+        "mg":
+          min: 0
+          max: 800
+      nystatin:
+        "ml":
+          min: 0
+          max: 20
+      octreotide:
+        "mcg":
+          min: 0
+          max: 80000
+      ofatumumab:
+        "mg":
+          min: 0
+          max: 4000
+      ofloxacin:
+        "mg":
+          min: 0
+          max: 800
+      olanzapine:
+        "mg":
+          min: 0
+          max: 1000
+      olmesartan:
+        "mg":
+          min: 0
+          max: 80
+      olodaterol:
+        "mcg":
+          min: 0
+          max: 10
+      omadacycline:
+        "mg":
+          min: 0
+          max: 1000
+      omeprazole:
+        "mg":
+          min: 0
+          max: 250
+      ondansetron:
+        "mg":
+          min: 0
+          max: 150
+      oritavancin:
+        "mg":
+          min: 0
+          max: 2500
+      oseltamivir:
+        "mg":
+          min: 0
+          max: 300
+      oxacillin:
+        "g":
+          min: 0
+          max: 15
+      oxycodone_er:
+        "mg":
+          min: 0
+          max: 400
+      oxycodone_ir:
+        "mg":
+          min: 0
+          max: 200
+      oxytocin:
+        "units":
+          min: 0
+          max: 80
+      pantoprazole:
+        "mg":
+          min: 0
+          max: 250
+      papaverine:
+        "mg":
+          min: 0
+          max: 600
+      patiromer:
+        "g":
+          min: 0
+          max: 60
+      penicillin:
+        "mg":
+          min: 0
+          max: 15000
+      pentobarbital:
+        "mg":
+          min: 0
+          max: 6000
+      peramivir:
+        "mg":
+          min: 0
+          max: 1500
+      perindopril:
+        "mg":
+          min: 0
+          max: 40
+      pertuzumab:
+        "mg":
+          min: 0
+          max: 2500
+      phenobarbital:
+        "mg":
+          min: 0
+          max: 6000
+      phentolamine:
+        "mg":
+          min: 0
+          max: 20
+      phenylephrine:
+        "mcg":
+          min: 0
+          max: 20000
+          important: true
+      phenytoin:
+        "mg":
+          min: 0
+          max: 6000
+      phytonadione:
+        "mg":
+          min: 0
+          max: 50
+      piperacillin_tazobactam:
+        "g":
+          min: 0
+          max: 20
+          important: true
+      pivampicillin:
+        "mg":
+          min: 0
+          max: 2000
+      plasma_lyte:
+        "ml":
+          min: 0
+          max: 10000
+      plazomicin:
+        "mg":
+          min: 0
+          max: 5000
+      polymyxin_b:
+        "mg":
+          min: 0
+          max: 800
+      posaconazole:
+        "mg":
+          min: 0
+          max: 800
+      potassium_acetate:
+        "meq":
+          min: 0
+          max: 200
+      potassium_bicarbonate:
+        "meq":
+          min: 0
+          max: 100
+      potassium_chloride:
+        "meq":
+          min: 0
+          max: 200
+          important: true
+      potassium_citrate:
+        "meq":
+          min: 0
+          max: 100
+      potassium_phosphate:
+        "mmol":
+          min: 0
+          max: 300
+      potassium_sodium_phosphate:
+        "mmol":
+          min: 0
+          max: 50
+          important: true
+      prasugrel:
+        "mg":
+          min: 0
+          max: 150
+      prednisolone:
+        "mg":
+          min: 0
+          max: 200
+      prednisone:
+        "mg":
+          min: 0
+          max: 300
+          important: true
+      primaquine:
+        "mg":
+          min: 0
+          max: 150
+      procainamide:
+        "mg":
+          min: 0
+          max: 6000
+      promethazine:
+        "mg":
+          min: 0
+          max: 100
+      protamine:
+        "mg":
+          min: 0
+          max: 1500
+      quetiapine:
+        "mg":
+          min: 0
+          max: 2000
+      quinapril:
+        "mg":
+          min: 0
+          max: 200
+      quinupristin_dalfopristin:
+        "mg":
+          min: 0
+          max: 2500
+      ramipril:
+        "mg":
+          min: 0
+          max: 40
+      remdesivir:
+        "mg":
+          min: 0
+          max: 400
+      remifentanil:
+        "mcg":
+          min: 0
+          max: 500
+      revefenacin:
+        "mcg":
+          min: 0
+          max: 400
+      rezafungin:
+        "mg":
+          min: 0
+          max: 800
+      ribavirin:
+        "mg":
+          min: 0
+          max: 10000
+      rifampin:
+        "mg":
+          min: 0
+          max: 2000
+      rifaximin:
+        "mg":
+          min: 0
+          max: 1500
+      risperidone:
+        "mg":
+          min: 0
+          max: 500
+      rituximab:
+        "mg":
+          min: 0
+          max: 4000
+      rivaroxaban:
+        "mg":
+          min: 0
+          max: 40
+      rocuronium:
+        "mg":
+          min: 0
+          max: 400
+          important: true
+      ropivacaine:
+        "mg":
+          min: 0
+          max: 600
+      sacubitril_valsartan:
+        "mg":
+          min: 0
+          max: 400
+      salmeterol:
+        "mcg":
+          min: 0
+          max: 100
+      saxagliptin:
+        "mg":
+          min: 0
+          max: 10
+      siltuximab:
+        "mg":
+          min: 0
+          max: 4000
+      sirolimus:
+        "mg":
+          min: 0
+          max: 400
+      sodium_bicarbonate_150_meq:
+        "ml":
+          min: 0
+          max: 10000
+          important: true
+      sodium_bicarbonate_8_4_pct:
+        "meq":
+          min: 0
+          max: 500
+          important: true
+      sodium_bicarbonate_other:
+        "ml":
+          min: 0
+          max: 10000
+      sodium_chloride_0_45_pct:
+        "ml":
+          min: 0
+          max: 10000
+      sodium_chloride_0_9_pct:
+        "ml":
+          min: 0
+          max: 10000
+          important: true
+      sodium_chloride_20_pct:
+        "ml":
+          min: 0
+          max: 150
+      sodium_chloride_23_4_pct:
+        "ml":
+          min: 0
+          max: 150
+      sodium_chloride_2_pct:
+        "ml":
+          min: 0
+          max: 2000
+      sodium_chloride_3_pct:
+        "ml":
+          min: 0
+          max: 1000
+      sodium_chloride_5_pct:
+        "ml":
+          min: 0
+          max: 1000
+      sodium_chloride_7_pct:
+        "ml":
+          min: 0
+          max: 500
+      sodium_chloride_other:
+        "ml":
+          min: 0
+          max: 10000
+      sodium_glycerophosphate:
+        "mmol":
+          min: 0
+          max: 50
+      sodium_phosphate:
+        "mmol":
+          min: 0
+          max: 200
+      sodium_polystyrene_sulfonate:
+        "g":
+          min: 0
+          max: 150
+      sodium_zirconium_cyclosilicate:
+        "g":
+          min: 0
+          max: 30
+      sotagliflozin:
+        "mg":
+          min: 0
+          max: 800
+      spironolactone:
+        "mg":
+          min: 0
+          max: 800
+      streptomycin:
+        "mg":
+          min: 0
+          max: 3000
+      succinylcholine:
+        "mg":
+          min: 0
+          max: 600
+      sufentanil:
+        "mcg":
+          min: 0
+          max: 1000
+      sugammadex:
+        "mg":
+          min: 0
+          max: 5000
+      sulbactam_durlobactam:
+        "g":
+          min: 0
+          max: 8
+      sulfadiazine:
+        "mg":
+          min: 0
+          max: 3000
+      sulfadiazine_trimethoprim:
+        "mg":
+          min: 0
+          max: 3000
+      sulfasalazine:
+        "mg":
+          min: 0
+          max: 2000
+      sulfisoxazole:
+        "mg":
+          min: 0
+          max: 8000
+      tacrolimus:
+        "mg":
+          min: 0
+          max: 50
+      talquetamab:
+        "mg":
+          min: 0
+          max: 250
+      tarlatamab:
+        "mg":
+          min: 0
+          max: 20
+      tebentafusp:
+        "mcg":
+          min: 0
+          max: 150
+      teclistamab:
+        "mg":
+          min: 0
+          max: 500
+      tedizolid:
+        "mg":
+          min: 0
+          max: 400
+      telavancin:
+        "mg":
+          min: 0
+          max: 3000
+      telithromycin:
+        "mg":
+          min: 0
+          max: 2000
+      telmisartan:
+        "mg":
+          min: 0
+          max: 200
+      terbinafine:
+        "mg":
+          min: 0
+          max: 1000
+      terbutaline:
+        "mg":
+          min: 0
+          max: 10
+      tetracycline:
+        "mg":
+          min: 0
+          max: 1000
+      thiamine:
+        "mg":
+          min: 0
+          max: 1000
+      ticagrelor:
+        "mg":
+          min: 0
+          max: 400
+      ticarcillin:
+        "g":
+          min: 0
+          max: 25
+      ticarcillin_clavulanate:
+        "g":
+          min: 0
+          max: 25
+      ticlopidine:
+        "mg":
+          min: 0
+          max: 500
+      tigecycline:
+        "mg":
+          min: 0
+          max: 400
+      tiotropium:
+        "mcg":
+          min: 0
+          max: 40
+      tirofiban:
+        "mcg":
+          min: 0
+          max: 8000
+      tisagenlecleucel:
+        "cells":
+          min: 0
+          max: 500000000
+      tobramycin:
+        "mg":
+          min: 0
+          max: 2500
+      tocilizumab:
+        "mg":
+          min: 0
+          max: 2000
+      torsemide:
+        "mg":
+          min: 0
+          max: 400
+      tpn:
+        "ml":
+          min: 0
+          max: 6000
+      trandolapril:
+        "mg":
+          min: 0
+          max: 20
+      tranexamic_acid:
+        "mg":
+          min: 0
+          max: 10000
+      trastuzumab:
+        "mg":
+          min: 0
+          max: 2500
+      treprostinil:
+        "mcg":
+          min: 0
+          max: 50000
+      triamterene:
+        "mg":
+          min: 0
+          max: 300
+      trimethoprim:
+        "mg":
+          min: 0
+          max: 1500
+      trimethoprim_sulfamethoxazole:
+        "mg":
+          min: 0
+          max: 10000
+          important: true
+      umeclidinium:
+        "mcg":
+          min: 0
+          max: 150
+      ustekinumab:
+        "mg":
+          min: 0
+          max: 1500
+      valacyclovir:
+        "mg":
+          min: 0
+          max: 4000
+      valganciclovir:
+        "mg":
+          min: 0
+          max: 2000
+      valproate:
+        "mg":
+          min: 0
+          max: 15000
+      valsartan:
+        "mg":
+          min: 0
+          max: 800
+      vancomycin:
+        "mg":
+          min: 0
+          max: 6000
+          important: true
+      vasopressin:
+        "units":
+          min: 0
+          max: 80
+          important: true
+      vecuronium:
+        "mg":
+          min: 0
+          max: 100
+      vericiguat:
+        "mg":
+          min: 0
+          max: 20
+      vilanterol:
+        "mcg":
+          min: 0
+          max: 50
+      voriconazole:
+        "mg":
+          min: 0
+          max: 2000
+      warfarin:
+        "mg":
+          min: 0
+          max: 30
+      zanamivir:
+        "mg":
+          min: 0
+          max: 1500
+      zidovudine:
+        "mg":
+          min: 0
+          max: 600
+      zoledronic_acid:
+        "mg":
+          min: 0
+          max: 10

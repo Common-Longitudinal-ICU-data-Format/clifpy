@@ -5,6 +5,11 @@
 # Configuration structure:
 # - Simple numeric columns: direct min/max ranges
 # - Category-dependent columns: ranges organized by category value
+#
+# `includes` lists extra YAML files (paths relative to this file) whose `tables:`
+# are merged into this one. A table may be defined in only one file.
+includes:
+  - outlier_config_medications.yaml
 
 tables:
   # ADT table has no numeric columns
@@ -58,489 +63,553 @@ tables:
       min: 0
       max: 120
 
-  # Labs table - numeric values depend on lab category
+  # Labs table - numeric values depend on lab category AND specimen (finalized 2026-12-10).
+  # Shape: lab_category -> lab_specimen_category -> {min, max}. Rows with a null/absent
+  # lab_specimen_category (e.g. CLIF 2.1 data) are checked against the plasma_blood range.
+  # A specimen with no entry for a category is not range-checked. Units are noted per
+  # entry; each specimen maps to exactly one reference_unit for a given category.
   labs:
     lab_value_numeric:
-      albumin:
-        min: 0.0
-        max: 15.0
-      alkaline_phosphatase:
-        min: 0
-        max: 5000
-      alt:
-        min: 0
-        max: 20000
-      ast:
-        min: 0
-        max: 20000
-      basophils_percent:
-        min: 0.0
-        max: 100.0
-      basophils_absolute:
-        min: 0.0
-        max: 50.0
-      bicarbonate:
-        min: 0.0
-        max: 50.0
-      bilirubin_total:
-        min: 0.0
-        max: 80.0
-      bilirubin_conjugated:
-        min: 0.0
-        max: 50.0
-      bilirubin_unconjugated:
-        min: 0.0
-        max: 50.0
-      bun:
-        min: 0.0
-        max: 250.0
-      calcium_total:
-        min: 0.0
-        max: 20.0
-      calcium_ionized:
-        min: 0.0
-        max: 20.0
-      chloride:
-        min: 50.0
-        max: 140.0
-      creatinine:
-        min: 0.0
-        max: 20.0
-      crp:
-        min: 0.0
-        max: 1000.0
-      eosinophils_percent:
-        min: 0.0
-        max: 100.0
-      eosinophils_absolute:
-        min: 0.0
-        max: 50.0
-      esr:
-        min: 0
-        max: 1000
-      ferritin:
-        min: 0.0
-        max: 300000.0
-      glucose_fingerstick:
-        min: 0.0
-        max: 2000.0
-      glucose_serum:
-        min: 0.0
-        max: 2000.0
-      hemoglobin:
-        min: 2.0
-        max: 25.0
-      phosphate:
-        min: 0.0
-        max: 15.0
-      inr:
-        min: 0.0
-        max: 15.0
-      lactate:
-        min: 0.0
-        max: 30.0
-      ldh:
-        min: 0
-        max: 10000
-      lymphocytes_percent:
-        min: 0.0
-        max: 100.0
-      lymphocytes_absolute:
-        min: 0.0
-        max: 50.0
-      magnesium:
-        min: 0.0
-        max: 10.0
-      monocytes_percent:
-        min: 0.0
-        max: 100.0
-      monocytes_absolute:
-        min: 0.0
-        max: 50.0
-      neutrophils_percent:
-        min: 0.0
-        max: 100.0
-      neutrophils_absolute:
-        min: 0.0
-        max: 50.0
-      pco2_arterial:
-        min: 0.0
-        max: 250.0
-      pco2_venous:
-        min: 0.0
-        max: 250.0
-      po2_arterial:
-        min: 0.0
-        max: 700.0
-      ph_arterial:
-        min: 6.0
-        max: 10.0
-      ph_venous:
-        min: 5.0
-        max: 10.0
-      platelet_count:
-        min: 0.0
-        max: 2000.0
-      potassium:
-        min: 0.0
-        max: 15.0
-      procalcitonin:
-        min: 0.0
-        max: 1000.0
-      pt:
-        min: 1.0
-        max: 200.0
-      ptt:
-        min: 1.0
-        max: 200.0
-      so2_arterial:
-        min: 0.0
-        max: 100.0
-      so2_mixed_venous:
-        min: 0.0
-        max: 100.0
-      so2_central_venous:
-        min: 0.0
-        max: 100.0
-      sodium:
-        min: 90.0
-        max: 210.0
-      total_protein:
-        min: 0.0
-        max: 20.0
-      troponin_i:
-        min: 0.0
-        max: 10000.0
-      troponin_t:
-        min: 0.0
-        max: 10000.0
-      wbc:
-        min: 0.0
-        max: 500.0
-
-      # CLIF 3.0 lab categories added to the range config. Ranges are generous
-      # plausibility bounds in each category's 3.0 reference unit
-      # (lab_reference_units in 3.0/labs_schema.yaml).
-      # Drug-screen and qualitative categories with no reference unit
-      # (amphetamine, barbiturate, benzodiazepine, cocaine, ethanol, fentanyl,
-      # methadone, opiate, oxycodone, pcp, toxic_granulation) are deliberately omitted.
       ada:
-        min: 0
-        max: 500
+        peritoneal:  # u/l
+          min: 0
+          max: 500
+        pleural:  # u/l
+          min: 0
+          max: 500
+      albumin:
+        plasma_blood:  # g/dl
+          min: 0
+          max: 15
+        peritoneal:  # g/dl
+          min: 0
+          max: 15
+        pleural:  # g/dl
+          min: 0
+          max: 15
+        urine:  # mg/dl
+          min: 0
+          max: 3000
       albumin_to_creatinine_ratio:
-        min: 0
-        max: 50000
+        urine:  # mg/g
+          min: 0
+          max: 50000
+      alkaline_phosphatase:
+        plasma_blood:  # u/l
+          min: 0
+          max: 5000
+      alt:
+        plasma_blood:  # u/l
+          min: 0
+          max: 50000
       amylase:
-        min: 0
-        max: 10000
+        plasma_blood:  # u/l
+          min: 0
+          max: 50000
+        bal:  # u/l
+          min: 0
+          max: 500000
+        peritoneal:  # u/l
+          min: 0
+          max: 500000
+        pleural:  # u/l
+          min: 0
+          max: 500000
+      ast:
+        plasma_blood:  # u/l
+          min: 0
+          max: 50000
+      basophils_absolute:
+        plasma_blood:  # 10^3/ul
+          min: 0
+          max: 100
+      basophils_percent:
+        plasma_blood:  # %
+          min: 0
+          max: 100
+      bicarbonate:
+        plasma_blood:  # mmol/l
+          min: 0
+          max: 70
       bilirubin:
-        min: 0
-        max: 80
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 80
+        peritoneal:  # mg/dl
+          min: 0
+          max: 80
+        pleural:  # mg/dl
+          min: 0
+          max: 80
+      bilirubin_conjugated:
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 60
+      bilirubin_unconjugated:
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 50
       bnp:
-        min: 0
-        max: 50000
+        plasma_blood:  # pg/ml
+          min: 0
+          max: 50000
+      bun:
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 350
+        urine:  # mg/dl
+          min: 0
+          max: 3000
+      calcium_ionized:
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 20
+      calcium_total:
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 30
+      chloride:
+        plasma_blood:  # mmol/l
+          min: 50
+          max: 200
+        urine:  # mmol/l
+          min: 0
+          max: 400
       cholesterol:
-        min: 0
-        max: 1500
+        peritoneal:  # mg/dl
+          min: 0
+          max: 3000
+        pleural:  # mg/dl
+          min: 0
+          max: 3000
       ckmb:
-        min: 0
-        max: 2000
+        plasma_blood:  # ng/ml
+          min: 0
+          max: 2000
+      creatinine:
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 40
+        peritoneal:  # mg/dl
+          min: 0
+          max: 40
+        pleural:  # mg/dl
+          min: 0
+          max: 40
+        urine:  # mg/dl
+          min: 0
+          max: 1000
+      crp:
+        plasma_blood:  # mg/l
+          min: 0
+          max: 1000
       cystatin_c:
-        min: 0
-        max: 20
+        plasma_blood:  # mg/l
+          min: 0
+          max: 20
       d_dimer:
-        min: 0
-        max: 100
+        plasma_blood:  # ug/ml
+          min: 0
+          max: 500
+      eosinophils_absolute:
+        plasma_blood:  # 10^3/ul
+          min: 0
+          max: 100
+        bal:  # cells/ul
+          min: 0
+          max: 500000
+      eosinophils_percent:
+        plasma_blood:  # %
+          min: 0
+          max: 100
+        bal:  # %
+          min: 0
+          max: 100
+        peritoneal:  # %
+          min: 0
+          max: 100
+        pleural:  # %
+          min: 0
+          max: 100
+      esr:
+        plasma_blood:  # mm/hour
+          min: 0
+          max: 200
+      ferritin:
+        plasma_blood:  # ng/ml
+          min: 0
+          max: 300000
       fibrinogen:
-        min: 0
-        max: 2000
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 2000
       free_t3:
-        min: 0
-        max: 50
+        plasma_blood:  # pg/ml
+          min: 0
+          max: 50
       free_t4:
-        min: 0
-        max: 20
+        plasma_blood:  # ng/dl
+          min: 0
+          max: 20
       glucose:
-        min: 0
-        max: 2000
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 3000
+        peritoneal:  # mg/dl
+          min: 0
+          max: 3000
+        pleural:  # mg/dl
+          min: 0
+          max: 3000
+        urine:  # mg/dl
+          min: 0
+          max: 20000
       hematocrit:
-        min: 0
-        max: 100
-      hematocrit_percent:
-        min: 0
-        max: 100
+        plasma_blood:  # %
+          min: 0
+          max: 100
+        peritoneal:  # %
+          min: 0
+          max: 100
+        pleural:  # %
+          min: 0
+          max: 100
+      hemoglobin:
+        plasma_blood:  # g/dl
+          min: 1
+          max: 25
       igfbp7:
-        min: 0
-        max: 100000
+        urine:  # ng/ml
+          min: 0
+          max: 100000
+      inr:
+        plasma_blood:  # (no units)
+          min: 0
+          max: 30
       interleukin_01:
-        min: 0
-        max: 100000
+        plasma_blood:  # pg/ml
+          min: 0
+          max: 100000
       interleukin_02:
-        min: 0
-        max: 100000
+        plasma_blood:  # pg/ml
+          min: 0
+          max: 100000
       interleukin_02_receptor_soluble:
-        min: 0
-        max: 100000
+        plasma_blood:  # u/ml
+          min: 0
+          max: 100000
       interleukin_05:
-        min: 0
-        max: 100000
+        plasma_blood:  # pg/ml
+          min: 0
+          max: 100000
       interleukin_06:
-        min: 0
-        max: 1000000
+        plasma_blood:  # pg/ml
+          min: 0
+          max: 1000000
       interleukin_08:
-        min: 0
-        max: 1000000
+        plasma_blood:  # pg/ml
+          min: 0
+          max: 1000000
       interleukin_10:
-        min: 0
-        max: 100000
+        plasma_blood:  # pg/ml
+          min: 0
+          max: 100000
       interleukin_13:
-        min: 0
-        max: 100000
+        plasma_blood:  # pg/ml
+          min: 0
+          max: 100000
       interleukin_18:
-        min: 0
-        max: 100000
+        plasma_blood:  # pg/ml
+          min: 0
+          max: 1000000
       kim_1:
-        min: 0
-        max: 100000
+        urine:  # ng/ml
+          min: 0
+          max: 100000
+      lactate:
+        plasma_blood:  # mmol/l
+          min: 0
+          max: 50
+      ldh:
+        plasma_blood:  # u/l
+          min: 0
+          max: 100000
+        peritoneal:  # u/l
+          min: 0
+          max: 100000
+        pleural:  # u/l
+          min: 0
+          max: 100000
       lipase:
-        min: 0
-        max: 20000
+        plasma_blood:  # u/l
+          min: 0
+          max: 100000
+        peritoneal:  # u/l
+          min: 0
+          max: 1000000
+        pleural:  # u/l
+          min: 0
+          max: 1000000
+      lymphocytes_absolute:
+        plasma_blood:  # 10^3/ul
+          min: 0
+          max: 1000
+        bal:  # cells/ul
+          min: 0
+          max: 500000
+      lymphocytes_percent:
+        plasma_blood:  # %
+          min: 0
+          max: 100
+        bal:  # %
+          min: 0
+          max: 100
+        peritoneal:  # %
+          min: 0
+          max: 100
+        pleural:  # %
+          min: 0
+          max: 100
       macrophages_percent:
-        min: 0
-        max: 100
+        bal:  # %
+          min: 0
+          max: 100
+        peritoneal:  # %
+          min: 0
+          max: 100
+        pleural:  # %
+          min: 0
+          max: 100
+      magnesium:
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 25
       mesothelial:
-        min: 0
-        max: 100
+        peritoneal:  # %
+          min: 0
+          max: 100
+        pleural:  # %
+          min: 0
+          max: 100
+      monocytes_absolute:
+        plasma_blood:  # 10^3/ul
+          min: 0
+          max: 300
+      monocytes_percent:
+        plasma_blood:  # %
+          min: 0
+          max: 100
+        bal:  # %
+          min: 0
+          max: 100
+        peritoneal:  # %
+          min: 0
+          max: 100
+        pleural:  # %
+          min: 0
+          max: 100
       nag:
-        min: 0
-        max: 1000
-      ngal:
-        min: 0
-        max: 100000
+        urine:  # u/l
+          min: 0
+          max: 1000
       neuron_specific_enolase:
-        min: 0
-        max: 10000
+        plasma_blood:  # ng/ml
+          min: 0
+          max: 10000
+      neutrophils_absolute:
+        plasma_blood:  # 10^3/ul
+          min: 0
+          max: 500
+        bal:  # cells/ul
+          min: 0
+          max: 500000
+      neutrophils_percent:
+        plasma_blood:  # %
+          min: 0
+          max: 100
+        bal:  # %
+          min: 0
+          max: 100
+        peritoneal:  # %
+          min: 0
+          max: 100
+        pleural:  # %
+          min: 0
+          max: 100
+      ngal:
+        plasma_blood:  # ng/ml
+          min: 0
+          max: 100000
+        urine:  # ng/ml
+          min: 0
+          max: 100000
       nt_pro_bnp:
-        min: 0
-        max: 100000
+        plasma_blood:  # pg/ml
+          min: 0
+          max: 400000
       other_absolute:
-        min: 0
-        max: 500000
+        bal:  # cells/ul
+          min: 0
+          max: 500000
+      pco2_arterial:
+        plasma_blood:  # mmhg
+          min: 0
+          max: 250
+      pco2_venous:
+        plasma_blood:  # mmhg
+          min: 0
+          max: 250
+      ph_arterial:
+        plasma_blood:  # (no units)
+          min: 6
+          max: 8
+      ph_venous:
+        plasma_blood:  # (no units)
+          min: 6
+          max: 8
+      phosphate:
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 40
+        urine:  # mg/dl
+          min: 0
+          max: 500
       plasma_absolute:
-        min: 0
-        max: 500000
+        bal:  # cells/ul
+          min: 0
+          max: 500000
+      platelet_count:
+        plasma_blood:  # 10^3/ul
+          min: 0
+          max: 5000
+      po2_arterial:
+        plasma_blood:  # mmhg
+          min: 0
+          max: 2500
       po2_ecmo_post:
-        min: 0
-        max: 700
+        plasma_blood:  # mmhg
+          min: 0
+          max: 700
       po2_ecmo_pre:
-        min: 0
-        max: 700
+        plasma_blood:  # mmhg
+          min: 0
+          max: 700
       po2_mixed_venous:
-        min: 0
-        max: 200
+        plasma_blood:  # mmhg
+          min: 0
+          max: 400
+      potassium:
+        plasma_blood:  # mmol/l
+          min: 0
+          max: 15
+        urine:  # mmol/l
+          min: 0
+          max: 300
+      procalcitonin:
+        plasma_blood:  # ng/ml
+          min: 0
+          max: 5000
       protein:
-        min: 0
-        max: 30
+        peritoneal:  # g/dl
+          min: 0
+          max: 30
+        pleural:  # g/dl
+          min: 0
+          max: 30
+        urine:  # mg/dl
+          min: 0
+          max: 20000
       protein_to_creatinine_ratio:
-        min: 0
-        max: 50000
+        urine:  # mg/g
+          min: 0
+          max: 100000
+      pt:
+        plasma_blood:  # sec
+          min: 1
+          max: 200
+      ptt:
+        plasma_blood:  # sec
+          min: 1
+          max: 300
       rbc:
-        min: 0
-        max: 10000000
-      rbc_absolute:
-        min: 0
-        max: 10000000
+        bal:  # cells/ul
+          min: 0
+          max: 10000000
+        peritoneal:  # cells/ul
+          min: 0
+          max: 10000000
+        pleural:  # cells/ul
+          min: 0
+          max: 10000000
+      so2_arterial:
+        plasma_blood:  # %
+          min: 0
+          max: 100
+      so2_central_venous:
+        plasma_blood:  # %
+          min: 0
+          max: 100
+      so2_mixed_venous:
+        plasma_blood:  # %
+          min: 0
+          max: 100
+      sodium:
+        plasma_blood:  # mmol/l
+          min: 90
+          max: 260
+        urine:  # mmol/l
+          min: 0
+          max: 400
       timp_2:
-        min: 0
-        max: 100000
+        urine:  # ng/ml
+          min: 0
+          max: 100000
       timp_2_igfbp7:
-        min: 0
-        max: 1000000
+        urine:  # (ng/ml)^2/1000
+          min: 0
+          max: 1000
+      total_protein:
+        plasma_blood:  # g/dl
+          min: 0
+          max: 20
       triglycerides:
-        min: 0
-        max: 10000
+        plasma_blood:  # mg/dl
+          min: 0
+          max: 30000
+        peritoneal:  # mg/dl
+          min: 0
+          max: 30000
+        pleural:  # mg/dl
+          min: 0
+          max: 30000
+      troponin_i:
+        plasma_blood:  # ng/l
+          min: 0
+          max: 1000000
+      troponin_t:
+        plasma_blood:  # ng/l
+          min: 0
+          max: 35000
       tsh:
-        min: 0
-        max: 500
-      wbc_absolute:
-        min: 0
-        max: 500000
+        plasma_blood:  # miu/l
+          min: 0
+          max: 1000
+      wbc:
+        plasma_blood:  # 10^3/ul
+          min: 0
+          max: 1500
+        bal:  # cells/ul
+          min: 0
+          max: 1000000
+        peritoneal:  # cells/ul
+          min: 0
+          max: 1000000
+        pleural:  # cells/ul
+          min: 0
+          max: 1000000
 
-  # Medication administration continuous table - dose depends on medication category and unit
-  medication_admin_continuous:
-    med_dose:
-      # Vasoactive medications
-      norepinephrine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 3.0
-        "mcg/min":
-          min: 0.0
-          max: 200.0
-        "mg/hr":
-          min: 0.0
-          max: 10.0
-      epinephrine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 2.0
-        "mcg/min":
-          min: 0.0
-          max: 100.0
-        "mg/hr":
-          min: 0.0
-          max: 5.0
-      phenylephrine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 10.0
-        "mcg/min":
-          min: 0.0
-          max: 500.0
-        "mg/hr":
-          min: 0.0
-          max: 20.0
-      vasopressin:
-        "units/min":
-          min: 0.0
-          max: 0.1
-        "units/hr":
-          min: 0.0
-          max: 6.0
-      dopamine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 50.0
-        "mg/hr":
-          min: 0.0
-          max: 100.0
-      dobutamine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 20.0
-        "mg/hr":
-          min: 0.0
-          max: 50.0
-      milrinone:
-        "mcg/kg/min":
-          min: 0.0
-          max: 1.0
-        "mg/hr":
-          min: 0.0
-          max: 2.0
-      
-      # Sedation medications
-      propofol:
-        "mcg/kg/min":
-          min: 0.0
-          max: 200.0
-        "mg/hr":
-          min: 0.0
-          max: 400.0
-        "mg/kg/hr":
-          min: 0.0
-          max: 10.0
-      dexmedetomidine:
-        "mcg/kg/hr":
-          min: 0.0
-          max: 2.4
-        "mcg/hr":
-          min: 0.0
-          max: 200.0
-      ketamine:
-        "mcg/kg/min":
-          min: 0.0
-          max: 50.0
-        "mg/hr":
-          min: 0.0
-          max: 20.0
-        "mg/kg/hr":
-          min: 0.0
-          max: 5.0
-      midazolam:
-        "mcg/kg/min":
-          min: 0.0
-          max: 10.0
-        "mg/hr":
-          min: 0.0
-          max: 20.0
-      fentanyl:
-        "mcg/kg/hr":
-          min: 0.0
-          max: 10.0
-        "mcg/hr":
-          min: 0.0
-          max: 500.0
-        "mg/hr":
-          min: 0.0
-          max: 1.0
-      remifentanil:
-        "mcg/kg/min":
-          min: 0.0
-          max: 2.0
-        "mcg/hr":
-          min: 0.0
-          max: 100.0
-      pentobarbital:
-        "mg/kg/hr":
-          min: 0.0
-          max: 10.0
-        "mg/hr":
-          min: 0.0
-          max: 50.0
-      lorazepam:
-        "mg/hr":
-          min: 0.0
-          max: 10.0
-        "mcg/kg/min":
-          min: 0.0
-          max: 5.0
-      
-      # Paralytic medications
-      cisatracurium:
-        "mcg/kg/min":
-          min: 0.0
-          max: 10.0
-        "mg/hr":
-          min: 0.0
-          max: 20.0
-      vecuronium:
-        "mcg/kg/min":
-          min: 0.0
-          max: 5.0
-        "mg/hr":
-          min: 0.0
-          max: 10.0
-      rocuronium:
-        "mcg/kg/min":
-          min: 0.0
-          max: 20.0
-        "mg/hr":
-          min: 0.0
-          max: 50.0
-
-  medication_admin_intermittent:
-    med_dose:
-      propofol:
-        "mg":
-          min: 0.0
-          max: 400.0     # Typical bolus 10–200 mg; 400 mg upper bound for induction/extreme cases
-      midazolam:
-        "mg":
-          min: 0.0
-          max: 20.0      # Typical bolus 1–5 mg; 20 mg upper bound for tolerance or cumulative error
-      fentanyl:
-        "mcg":
-          min: 0.0
-          max: 500.0     # Typical bolus 25–200 mcg; 500 mcg upper bound for highly tolerant patients
-      hydromorphone:
-        "mg":
-          min: 0.0
-          max: 4.0       # Typical bolus 0.2–2 mg; 4 mg upper bound for opioid-tolerant ICU patients
-      lorazepam:
-        "mg":
-          min: 0.0
-          max: 10.0      # Typical bolus 1–4 mg; 10 mg upper bound for severe agitation or error tolerance
+  # medication_admin_continuous and medication_admin_intermittent ranges live in
+  # outlier_config_medications.yaml (see `includes:` above).
 
   # CLIF 2.1 ecmo_mcs ranges, disabled. CLIF 3.0 replaces this table with `mcs`.
   # ecmo_mcs:

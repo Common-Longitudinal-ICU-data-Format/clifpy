@@ -17,6 +17,7 @@ from clifpy.utils.outlier_handler import (
     apply_outlier_handling,
     get_outlier_summary,
     _load_outlier_config,
+    _read_config_with_includes,
     _get_category_statistics_pandas,
     _get_medication_statistics_pandas,
     _process_category_dependent_column_pandas,
@@ -257,43 +258,104 @@ class TestVitalsOutlierHandling:
 
 
 class TestLabsOutlierHandling:
-    """Tests for outlier handling in labs table."""
-    
+    """Tests for specimen-aware outlier handling in labs table.
+
+    Config shape: lab_category -> lab_specimen_category -> {min, max}.
+    A null/absent specimen is checked against the plasma_blood range.
+    """
+
+    @staticmethod
+    def _run(df):
+        table_obj = MockTableObj(df, 'labs')
+        apply_outlier_handling(table_obj)
+        return table_obj.df['lab_value_numeric']
+
     def test_hemoglobin_outliers(self):
-        """Test hemoglobin outlier detection."""
-        # Based on config: hemoglobin min: 3.0, max: 25.0
+        """Hemoglobin plasma_blood range is 1-25."""
         df = pd.DataFrame({
             'lab_category': ['hemoglobin'] * 5,
-            'lab_value_numeric': [1.0, 8.5, 15.2, 20.0, 30.0]  # 1.0 and 30.0 are outliers
+            'lab_specimen_category': ['plasma_blood'] * 5,
+            'lab_value_numeric': [0.5, 8.5, 15.2, 20.0, 30.0],
         })
-        table_obj = MockTableObj(df, 'labs')
-        
-        apply_outlier_handling(table_obj)
-        
-        # Check that outliers were set to NaN
-        result_series = table_obj.df['lab_value_numeric']
-        assert pd.isna(result_series.iloc[0])  # First value should be NaN (outlier)
-        assert result_series.iloc[1] == 8.5   # Should be preserved
-        assert result_series.iloc[2] == 15.2  # Should be preserved
-        assert result_series.iloc[3] == 20.0  # Should be preserved
-        assert pd.isna(result_series.iloc[4])  # Last value should be NaN (outlier)
-    
+        result = self._run(df)
+        assert pd.isna(result.iloc[0])
+        assert result.iloc[1:4].tolist() == [8.5, 15.2, 20.0]
+        assert pd.isna(result.iloc[4])
+
     def test_glucose_outliers(self):
-        """Test glucose outlier detection."""
-        # Based on config: glucose_serum min: 0.0, max: 2000.0
+        """Glucose plasma_blood range is 0-3000."""
         df = pd.DataFrame({
-            'lab_category': ['glucose_serum'] * 4,
-            'lab_value_numeric': [-10.0, 100.0, 500.0, 2500.0]  # -10.0 and 2500.0 are outliers
+            'lab_category': ['glucose'] * 4,
+            'lab_specimen_category': ['plasma_blood'] * 4,
+            'lab_value_numeric': [-10.0, 100.0, 500.0, 3500.0],
         })
-        table_obj = MockTableObj(df, 'labs')
-        
-        apply_outlier_handling(table_obj)
-        
-        result_series = table_obj.df['lab_value_numeric']
-        assert pd.isna(result_series.iloc[0])  # Should be NaN (outlier)
-        assert result_series.iloc[1] == 100.0  # Should be preserved
-        assert result_series.iloc[2] == 500.0  # Should be preserved
-        assert pd.isna(result_series.iloc[3])   # Should be NaN (outlier)
+        result = self._run(df)
+        assert pd.isna(result.iloc[0])
+        assert result.iloc[1:3].tolist() == [100.0, 500.0]
+        assert pd.isna(result.iloc[3])
+
+    def test_range_depends_on_specimen(self):
+        """Albumin 2000 is plausible in urine (0-3000 mg/dl) but not in blood (0-15 g/dl)."""
+        df = pd.DataFrame({
+            'lab_category': ['albumin', 'albumin', 'albumin'],
+            'lab_specimen_category': ['urine', 'plasma_blood', 'pleural'],
+            'lab_value_numeric': [2000.0, 2000.0, 2.0],
+        })
+        result = self._run(df)
+        assert result.iloc[0] == 2000.0
+        assert pd.isna(result.iloc[1])
+        assert result.iloc[2] == 2.0
+
+    def test_null_specimen_uses_plasma_blood_range(self):
+        """Rows with a null specimen are checked as plasma_blood."""
+        df = pd.DataFrame({
+            'lab_category': ['albumin', 'albumin'],
+            'lab_specimen_category': [None, None],
+            'lab_value_numeric': [4.0, 2000.0],
+        })
+        result = self._run(df)
+        assert result.iloc[0] == 4.0
+        assert pd.isna(result.iloc[1])
+
+    def test_absent_specimen_column_uses_plasma_blood_range(self):
+        """Data without a lab_specimen_category column (CLIF 2.1) is checked as plasma_blood."""
+        df = pd.DataFrame({
+            'lab_category': ['hemoglobin', 'hemoglobin'],
+            'lab_value_numeric': [12.0, 99.0],
+        })
+        result = self._run(df)
+        assert result.iloc[0] == 12.0
+        assert pd.isna(result.iloc[1])
+
+    def test_specimen_without_range_is_untouched(self):
+        """A specimen with no configured range for the category is not range-checked."""
+        df = pd.DataFrame({
+            'lab_category': ['hemoglobin'],
+            'lab_specimen_category': ['bal'],
+            'lab_value_numeric': [999.0],
+        })
+        assert self._run(df).iloc[0] == 999.0
+
+    def test_specimen_match_is_case_insensitive(self):
+        df = pd.DataFrame({
+            'lab_category': ['Albumin', 'ALBUMIN'],
+            'lab_specimen_category': ['URINE', 'Plasma_Blood'],
+            'lab_value_numeric': [2000.0, 2000.0],
+        })
+        result = self._run(df)
+        assert result.iloc[0] == 2000.0
+        assert pd.isna(result.iloc[1])
+
+    def test_default_config_covers_finalized_labs(self):
+        """Guards the finalized review: every leaf is {min, max} with min <= max."""
+        labs = _load_outlier_config()['tables']['labs']['lab_value_numeric']
+        assert len(labs) >= 90
+        leaves = 0
+        for category, specimens in labs.items():
+            for specimen, rng in specimens.items():
+                leaves += 1
+                assert rng['min'] <= rng['max'], (category, specimen)
+        assert leaves == 148
 
 
 class TestMedicationOutlierHandling:
@@ -611,3 +673,67 @@ class TestProcessingFunctions:
 
 if __name__ == '__main__':
     pytest.main([__file__])
+
+class TestOutlierConfigIncludes:
+    """`includes:` merges the tables of other YAML files into the main config."""
+
+    @staticmethod
+    def _write(path, text):
+        path.write_text(text, encoding='utf-8')
+
+    def test_includes_merge_tables_relative_to_including_file(self, tmp_path):
+        sub = tmp_path / "sub"
+        sub.mkdir()
+        self._write(sub / "meds.yaml", "tables:\n  medication_admin_continuous:\n    med_dose:\n      x: {min: 0, max: 1}\n")
+        self._write(tmp_path / "main.yaml", "includes:\n  - sub/meds.yaml\ntables:\n  hospitalization:\n    age_at_admission: {min: 0, max: 120}\n")
+        config = _load_outlier_config(str(tmp_path / "main.yaml"))
+        assert set(config['tables']) == {'hospitalization', 'medication_admin_continuous'}
+        assert 'includes' not in config
+
+    def test_nested_includes(self, tmp_path):
+        self._write(tmp_path / "c.yaml", "tables:\n  vitals: {vital_value: {}}\n")
+        self._write(tmp_path / "b.yaml", "includes: [c.yaml]\ntables:\n  labs: {}\n")
+        self._write(tmp_path / "a.yaml", "includes: [b.yaml]\ntables:\n  adt: {}\n")
+        assert set(_load_outlier_config(str(tmp_path / "a.yaml"))['tables']) == {'adt', 'labs', 'vitals'}
+
+    def test_config_without_includes_unchanged(self, tmp_path):
+        self._write(tmp_path / "m.yaml", "tables:\n  adt: {}\n")
+        assert _load_outlier_config(str(tmp_path / "m.yaml")) == {'tables': {'adt': {}}}
+
+    def test_table_defined_twice_is_an_error(self, tmp_path):
+        self._write(tmp_path / "inc.yaml", "tables:\n  labs: {}\n")
+        self._write(tmp_path / "main.yaml", "includes: [inc.yaml]\ntables:\n  labs: {}\n")
+        with pytest.raises(ValueError, match="already defined"):
+            _read_config_with_includes(str(tmp_path / "main.yaml"))
+        assert _load_outlier_config(str(tmp_path / "main.yaml")) is None
+
+    def test_missing_include_is_an_error(self, tmp_path):
+        self._write(tmp_path / "main.yaml", "includes: [nope.yaml]\ntables: {}\n")
+        with pytest.raises(FileNotFoundError):
+            _read_config_with_includes(str(tmp_path / "main.yaml"))
+
+    def test_include_cycle_is_an_error(self, tmp_path):
+        self._write(tmp_path / "a.yaml", "includes: [b.yaml]\ntables: {}\n")
+        self._write(tmp_path / "b.yaml", "includes: [a.yaml]\ntables: {}\n")
+        with pytest.raises(ValueError, match="Circular"):
+            _read_config_with_includes(str(tmp_path / "a.yaml"))
+
+    def test_default_config_pulls_in_medication_ranges(self):
+        tables = _load_outlier_config()['tables']
+        assert 'med_dose' in tables['medication_admin_continuous']
+        assert 'med_dose' in tables['medication_admin_intermittent']
+
+
+class TestIntermittentMedOutlierHandling:
+    def test_handling_applies_unflagged_ranges_too(self):
+        """`important` only scopes the DQA check; outlier handling nulls every range."""
+        df = pd.DataFrame({
+            'med_category': ['fentanyl', 'lorazepam', 'lorazepam'],   # fentanyl flagged, lorazepam not
+            'med_dose_unit': ['mcg', 'mg', 'mg'],
+            'med_dose': [9999.0, 9999.0, 2.0],
+        })
+        table_obj = MockTableObj(df, 'medication_admin_intermittent')
+        apply_outlier_handling(table_obj)
+        result = table_obj.df['med_dose']
+        assert pd.isna(result.iloc[0]) and pd.isna(result.iloc[1])
+        assert result.iloc[2] == 2.0

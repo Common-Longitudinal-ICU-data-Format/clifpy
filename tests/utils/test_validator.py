@@ -2005,3 +2005,73 @@ class TestBooleanDtype:
 
     def test_other_integers_are_an_error(self):
         assert len(self._run([0, 2]).errors) == 1
+
+
+class TestLabsSpecimenRangePlausibility:
+    """numeric_range_plausibility for labs keys ranges by (lab_category, specimen)."""
+
+    @staticmethod
+    def _run(df):
+        return check_numeric_range_plausibility(pl.from_pandas(df), 'labs', error_threshold=10.0)
+
+    def test_specimen_specific_range(self):
+        # albumin: 2000 is fine in urine (0-3000) but out of range in blood (0-15)
+        df = pd.DataFrame({
+            'lab_category': ['albumin', 'albumin'],
+            'lab_specimen_category': ['urine', 'plasma_blood'],
+            'lab_value_numeric': [2000.0, 2000.0],
+        })
+        result = self._run(df)
+        assert any('albumin' in e['message'] and 'plasma_blood' in e['message'] for e in result.errors)
+        assert not any('urine' in e['message'] for e in result.errors + result.warnings)
+
+    def test_null_and_absent_specimen_checked_as_plasma_blood(self):
+        for df in (
+            pd.DataFrame({'lab_category': ['albumin'], 'lab_specimen_category': [None],
+                          'lab_value_numeric': [2000.0]}),
+            pd.DataFrame({'lab_category': ['albumin'], 'lab_value_numeric': [2000.0]}),
+        ):
+            result = self._run(df)
+            assert any('plasma_blood' in e['message'] for e in result.errors)
+
+
+class TestImportantMedRangeScope:
+    """DQA range check evaluates only ranges flagged `important` when a table uses the flag."""
+
+    CONFIG = {'tables': {'medication_admin_intermittent': {'med_dose': {
+        'fentanyl': {'mcg': {'min': 0, 'max': 500, 'important': True}},
+        'lorazepam': {'mg': {'min': 0, 'max': 10}},
+    }}}}
+
+    @staticmethod
+    def _frame():
+        # both meds are far out of range
+        return pl.DataFrame({
+            'med_category': ['fentanyl', 'lorazepam'],
+            'med_dose_unit': ['mcg', 'mg'],
+            'med_dose': [9999.0, 9999.0],
+        })
+
+    def test_only_flagged_med_is_checked(self):
+        result = check_numeric_range_plausibility(
+            self._frame(), 'medication_admin_intermittent', outlier_config=self.CONFIG)
+        messages = ' '.join(e['message'] for e in result.errors + result.warnings)
+        assert 'fentanyl' in messages
+        assert 'lorazepam' not in messages
+        assert result.atomic_total == 1
+
+    def test_unflagged_table_checks_every_range(self):
+        config = {'tables': {'medication_admin_intermittent': {'med_dose': {
+            'fentanyl': {'mcg': {'min': 0, 'max': 500}},
+            'lorazepam': {'mg': {'min': 0, 'max': 10}},
+        }}}}
+        result = check_numeric_range_plausibility(
+            self._frame(), 'medication_admin_intermittent', outlier_config=config)
+        assert result.atomic_total == 2
+
+    def test_default_config_dqa_scope_is_the_flagged_intermittent_meds(self):
+        from clifpy.utils.validator import _count_numeric_range_leaves, _load_outlier_config
+        table = _load_outlier_config()['tables']['medication_admin_intermittent']['med_dose']
+        flagged = sum(1 for units in table.values() for r in units.values() if r.get('important'))
+        assert len(table) == 469 and flagged == 50
+        assert _count_numeric_range_leaves('medication_admin_intermittent') == flagged

@@ -15,6 +15,10 @@ from pathlib import Path
 from tqdm import tqdm
 
 
+# Specimen assumed for lab rows with a null/absent lab_specimen_category.
+_DEFAULT_LAB_SPECIMEN = 'plasma_blood'
+
+
 def apply_outlier_handling(table_obj, outlier_config_path: Optional[str] = None) -> None:
     """
     Apply outlier handling to a table object's dataframe.
@@ -86,12 +90,44 @@ def _load_outlier_config(config_path: Optional[str] = None) -> Optional[Dict[str
             print(f"Outlier configuration file not found: {config_path}")
             return None
 
-        with open(config_path, 'r', encoding='utf-8') as f:
-            return yaml.safe_load(f)
+        return _read_config_with_includes(config_path)
 
     except Exception as e:
         print(f"Error loading outlier configuration: {str(e)}")
         return None
+
+
+def _read_config_with_includes(config_path: str, _seen: Optional[set] = None) -> Dict[str, Any]:
+    """Read an outlier YAML and merge the ``tables`` of every file in its ``includes``.
+
+    ``includes`` is a top-level list of YAML paths, relative to the including
+    file, each shaped like ``{tables: {...}}``. Includes may nest. A table
+    defined in more than one file, a missing include, or an include cycle
+    raises ``ValueError`` / ``FileNotFoundError``.
+    """
+    real = os.path.realpath(config_path)
+    seen = set() if _seen is None else _seen
+    if real in seen:
+        raise ValueError(f"Circular outlier config include: {config_path}")
+    seen = seen | {real}
+
+    with open(config_path, 'r', encoding='utf-8') as f:
+        config = yaml.safe_load(f) or {}
+
+    includes = config.pop('includes', None) or []
+    tables = config.setdefault('tables', {})
+    base_dir = os.path.dirname(config_path)
+    for rel_path in includes:
+        include_path = os.path.join(base_dir, rel_path)
+        included = _read_config_with_includes(include_path, seen)
+        for table_name, table_config in (included.get('tables') or {}).items():
+            if table_name in tables:
+                raise ValueError(
+                    f"Outlier table '{table_name}' from '{rel_path}' is already defined; "
+                    f"a table may be defined in only one outlier config file."
+                )
+            tables[table_name] = table_config
+    return config
 
 
 def _process_all_columns_ultra_fast(table_obj, column_configs: Dict[str, Any]) -> None:
@@ -185,20 +221,40 @@ def _build_category_dependent_expression(table_obj, column_name: str, column_con
     # Start with the original column
     expr = pl.col(column_name)
 
+    # Labs ranges may be nested one level deeper by specimen:
+    #   lab_category -> lab_specimen_category -> {min, max}
+    # A null or absent specimen (e.g. CLIF 2.1 data) is treated as plasma_blood.
+    if table_obj.table_name == 'labs' and 'lab_specimen_category' in table_obj.df.columns:
+        specimen = pl.col('lab_specimen_category').cast(pl.Utf8).str.to_lowercase()
+        specimen = specimen.fill_null(_DEFAULT_LAB_SPECIMEN)
+    else:
+        specimen = pl.lit(_DEFAULT_LAB_SPECIMEN)
+
     # Build chained when-then-otherwise for all categories
     for category, range_config in column_config.items():
-        if isinstance(range_config, dict) and 'min' in range_config and 'max' in range_config:
+        if not isinstance(range_config, dict):
+            continue
+        category_match = pl.col(category_col).str.to_lowercase() == category.lower()
+
+        if 'min' in range_config and 'max' in range_config:
+            # Category-level range: category matches AND value is outlier
             min_val = range_config['min']
             max_val = range_config['max']
-
-            # Condition: category matches AND value is outlier
-            condition = (
-                (pl.col(category_col).str.to_lowercase() == category.lower()) &
-                ((pl.col(column_name) < min_val) | (pl.col(column_name) > max_val))
+            condition = category_match & (
+                (pl.col(column_name) < min_val) | (pl.col(column_name) > max_val)
             )
-
-            # Chain the condition
             expr = pl.when(condition).then(None).otherwise(expr)
+        elif table_obj.table_name == 'labs':
+            # Specimen-level ranges: category AND specimen match AND value is outlier
+            for specimen_value, specimen_range in range_config.items():
+                if isinstance(specimen_range, dict) and 'min' in specimen_range and 'max' in specimen_range:
+                    condition = (
+                        category_match &
+                        (specimen == str(specimen_value).lower()) &
+                        ((pl.col(column_name) < specimen_range['min']) |
+                         (pl.col(column_name) > specimen_range['max']))
+                    )
+                    expr = pl.when(condition).then(None).otherwise(expr)
 
     return expr.alias(column_name)
 
