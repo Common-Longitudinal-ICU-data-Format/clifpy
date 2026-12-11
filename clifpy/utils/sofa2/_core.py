@@ -231,35 +231,90 @@ def _load_output_optional(clif_config_path: str | None) -> DuckDBPyRelation:
 
     Used for urine output scoring in the kidney subscore. When unavailable,
     kidney scoring falls back to creatinine-only (existing behavior).
+
+    Reads both table shapes and returns exactly [hospitalization_id, recorded_dttm,
+    output_volume, output_group, output_unmeasured]:
+
+    - CLIF 2.1 (`output_volume`): urine rows (`output_group = 'urine'`), flag false.
+    - CLIF 3.0 (`output_value` + `output_unit`, taken whenever both are present, even
+      alongside `output_volume`): urine rows (case- and
+      whitespace-insensitive). Unit `ml` is a measured volume (`output_value`, flag
+      false); unit `occurrences` is a void with no volume (0.0, flag true). Rows with
+      any other or NULL unit are dropped and counted in one warning.
     """
     from clifpy import load_data
 
-    REQUIRED_COLS = {'hospitalization_id', 'recorded_dttm', 'output_volume', 'output_group'}
+    OUT_COLS = ['hospitalization_id', 'recorded_dttm', 'output_volume', 'output_group']
     EMPTY = duckdb.sql("""
         SELECT
             NULL::VARCHAR AS hospitalization_id
             , NULL::TIMESTAMPTZ AS recorded_dttm
             , NULL::DOUBLE AS output_volume
             , NULL::VARCHAR AS output_group
+            , NULL::BOOLEAN AS output_unmeasured
         WHERE false
     """)
 
     try:
-        rel = load_data('output', config_path=clif_config_path, return_format='duckdb',
-            columns=['hospitalization_id', 'recorded_dttm', 'output_volume', 'output_group'],
-            filters={'output_group': 'urine'})
+        rel = load_data('output', config_path=clif_config_path, return_format='duckdb')
     except Exception as e:
         logger.warning(f"Output table not available ({e}). UO scoring will be skipped.")
         return EMPTY
 
-    missing = REQUIRED_COLS - set(rel.columns)
-    if missing:
-        logger.warning(
-            f"Output table missing required columns: {missing}. UO scoring will be skipped."
-        )
-        return EMPTY
+    cols = set(rel.columns)
+    has_3_0 = {'output_value', 'output_unit'} <= cols
+    if ({'hospitalization_id', 'recorded_dttm', 'output_group'} <= cols
+            and 'output_volume' in cols and not has_3_0):
+        return duckdb.sql("""
+            FROM rel
+            SELECT
+                hospitalization_id
+                , recorded_dttm
+                , output_volume: output_volume::DOUBLE
+                , output_group
+                , output_unmeasured: false
+            WHERE output_group = 'urine'
+        """)
 
-    return rel
+    if {'hospitalization_id', 'recorded_dttm', 'output_group'} <= cols and has_3_0:
+        urine = duckdb.sql("""
+            FROM rel
+            SELECT
+                hospitalization_id
+                , recorded_dttm
+                , output_value
+                , u: NULLIF(lower(trim(output_unit::VARCHAR)), '')
+            WHERE lower(trim(output_group::VARCHAR)) = 'urine'
+        """)
+        n_dropped = duckdb.sql("""
+            FROM urine
+            SELECT n: count(*)
+            WHERE u IS NULL OR u NOT IN ('ml', 'occurrences')
+        """).fetchone()[0]
+        if n_dropped > 0:
+            logger.warning(
+                f"Output: dropped {n_dropped} urine rows whose output_unit is neither "
+                f"mL nor occurrences"
+            )
+        return duckdb.sql("""
+            FROM urine
+            SELECT
+                hospitalization_id
+                , recorded_dttm
+                , output_volume: CASE WHEN u = 'ml' THEN output_value::DOUBLE ELSE 0.0 END
+                , output_group: 'urine'
+                , output_unmeasured: u = 'occurrences'
+            WHERE u IN ('ml', 'occurrences')
+        """)
+
+    if {'output_value', 'output_unit'} & cols:
+        missing = (set(OUT_COLS[:2]) | {'output_group', 'output_value', 'output_unit'}) - cols
+    else:
+        missing = set(OUT_COLS) - cols
+    logger.warning(
+        f"Output table missing required columns: {missing}. UO scoring will be skipped."
+    )
+    return EMPTY
 
 
 def _load_input_optional(clif_config_path: str | None) -> DuckDBPyRelation:
