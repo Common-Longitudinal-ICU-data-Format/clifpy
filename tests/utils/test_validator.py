@@ -60,8 +60,8 @@ from clifpy.utils.validator import (
     check_medication_dose_unit_consistency_polars,
     check_cross_table_temporal_plausibility,
     check_cross_table_temporal_plausibility_polars,
-    check_still_admitted_without_death,
-    check_still_admitted_without_death_polars,
+    check_expired_without_death,
+    check_expired_without_death_polars,
     check_overlapping_periods,
     check_overlapping_periods_polars,
     check_category_temporal_consistency,
@@ -1125,23 +1125,23 @@ class TestRunRelationalIntegrityChecks:
 
 
 # ---------------------------------------------------------------------------
-# 14c. P.9 still_admitted hospitalizations without a patient death
+# 14c. P.9 expired hospitalizations without a patient death_dttm
 # ---------------------------------------------------------------------------
 
 def _p9_hosp(**overrides):
     """Hospitalization frame for P.9 tests (values already lowercased).
 
-    H1 still_admitted + dttm, patient died        -> ok
-    H2 still_admitted + dttm, patient alive       -> violation
-    H3 still_admitted, no dttm                    -> not applicable
-    H4 home + dttm                                -> not applicable
-    H5 still_admitted + dttm, same patient as H2  -> violation (2nd hosp)
+    H1 expired, patient died                      -> ok
+    H2 expired, patient alive                     -> violation
+    H3 home                                       -> not applicable
+    H4 still_admitted, patient alive              -> not applicable
+    H5 expired, same patient as H2                -> violation (2nd hosp)
     """
     data = {
         "hospitalization_id": ["H1", "H2", "H3", "H4", "H5"],
-        "patient_id": ["P1", "P2", "P2", "P3", "P2"],
-        "discharge_category": ["still_admitted", "still_admitted", "still_admitted",
-                               "home", "still_admitted"],
+        "patient_id": ["P1", "P2", "P3", "P3", "P2"],
+        "discharge_category": ["expired", "expired", "home",
+                               "still_admitted", "expired"],
         "discharge_dttm": pd.to_datetime(
             ["2024-01-01", "2024-01-02", None, "2024-01-03", "2024-01-04"]),
         "admission_dttm": pd.to_datetime(["2023-12-01"] * 5),
@@ -1157,15 +1157,15 @@ def _p9_patient():
     })
 
 
-class TestStillAdmittedWithoutDeath:
+class TestExpiredWithoutDeath:
 
     def test_counts_unique_hospitalizations(self):
-        result = check_still_admitted_without_death_polars(
+        result = check_expired_without_death_polars(
             pl.from_pandas(_p9_hosp()).lazy(), pl.from_pandas(_p9_patient()).lazy())
         assert isinstance(result, DQAPlausibilityResult)
-        assert result.check_type == "still_admitted_without_death"
+        assert result.check_type == "expired_without_death"
         assert result.table_name == "hospitalization"
-        assert result.metrics["still_admitted_with_discharge"] == 3
+        assert result.metrics["expired_hospitalizations"] == 3
         assert result.metrics["hospitalizations_without_death"] == 2
         assert result.metrics["percent_without_death"] == 66.7
         # Warning-only: never fails the table, and carries no ID sample.
@@ -1178,9 +1178,9 @@ class TestStillAdmittedWithoutDeath:
         assert result.atomic_total == 1
         assert result.atomic_passed == 1
 
-    def test_not_triggered_when_no_still_admitted(self):
+    def test_not_triggered_when_no_expired(self):
         hosp = _p9_hosp(discharge_category=["home"] * 5)
-        result = check_still_admitted_without_death_polars(
+        result = check_expired_without_death_polars(
             pl.from_pandas(hosp).lazy(), pl.from_pandas(_p9_patient()).lazy())
         assert result.warnings == []
         assert any("not triggered" in i["message"] for i in result.info)
@@ -1189,39 +1189,55 @@ class TestStillAdmittedWithoutDeath:
 
     def test_all_have_death_is_info(self):
         hosp = _p9_hosp().iloc[:1]  # H1 only, patient P1 died
-        result = check_still_admitted_without_death_polars(
+        result = check_expired_without_death_polars(
             pl.from_pandas(hosp).lazy(), pl.from_pandas(_p9_patient()).lazy())
         assert result.warnings == []
-        assert any(i["message"].startswith("All 1 still_admitted") for i in result.info)
+        assert any(i["message"].startswith("All 1 expired") for i in result.info)
         assert result.metrics["hospitalizations_without_death"] == 0
         assert result.atomic_total == 1
         assert result.atomic_passed == 1
 
     def test_missing_columns_skips(self):
         patient = _p9_patient().drop(columns=["death_dttm"])
-        result = check_still_admitted_without_death_polars(
+        result = check_expired_without_death_polars(
             pl.from_pandas(_p9_hosp()).lazy(), pl.from_pandas(patient).lazy())
         assert result.warnings == []
         assert result.info[0]["message"].startswith("Missing columns")
         assert result.atomic_total == 0
 
-    def test_string_discharge_dttm_blank_is_null(self):
-        """A string-typed discharge_dttm with '' counts as missing (P.3/K.5 convention)."""
-        hosp = _p9_hosp(discharge_dttm=["2024-01-01", "", "", "2024-01-03", "   "])
-        result = check_still_admitted_without_death_polars(
+    def test_blank_death_dttm_counts_as_missing(self):
+        """A string-typed death_dttm of '' counts as no death (P.3/K.5 convention)."""
+        patient = pd.DataFrame({
+            "patient_id": ["P1", "P2", "P3"],
+            "death_dttm": ["2024-01-01", "", "   "],
+        })
+        result = check_expired_without_death_polars(
+            pl.from_pandas(_p9_hosp()).lazy(), pl.from_pandas(patient).lazy())
+        assert result.metrics["expired_hospitalizations"] == 3
+        assert result.metrics["hospitalizations_without_death"] == 2
+
+    def test_discharge_dttm_not_required(self):
+        """Expired rows are flagged whether or not discharge_dttm is populated."""
+        hosp = _p9_hosp().drop(columns=["discharge_dttm"])
+        result = check_expired_without_death_polars(
             pl.from_pandas(hosp).lazy(), pl.from_pandas(_p9_patient()).lazy())
-        # Only H1 has a populated discharge_dttm among still_admitted rows
-        assert result.metrics["still_admitted_with_discharge"] == 1
-        assert result.metrics["hospitalizations_without_death"] == 0
+        assert result.metrics["hospitalizations_without_death"] == 2
+
+    def test_still_admitted_is_not_flagged(self):
+        """The old still_admitted rule is gone: only 'expired' is considered."""
+        hosp = _p9_hosp(discharge_category=["still_admitted"] * 5)
+        result = check_expired_without_death_polars(
+            pl.from_pandas(hosp).lazy(), pl.from_pandas(_p9_patient()).lazy())
+        assert any("not triggered" in i["message"] for i in result.info)
 
     def test_runner_normalizes_21_spelling_and_pandas_input(self):
-        """2.1 'Still Admitted' goes through the runner's case-normalisation."""
-        hosp = _p9_hosp(discharge_category=["Still Admitted", "STILL_ADMITTED",
-                                            "still_admitted", "Home", "Still Admitted"])
+        """2.1 'Expired' goes through the runner's case-normalisation."""
+        hosp = _p9_hosp(discharge_category=["Expired", "EXPIRED",
+                                            "Home", "Still Admitted", " expired "])
         results = run_cross_table_plausibility_checks([
             MockTable("hospitalization", hosp), MockTable("patient", _p9_patient())])
-        res = results["hospitalization"]["still_admitted_without_death"]
-        assert res.metrics["still_admitted_with_discharge"] == 3
+        res = results["hospitalization"]["expired_without_death"]
+        assert res.metrics["expired_hospitalizations"] == 3
         assert res.metrics["hospitalizations_without_death"] == 2
         assert len(res.warnings) == 1
 
@@ -1235,11 +1251,11 @@ class TestStillAdmittedWithoutDeath:
                   MockTable("patient", _p9_patient())]
         full = run_cross_table_plausibility_checks(tables)
         caches = {t.table_name: extract_cross_table_cache(t) for t in tables}
-        assert caches["hospitalization"]["still_admitted_df"].height == 3
+        assert caches["hospitalization"]["expired_df"].height == 3
         assert caches["patient"]["death_patient_ids"].height == 1
         cached = run_cross_table_plausibility_checks_from_cache(caches)
-        a = full["hospitalization"]["still_admitted_without_death"]
-        b = cached["hospitalization"]["still_admitted_without_death"]
+        a = full["hospitalization"]["expired_without_death"]
+        b = cached["hospitalization"]["expired_without_death"]
         assert a.metrics == b.metrics
         assert a.warnings == b.warnings
         assert (a.atomic_total, a.atomic_passed) == (b.atomic_total, b.atomic_passed)
@@ -1251,11 +1267,11 @@ class TestStillAdmittedWithoutDeath:
         tables = [MockTable("hospitalization", _p9_hosp()),
                   MockTable("patient", _p9_patient())]
         results = run_full_dqa(_p9_hosp(), schema, "hospitalization", tables=tables)
-        p9 = results["plausibility"]["still_admitted_without_death"]
-        assert p9["check_type"] == "still_admitted_without_death"
+        p9 = results["plausibility"]["expired_without_death"]
+        assert p9["check_type"] == "expired_without_death"
         assert p9["atomic_total"] == 1
         issue = dict(p9["warnings"][0], category="plausibility",
-                     check_type="still_admitted_without_death", severity="warning")
+                     check_type="expired_without_death", severity="warning")
         assert enrich_issue(issue)["rule_code"] == "P.9"
         # Report collector must accept the result (requires atomic counts)
         collect_dqa_issues(results)
@@ -1267,7 +1283,7 @@ class TestStillAdmittedWithoutDeath:
         Derivation at both versions: P.1 chronological_order 1 + P.2
         numeric_range (age_at_admission) 1 + P.3 field_plausibility 1 +
         P.6 category_temporal_consistency 2 (one per category column) +
-        P.7 duplicate_composite_keys 1 + P.9 still_admitted_without_death 1.
+        P.7 duplicate_composite_keys 1 + P.9 expired_without_death 1.
         """
         from clifpy.utils.validator import get_schema_check_counts
         counts = get_schema_check_counts("hospitalization", clif_version=version)

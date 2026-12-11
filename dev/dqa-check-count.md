@@ -57,7 +57,7 @@ Sourced from `clifpy/utils/rule_codes.py`. The "atomic granularity" column says 
 | P.6 | `category_temporal_consistency` | 1 per (category column × permissible value) when table has a detectable time column | `check_category_temporal_consistency` |
 | P.7 | `duplicate_composite_keys` | 1 per table with composite keys defined | `check_duplicate_composite_keys` |
 | P.8 | `cross_table_temporal` | 1 per (table × time column) for non-hosp tables with `hospitalization_id` | `check_cross_table_temporal_plausibility` |
-| P.9 | `still_admitted_without_death` | 1 for hospitalization (needs patient loaded; warning-only) | `check_still_admitted_without_death` |
+| P.9 | `expired_without_death` | 1 for hospitalization (needs patient loaded; warning-only) | `check_expired_without_death` |
 
 ---
 
@@ -89,7 +89,7 @@ Each subsection shows:
 
 ### hospitalization — 89
 
-**Schema inputs:** 18 columns • 7 required • 2 datetime (`admission_dttm`, `discharge_dttm`) • 2 category cols (`admission_type_category`=6, `discharge_category`=17) → 23 mCIDE values • FK `patient_id` → patient • composite key `[hospitalization_id]` • 1 numeric range (`age_at_admission`) • 1 temporal_ordering rule • 1 field_plausibility rule • **source of the P.9 still-admitted/death check**
+**Schema inputs:** 18 columns • 7 required • 2 datetime (`admission_dttm`, `discharge_dttm`) • 2 category cols (`admission_type_category`=6, `discharge_category`=17) → 23 mCIDE values • FK `patient_id` → patient • composite key `[hospitalization_id]` • 1 numeric range (`age_at_admission`) • 1 temporal_ordering rule • 1 field_plausibility rule • **source of the P.9 expired/death check**
 
 | Code | Count | Derivation |
 |---|---:|---|
@@ -106,7 +106,7 @@ Each subsection shows:
 | P.3 field_plausibility | 1 | discharge_dttm not-null ⇒ discharge_category ≠ still_admitted (rule lists both the 2.1 `Still Admitted` and 3.0 `still_admitted` spellings) |
 | P.6 category_temporal_consistency | 23 | per (cat col × permissible value): admission_type=6 + discharge=17 |
 | P.7 | 1 | composite key |
-| P.9 still_admitted_without_death | 1 | still_admitted + discharge_dttm ⇒ patient.death_dttm not null (unique hospitalization_ids; attached to hospitalization) |
+| P.9 expired_without_death | 1 | expired ⇒ patient.death_dttm not null (unique hospitalization_ids; attached to hospitalization) |
 | **Total** | **89** | |
 
 ---
@@ -532,7 +532,7 @@ Counted as one `Result` per (table × check function), regardless of internal gr
 |  | P.6 category_temporal_consistency | 16 | |
 |  | P.7 duplicate_composite_keys | 16 | |
 |  | P.8 cross_table_temporal | 10 | non-hosp tables with `hospitalization_id` and time cols |
-|  | P.9 still_admitted_without_death | 1 | hospitalization only, when patient is loaded |
+|  | P.9 expired_without_death | 1 | hospitalization only, when patient is loaded |
 | **Plausibility subtotal** | | **94** | |
 | **GRAND TOTAL** | | **256** | |
 
