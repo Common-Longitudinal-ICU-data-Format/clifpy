@@ -143,3 +143,29 @@ def test_sofa_polars_load_labs(polars_dir, with_specimen):
         assert kept == {'v30_blood', 'v21_total', 'v30_null'}
     else:
         assert kept == {c[0] for c in CASES}
+
+
+# --- specimen column present but entirely null (the bundled 2.1 demo is written this way) ---
+
+def test_sofa_polars_load_labs_all_null_specimen(tmp_path):
+    """An all-null specimen column is typed Null in parquet; string methods must not crash on it."""
+    pdf = _labs_pdf(with_specimen=False).drop(columns='lab_collect_dttm')
+    pdf['lab_value'] = pdf['lab_value_numeric'].astype(str)
+    lf = pl.from_pandas(pdf).with_columns(pl.lit(None).alias('lab_specimen_category'))
+    assert lf.schema['lab_specimen_category'] == pl.Null
+    lf.write_parquet(tmp_path / 'clif_labs.parquet')
+    cohort = pl.from_pandas(_cohort_pdf())
+    out = _load_labs(str(tmp_path), 'parquet', [c[0] for c in CASES], cohort).collect()
+    assert set(out['lab_category']) == {'bilirubin_total'}
+    assert set(out['hospitalization_id']) == {c[0] for c in CASES}  # null specimen excludes nothing
+
+
+def test_sql_predicate_all_null_non_string_specimen():
+    """DuckDB reads an all-null parquet column as a non-string type; LOWER() needs the cast."""
+    pred = bilirubin_sql_predicate('lab_category', 'lab_specimen_category')
+    n = duckdb.sql(f"""
+        SELECT COUNT(*) FROM (
+            SELECT 'bilirubin' AS lab_category, NULL::INTEGER AS lab_specimen_category
+            UNION ALL SELECT 'bilirubin_total', NULL::INTEGER)
+        WHERE {pred}""").fetchone()[0]
+    assert n == 2

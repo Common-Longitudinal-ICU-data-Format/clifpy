@@ -36,7 +36,10 @@ from typing import Dict, List, Optional, Any, Union, Literal, overload
 from duckdb import DuckDBPyRelation, DuckDBPyConnection
 import yaml
 import logging
-from .config import get_config_or_params, load_config as _load_clif_config
+from .config import (
+    get_config_or_params, load_config as _load_clif_config,
+    _find_cwd_config, _load_config_file,
+)
 
 # Initialize logger for this module
 logger = logging.getLogger('clifpy.utils.io')
@@ -381,19 +384,29 @@ def _scan_polars(
 
 
 def _resolve_site_tz_from_config(config_path: Optional[str] = None) -> Optional[str]:
-    """Best-effort lookup of ``timezone`` from the CLIF config file.
+    """Look up ``timezone`` from the CLIF config file.
 
     Used when the caller supplied ``table_path``/``table_format_type`` explicitly, which
-    otherwise skips config resolution entirely and silently falls back to UTC. Returns
-    ``None`` if no config resolves -- a missing config is a normal, supported state
-    here, unlike in :func:`get_config_or_params` where it is an error.
+    otherwise skips config resolution entirely and silently falls back to UTC.
+
+    An explicit ``config_path`` is fully validated: a file that is missing, does not
+    parse, or lacks required fields raises, because falling back to UTC would silently
+    shift timestamps. Without ``config_path``, a config file found in the working
+    directory is only parsed for its ``timezone`` key: it raises if it does not parse,
+    but its other fields are not checked, so an unrelated or stale ``config.json`` there
+    does not break a call that passed its paths. ``None`` (then UTC) when no config file
+    is found or the one found has no ``timezone``.
     """
-    try:
+    if config_path is not None:
         return _load_clif_config(config_path).get('timezone')
-    except Exception:
-        # No config file, unreadable, or missing required fields -- all mean
-        # "no site timezone available", which the caller handles by defaulting to UTC.
+    found = _find_cwd_config()
+    if found is None:
         return None
+    try:
+        config = _load_config_file(found)
+    except FileNotFoundError:  # gone between the check and the read: same as not found
+        return None
+    return config.get('timezone') if isinstance(config, dict) else None
 
 
 @contextmanager
@@ -947,10 +960,20 @@ def load_data(
     Raises
     ------
     FileNotFoundError
-        If the resolved file does not exist.
+        If the resolved file does not exist, or if ``config_path`` is given and that
+        file does not exist.
     ValueError
         If ``return_format`` is unknown, or combined with ``return_rel``/``lazy``,
         or if the filetype is unsupported.
+    yaml.YAMLError, json.JSONDecodeError
+        If the config file (``config_path``, or a ``config.json``/``config.yaml``
+        found in the working directory) does not parse. It raises instead of falling
+        back to UTC.
+    ValueError
+        Also if ``config_path`` is given and that file lacks required fields or names a
+        ``data_directory`` that does not exist. When ``table_path`` and
+        ``table_format_type`` are passed, a config found in the working directory is
+        read only for its ``timezone``, so its other fields are not checked.
 
     Examples
     --------

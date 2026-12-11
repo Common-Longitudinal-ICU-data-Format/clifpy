@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Python 3.9 or higher
+- Python 3.10 or higher
 
 - pip or uv (package installer)
 
@@ -121,7 +121,7 @@ If you encounter dependency conflicts, use a fresh virtual environment:
 <!-- skip: next -->
 ```bash
 # With uv
-uv venv --python 3.9
+uv venv --python 3.10
 source .venv/bin/activate
 
 # With venv
