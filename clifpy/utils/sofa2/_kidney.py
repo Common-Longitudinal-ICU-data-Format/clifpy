@@ -603,10 +603,14 @@ def _calculate_kidney_subscore(
                     ELSE NULL
                 END
                 -- Final kidney score: RRT > GREATEST(creatinine, UO)
+                -- NOTE: GREATEST skips NULLs, so either component alone scores, and a window
+                -- with neither stays NULL (footnote b: missing, not a measured 0), as in the
+                -- creatinine-only path; calculate_sofa2_daily then defaults day 1 to 0 and
+                -- carries a later day forward.
                 , sofa2_kidney: CASE
                     WHEN r.has_rrt = 1 THEN 4
                     WHEN rrt_criteria_met = 1 THEN 4
-                    ELSE GREATEST(creat_score, COALESCE(uo.uo_score, 0))
+                    ELSE GREATEST(creat_score, uo.uo_score)
                 END
         """)
     else:

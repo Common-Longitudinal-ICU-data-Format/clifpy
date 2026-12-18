@@ -284,3 +284,23 @@ def test_kidney_with_uo(cohort_rel, labs_rel, crrt_rel, output_rel, input_rel, w
     )
 
     assert_columns_match(result_df, expected, KIDNEY_COLUMNS_WITH_LABS)
+
+
+
+def test_kidney_without_any_data_is_null_when_urine_output_is_loaded(
+        cohort_rel, labs_rel, crrt_rel, output_rel, input_rel, weight_rel):
+    """Footnote b: a window with no creatinine, no urine output and no RRT evidence is missing
+    (NULL), not a measured 0, also when the urine-output tables are loaded, as in the
+    creatinine-only path (case 206). A day-1 total sums the NULL as 0, and
+    calculate_sofa2_daily carries a later day's NULL forward from the last scored day."""
+    cfg = SOFA2Config()
+    result = _calculate_kidney_subscore(
+        cohort_rel, labs_rel, crrt_rel, cfg,
+        output_rel=output_rel, input_rel=input_rel, weight_rel=weight_rel,
+    ).df()
+    no_data = result[result['hospitalization_id'] == '206']
+    assert len(no_data) == 1
+    assert no_data['sofa2_kidney'].isna().all()
+    # 215: creatinine on day 1 only, reaching day 2 through the 12 h lookback; day 3 has nothing
+    days = result[result['hospitalization_id'] == '215'].sort_values('start_dttm')
+    assert days['sofa2_kidney'].isna().tolist() == [False, False, True]

@@ -333,7 +333,7 @@ Pipeline:
 5. Rate = net_vol / weight / obs_hours (valid only when obs_hours >= 6/12/24)
 6. Per-window: MIN(rate) → worst rate → UO score (0-3)
 
-Final kidney score = `GREATEST(creatinine_score, COALESCE(uo_score, 0))` with RRT override to 4.
+Final kidney score = `GREATEST(creatinine_score, uo_score)` with RRT override to 4. `GREATEST` skips NULLs, so either component alone scores, and a window with neither creatinine nor urine output (and no RRT evidence) stays NULL, as in the creatinine-only path: missing under footnote b, so `calculate_sofa2_daily()` defaults day 1 to 0 and carries a later day forward.
 
 New output columns: `uo_score`, `uo_rate_6hr`, `uo_rate_12hr`, `uo_rate_24hr`, `has_uo_oliguria`, `weight_at_uo`
 
