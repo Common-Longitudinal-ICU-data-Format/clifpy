@@ -48,7 +48,7 @@ def _load_config_file(config_path: str) -> Dict[str, Any]:
             if file_ext == '.json':
                 config = json.load(f)
             elif file_ext in ['.yaml', '.yml']:
-                config = yaml.safe_load(f)
+                config = yaml.safe_load(f) or {}  # an empty file parses to None
                 # Map YAML field names to expected JSON field names
                 if 'tables_path' in config:
                     config['data_directory'] = config.pop('tables_path')
@@ -68,6 +68,15 @@ def _load_config_file(config_path: str) -> Dict[str, Any]:
         )
 
     return config
+
+
+def _find_cwd_config() -> Optional[str]:
+    """Path of the config file in the working directory (JSON, then YAML, then YML), or None."""
+    for filename in ['config.json', 'config.yaml', 'config.yml']:
+        potential_path = os.path.join(os.getcwd(), filename)
+        if os.path.exists(potential_path):
+            return potential_path
+    return None
 
 
 def load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
@@ -98,17 +107,11 @@ def load_config(config_path: Optional[str] = None) -> Dict[str, Any]:
     """
     # Determine config file path
     if config_path is None:
-        # Look for config files in order of preference: JSON, YAML, YML
-        cwd = os.getcwd()
-        for filename in ['config.json', 'config.yaml', 'config.yml']:
-            potential_path = os.path.join(cwd, filename)
-            if os.path.exists(potential_path):
-                config_path = potential_path
-                break
+        config_path = _find_cwd_config()
 
         if config_path is None:
             raise FileNotFoundError(
-                f"Configuration file not found in {cwd}\n"
+                f"Configuration file not found in {os.getcwd()}\n"
                 "Please either:\n"
                 "  1. Create a config.json or config.yaml file in the current directory\n"
                 "  2. Provide config_path parameter pointing to your config file\n"

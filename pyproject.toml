@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 
 name = "clifpy"
-version = "3.0.1"
+version = "3.0.2"
 description = "A Python package for working with CLIF EHR data"
 readme = "README.md"
 license = {file = "LICENSE"}
@@ -17,14 +17,13 @@ authors = [
   {name = "Zewei 'Whiskey' Liao", email = "whiskey0504@gmail.com"}
 ]
 classifiers = [
-  "Programming Language :: Python :: 3.9",
   "License :: OSI Approved :: Apache Software License",
   "Operating System :: OS Independent"
 ]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = [
   "pandas==2.3.3",
-  "duckdb>=1.0.0",
+  "duckdb>=1.0.0,<2",  # 2.x removed relation.fetchone(); unit converter and SOFA-2 break
   "pyarrow",
   "matplotlib",
   "seaborn",
@@ -61,8 +60,9 @@ clifpy = [
 markers = [
   "unit_conversion: marks tests related to unit conversion",
   "tz_conversion: marks tests related to timezone conversion",
+  "slow: needs the synthetic 10k data or a long run; excluded by default, run with -m slow",
 ]
-# addopts = "-p no:doctestplus"
+addopts = '-m "not slow"'
 
 
 [dependency-groups]

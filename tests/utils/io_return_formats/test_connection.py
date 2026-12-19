@@ -1,6 +1,7 @@
 """``duckdb_con``: isolation, non-mutation, and why it has to be opt-in."""
 
 import warnings
+from pathlib import Path
 
 import duckdb
 import polars as pl
@@ -128,7 +129,8 @@ def test_site_tz_with_duckdb_warns_instead_of_being_ignored(demo_dir):
 def test_no_warning_when_site_tz_comes_from_config(demo_dir, tmp_path, monkeypatch):
     """An ambient config timezone is not worth warning about on every relation load."""
     (tmp_path / "config.yaml").write_text(
-        f'data_directory: "{demo_dir}"\nfiletype: "parquet"\ntimezone: "US/Eastern"\n'
+        f'data_directory: "{Path(demo_dir).as_posix()}"\nfiletype: "parquet"\ntimezone: "US/Eastern"\n',
+        encoding="utf-8",
     )
     monkeypatch.chdir(tmp_path)
     with warnings.catch_warnings():

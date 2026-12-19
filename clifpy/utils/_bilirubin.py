@@ -24,7 +24,7 @@ def bilirubin_sql_predicate(cat_col='lab_category', specimen_col=None, lower=Fal
     if specimen_col is None:
         return f"{c} IN ('bilirubin_total', 'bilirubin')"
     return (f"({c} = 'bilirubin_total' OR ({c} = 'bilirubin' AND "
-            f"({specimen_col} IS NULL OR LOWER({specimen_col}) = '{BILIRUBIN_BLOOD_SPECIMEN}')))")
+            f"({specimen_col} IS NULL OR LOWER(CAST({specimen_col} AS VARCHAR)) = '{BILIRUBIN_BLOOD_SPECIMEN}')))")
 
 
 def normalize_bilirubin_polars(lf):
@@ -34,7 +34,8 @@ def normalize_bilirubin_polars(lf):
     """
     cols = lf.collect_schema().names()
     if SPECIMEN_COL in cols:
-        spec = pl.col(SPECIMEN_COL)
+        # an all-null specimen column is typed Null, not String, in parquet
+        spec = pl.col(SPECIMEN_COL).cast(pl.Utf8)
         lf = lf.filter(
             (pl.col('lab_category') != 'bilirubin')
             | spec.is_null() | (spec.str.to_lowercase() == BILIRUBIN_BLOOD_SPECIMEN)

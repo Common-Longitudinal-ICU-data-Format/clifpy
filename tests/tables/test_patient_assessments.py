@@ -81,6 +81,7 @@ def sample_valid_assessments_data():
     """Create a valid patient_assessments DataFrame for testing."""
     return pd.DataFrame({
         'hospitalization_id': ['H001', 'H001', 'H002'],
+        'documenting_provider_id': ['P001', 'P001', 'P002'],  # required in CLIF 3.0
         'recorded_dttm': pd.to_datetime(['2023-01-01 10:00', '2023-01-01 11:00', '2023-01-02 09:00']),
         'assessment_id': ['A001', 'A002', 'A003'],
         'assessment_category': ['gcs_total', 'rass', 'gcs_total'],
