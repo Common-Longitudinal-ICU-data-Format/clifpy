@@ -162,6 +162,27 @@ def test_apply_respiratory_support():
     assert report["is_complete"] is True
 
 
+def test_other_respiratory_mode_requires_review():
+    # 2.1 did not have separate APRV and AVAPS categories. Local mode names
+    # are not standardized, so they cannot determine the 3.0 category.
+    df = pd.DataFrame({
+        "mode_name": ["APRV", "AVAPS", "PAV+", "SIMV"],
+        "mode_category": ["Other", "Other", "Other", "SIMV"],
+    })
+    out, report = crosswalk_table_2_1_to_3_0(df, "respiratory_support")
+
+    assert out["mode_name"].equals(df["mode_name"])
+    assert out["mode_category"].tolist() == ["Other", "Other", "Other", "simv"]
+    assert report["is_complete"] is False
+    column = report["columns"]["mode_category"]
+    assert column["n_values_converted"] == 1
+    assert column["unresolved"] == []
+    (entry,) = column["ambiguous"]
+    assert entry["original"] == "Other"
+    assert entry["count"] == 3
+    assert set(entry["candidates"]) == {"aprv", "avaps", "other"}
+
+
 def test_apply_code_status_pure_normalizer():
     df = pd.DataFrame({"code_status_category": ["DNR", "DNR/DNI", "Full", "Presume Full"]})
     out, report = crosswalk_table_2_1_to_3_0(df, "code_status")

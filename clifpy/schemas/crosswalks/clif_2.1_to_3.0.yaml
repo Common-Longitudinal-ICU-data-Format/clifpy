@@ -117,6 +117,9 @@ unresolved:
         reason: "Pooled antifungal category split into individual drugs in 3.0."
   respiratory_support:
     mode_category:
+      "Other":
+        candidates: [aprv, avaps, other]
+        reason: "CLIF 2.1 lacked separate APRV and AVAPS categories. Review the local mode name before choosing a 3.0 category."
       "Blow by":
         candidates: []
         reason: "blow_by is a device_category, not a mode_category, in CLIF 3.0; requires a column move, not a value rename."
